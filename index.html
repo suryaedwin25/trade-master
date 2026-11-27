@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=5.1">
+  <link rel="stylesheet" href="src/styles/main.css?v=5.3">
 </head>
 <body>
   <div class="app-container">
@@ -32,6 +32,10 @@
         <div class="nav-item" onclick="navigateTo('astronacci')">
           <i data-lucide="moon"></i>
           <span>Astronacci (Time & Price)</span>
+        </div>
+        <div class="nav-item" onclick="navigateTo('cycle')">
+          <i data-lucide="repeat"></i>
+          <span>BTC 4-Year Cycle</span>
         </div>
         <div class="nav-item" onclick="navigateTo('dashboard')">
           <i data-lucide="radar"></i>
@@ -1411,6 +1415,123 @@
           </div>
         </div>
 
+        <!-- 9. BTC 4-YEAR CYCLE & BOTTOM ESTIMATOR -->
+        <div id="page-cycle" class="page-section">
+          <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
+            <div>
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <span style="font-size: 1.6rem;">⏳</span>
+                <h1 class="page-title" style="margin: 0; font-size: 1.45rem; color: var(--text-main);">BTC 4-Year Cycle & Bottom Estimator</h1>
+                <span id="cycle-phase-badge" class="whale-gold-badge">🎯 ZONA BEAR BOTTOM WINDOW (Q4 2026)</span>
+              </div>
+              <p class="page-subtitle" style="margin-top: 6px; font-size: 0.85rem; color: var(--text-muted);">
+                Pemetaan siklus 4 tahunan Bitcoin (Halving → ATH → Bear Bottom → Re-Accumulation) dan proyeksi harga bottom berbasis <b>Diminishing Drawdown</b> historis (2012–2026).
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" onclick="TradeMasterCycle.sendCycleToTelegram()" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; background: #f0f9ff; border: 1px solid #0284c7; color: #0369a1; font-weight: 700; cursor: pointer;">
+                ✈️ Kirim ke Telegram
+              </button>
+              <button type="button" onclick="TradeMasterCycle.refresh()" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; background: #ffffff; border: 1px solid #cbd5e1; color: var(--text-main); font-weight: 600; cursor: pointer;">
+                <i data-lucide="refresh-cw" style="width: 14px; height: 14px;"></i> Refresh Live
+              </button>
+            </div>
+          </div>
+
+          <!-- Top 3 Live Cycle KPIs -->
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 20px;">
+            <div class="whale-hub-card" style="padding: 18px;">
+              <div style="font-size: 0.7rem; color: var(--text-muted); font-weight: 800; text-transform: uppercase;">BTC Spot Live & Drawdown</div>
+              <div id="cycle-live-btc" style="font-size: 1.5rem; font-weight: 900; color: var(--text-main); font-family: monospace; margin-top: 4px;">$60,500</div>
+              <div id="cycle-live-dd" style="font-size: 0.74rem; color: var(--text-muted); margin-top: 4px;">Menghitung drawdown dari ATH...</div>
+            </div>
+            <div class="whale-hub-card" style="padding: 18px;">
+              <div style="font-size: 0.7rem; color: var(--primary); font-weight: 800; text-transform: uppercase;">Usia Bear Market (Pasca ATH)</div>
+              <div id="cycle-days-ath" style="font-size: 1.5rem; font-weight: 900; color: var(--primary); margin-top: 4px;">418 Hari</div>
+              <div id="cycle-days-ath-sub" style="font-size: 0.74rem; color: var(--text-muted); margin-top: 4px;">Rata-rata historis bottom: <b>363 – 410 hari</b></div>
+            </div>
+            <div class="whale-hub-card" style="padding: 18px;">
+              <div style="font-size: 0.7rem; color: var(--success); font-weight: 800; text-transform: uppercase;">Countdown Halving Ke-5 (Apr 2028)</div>
+              <div id="cycle-next-halving" style="font-size: 1.5rem; font-weight: 900; color: var(--success); margin-top: 4px;">507 Hari</div>
+              <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 4px;">Target Siklus Bull 2028–2029: <b>$200k+</b></div>
+            </div>
+          </div>
+
+          <!-- Cycle 4 Visual Timeline Progress -->
+          <div class="whale-hub-card" style="padding: 20px; margin-bottom: 22px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+              <div style="font-weight: 800; font-size: 0.92rem; color: var(--text-main);">🧭 Posisi Kita di Siklus 4 Tahunan BTC (2024 – 2028)</div>
+              <div id="cycle-progress-label" style="font-size: 0.75rem; font-weight: 700; color: var(--primary);">Memuat progress siklus...</div>
+            </div>
+            <div style="width: 100%; height: 14px; background: #e2e8f0; border-radius: 999px; overflow: hidden;">
+              <div id="cycle-progress-fill" style="width: 65%; height: 100%; background: linear-gradient(90deg, #4f46e5, #059669); border-radius: 999px; transition: width 0.5s ease;"></div>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; font-size: 0.7rem; color: var(--text-muted);">
+              <div><b>1. Halving 4</b><br>20 Apr 2024</div>
+              <div><b>2. Cycle ATH</b><br>5 Okt 2025 ($126.2k)</div>
+              <div style="color: #b45309;"><b>3. Bear Bottom 🔥</b><br>Q4 2026 (Saat Ini)</div>
+              <div style="text-align: right;"><b>4. Halving 5</b><br>Est. Apr 2028</div>
+            </div>
+          </div>
+
+          <!-- 3 Tiers of Estimated Bottom -->
+          <div style="margin-bottom: 10px;">
+            <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin-bottom: 12px;">🎯 Estimasi Harga Bottom BTC Berdasarkan 4-Year Cycle</h3>
+            <div id="cycle-bottom-tiers" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 22px;"></div>
+          </div>
+
+          <!-- Interactive Drawdown Bottom Simulator -->
+          <div class="whale-hub-card" style="padding: 22px; margin-bottom: 22px; background: #f8fafc;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+              <div>
+                <h3 style="font-size: 1rem; font-weight: 800; color: var(--text-main);">🎛️ Simulator Estimasi Bottom & ROI Siklus Berikutnya</h3>
+                <p style="font-size: 0.74rem; color: var(--text-muted); margin-top: 2px;">Geser persentase <i>drawdown</i> dari ATH ($126,200) untuk melihat harga bottom & potensi kenaikan menuju 2029.</p>
+              </div>
+              <span id="sim-dd-val" style="font-size: 1.1rem; font-weight: 900; color: var(--danger); background: #fef2f2; border: 1px solid #fca5a5; padding: 4px 12px; border-radius: 8px;">-62%</span>
+            </div>
+            <input type="range" min="50" max="75" step="1" value="62" oninput="TradeMasterCycle.updateSimulator(this.value)" style="width: 100%; cursor: pointer; accent-color: var(--primary); margin-bottom: 14px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+              <div style="background: #ffffff; border: 1px solid var(--card-border); border-radius: 10px; padding: 12px;">
+                <div style="font-size: 0.68rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Estimasi Harga Bottom</div>
+                <div id="sim-bottom-price" style="font-size: 1.3rem; font-weight: 900; color: var(--primary); font-family: monospace; margin-top: 2px;">$47,956</div>
+                <div id="sim-dist-spot" style="font-size: 0.68rem; color: var(--text-muted); margin-top: 2px;">Menghitung jarak...</div>
+              </div>
+              <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 12px;">
+                <div style="font-size: 0.68rem; color: #065f46; font-weight: 700; text-transform: uppercase;">Potensi ROI Balik ke ATH ($126.2k)</div>
+                <div id="sim-roi-ath" style="font-size: 1.3rem; font-weight: 900; color: var(--success); margin-top: 2px;">+163%</div>
+                <div style="font-size: 0.68rem; color: var(--text-muted); margin-top: 2px;">Jika beli tepat di estimasi bottom</div>
+              </div>
+              <div style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 10px; padding: 12px;">
+                <div style="font-size: 0.68rem; color: #3730a3; font-weight: 700; text-transform: uppercase;">Potensi ROI Target 2029 ($200k)</div>
+                <div id="sim-roi-2029" style="font-size: 1.3rem; font-weight: 900; color: var(--primary); margin-top: 2px;">+317%</div>
+                <div style="font-size: 0.68rem; color: var(--text-muted); margin-top: 2px;">HODL menuju puncak Siklus 5</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Historical 4-Year Cycle Comparison Table -->
+          <div class="whale-hub-card" style="padding: 22px;">
+            <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin-bottom: 12px;">📊 Perbandingan Historis 4-Year Cycle Bitcoin (2012 – 2026)</h3>
+            <div style="overflow-x: auto;">
+              <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem;">
+                <thead>
+                  <tr style="border-bottom: 2px solid var(--card-border); background: #f8fafc; color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase;">
+                    <th style="padding: 10px 14px; text-align: left;">Siklus</th>
+                    <th style="padding: 10px 14px; text-align: left;">Tanggal Halving</th>
+                    <th style="padding: 10px 14px; text-align: left;">Puncak ATH</th>
+                    <th style="padding: 10px 14px; text-align: left;">Bear Bottom</th>
+                    <th style="padding: 10px 14px; text-align: center;">Durasi ATH → Bottom</th>
+                    <th style="padding: 10px 14px; text-align: right;">Max Drawdown</th>
+                  </tr>
+                </thead>
+                <tbody id="cycle-history-body">
+                  <tr><td colspan="6" style="padding: 20px; text-align: center; color: var(--text-muted);">Memuat data siklus...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
       </section>
     </main>
 
@@ -1701,14 +1822,15 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=5.1"></script>
-  <script src="src/js/api.js?v=5.1"></script>
-  <script src="src/js/ta.js?v=5.1"></script>
-  <script src="src/js/impact.js?v=5.1"></script>
-  <script src="src/js/macro.js?v=5.1"></script>
-  <script src="src/js/contrarian.js?v=5.2"></script>
-  <script src="src/js/astronacci.js?v=5.1"></script>
-  <script src="src/js/app.js?v=5.1"></script>
+  <script src="src/js/auth.js?v=5.3"></script>
+  <script src="src/js/api.js?v=5.3"></script>
+  <script src="src/js/ta.js?v=5.3"></script>
+  <script src="src/js/impact.js?v=5.3"></script>
+  <script src="src/js/macro.js?v=5.3"></script>
+  <script src="src/js/contrarian.js?v=5.3"></script>
+  <script src="src/js/astronacci.js?v=5.3"></script>
+  <script src="src/js/cycle.js?v=5.3"></script>
+  <script src="src/js/app.js?v=5.3"></script>
 
   <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
   <script>
@@ -1767,6 +1889,11 @@
         // 4b. Refresh Astronacci Time & Price Forecast page
         if (pageId === 'astronacci' && window.TradeMasterAstronacci) {
           window.TradeMasterAstronacci.refresh();
+        }
+
+        // 4c. Refresh BTC 4-Year Cycle & Bottom Estimator page
+        if (pageId === 'cycle' && window.TradeMasterCycle) {
+          window.TradeMasterCycle.refresh();
         }
 
         // 5. Delegate to original TradeMasterApp.navigateTo (no recursion!)
@@ -2107,9 +2234,10 @@
         refreshLiveTopbarTickers();
         setInterval(refreshLiveTopbarTickers, 15000);
 
-        // Immediately hydrate default landing page (Arist MD) + Astronacci in parallel
+        // Immediately hydrate default landing page (Arist MD) + Astronacci + 4-Year Cycle in parallel
         if (window.TradeMasterContrarian) window.TradeMasterContrarian.refresh();
         if (window.TradeMasterAstronacci) window.TradeMasterAstronacci.refresh();
+        if (window.TradeMasterCycle) window.TradeMasterCycle.refresh();
 
         // Connect Real-Time WebSocket Push Stream (Zero-Lag Second-by-Second Ticks!)
         if (window.TradeMasterAPI && typeof window.TradeMasterAPI.connectGlobalTickerWS === 'function') {
