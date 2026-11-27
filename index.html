@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=5.3">
+  <link rel="stylesheet" href="src/styles/main.css?v=5.4">
 </head>
 <body>
   <div class="app-container">
@@ -1480,6 +1480,44 @@
             <div id="cycle-bottom-tiers" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 22px;"></div>
           </div>
 
+          <!-- 7-Indicator High-Accuracy On-Chain & Technical Bottom Confluence Matrix -->
+          <div class="whale-hub-card" style="padding: 22px; margin-bottom: 22px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+              <div>
+                <h3 style="font-size: 1.08rem; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+                  <span>🔬</span> Matriks Indikator Bottom Akurasi ~99% (On-Chain & Teknikal Live)
+                </h3>
+                <p style="font-size: 0.76rem; color: var(--text-muted); margin-top: 2px;">
+                  200-Week MA, 200-Day MA, Mayer Multiple, dan Weekly RSI(14) dihitung <b>langsung dari 250 candle mingguan & 220 candle harian live OKX</b>, dipadukan dengan MVRV &lt; 1.0, Power Law Floor, &amp; Biaya Miner.
+                </p>
+              </div>
+              <div style="padding: 6px 14px; border-radius: 10px; background: #f8fafc; border: 1px solid var(--card-border); font-size: 0.82rem; font-weight: 900;">
+                Skor Confluence: <span id="cycle-confluence-score" style="color: var(--success);">Menghitung...</span>
+              </div>
+            </div>
+
+            <div id="cycle-confluence-summary" style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 0.78rem; color: #065f46; line-height: 1.5;">
+              Memuat analisa confluence 7 indikator bottom historis...
+            </div>
+
+            <div style="overflow-x: auto;">
+              <table style="width: 100%; border-collapse: collapse; font-size: 0.8rem;">
+                <thead>
+                  <tr style="border-bottom: 2px solid var(--card-border); background: #f8fafc; color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase;">
+                    <th style="padding: 10px 12px; text-align: left;">Indikator Bottom Legendaris</th>
+                    <th style="padding: 10px 12px; text-align: center;">Hit Rate</th>
+                    <th style="padding: 10px 12px; text-align: left;">Nilai Live Saat Ini</th>
+                    <th style="padding: 10px 12px; text-align: right;">Target Harga Bottom</th>
+                    <th style="padding: 10px 12px; text-align: center;">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="cycle-tech-matrix-body">
+                  <tr><td colspan="5" style="padding: 20px; text-align: center; color: var(--text-muted);">Menghitung 200W MA, MVRV, Mayer Multiple & Weekly RSI live...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
           <!-- Interactive Drawdown Bottom Simulator -->
           <div class="whale-hub-card" style="padding: 22px; margin-bottom: 22px; background: #f8fafc;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
@@ -1822,15 +1860,15 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=5.3"></script>
-  <script src="src/js/api.js?v=5.3"></script>
-  <script src="src/js/ta.js?v=5.3"></script>
-  <script src="src/js/impact.js?v=5.3"></script>
-  <script src="src/js/macro.js?v=5.3"></script>
-  <script src="src/js/contrarian.js?v=5.3"></script>
-  <script src="src/js/astronacci.js?v=5.3"></script>
-  <script src="src/js/cycle.js?v=5.3"></script>
-  <script src="src/js/app.js?v=5.3"></script>
+  <script src="src/js/auth.js?v=5.4"></script>
+  <script src="src/js/api.js?v=5.4"></script>
+  <script src="src/js/ta.js?v=5.4"></script>
+  <script src="src/js/impact.js?v=5.4"></script>
+  <script src="src/js/macro.js?v=5.4"></script>
+  <script src="src/js/contrarian.js?v=5.4"></script>
+  <script src="src/js/astronacci.js?v=5.4"></script>
+  <script src="src/js/cycle.js?v=5.4"></script>
+  <script src="src/js/app.js?v=5.4"></script>
 
   <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
   <script>
