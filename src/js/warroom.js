@@ -7,11 +7,16 @@ window.TradeMasterWarRoom = (function() {
   const STORAGE_LOGS_KEY = 'trademaster_warroom_logs_v2';
   const STORAGE_TASKS_KEY = 'trademaster_warroom_tasks_v2';
   const STORAGE_GH_TOKEN_KEY = 'trademaster_github_pat_v1';
+  const STORAGE_AUTO_TG_KEY = 'trademaster_warroom_auto_tg_v1';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let activeBridgeUrl = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
     ? window.location.origin
     : 'http://localhost:8787';
   let localBridgeOnline = false;
+  let autoTelegramEnabled = true;
+  let lastAutoTgSentAt = 0;
+  let lastAutoTgSig = '';
+  let lastTelegramStatus = 'Siap auto-kirim hasil Analyst ke Telegram';
 
   const AGENTS = {
     analyst: {
@@ -125,6 +130,11 @@ window.TradeMasterWarRoom = (function() {
       const savedTasks = localStorage.getItem(STORAGE_TASKS_KEY);
       if (savedTasks) tasks = JSON.parse(savedTasks);
     } catch (e) { tasks = []; }
+
+    try {
+      const savedAutoTg = localStorage.getItem(STORAGE_AUTO_TG_KEY);
+      if (savedAutoTg !== null) autoTelegramEnabled = savedAutoTg === 'true';
+    } catch (e) {}
 
     if (!Array.isArray(tasks) || tasks.length === 0) {
       tasks = [
@@ -304,7 +314,14 @@ window.TradeMasterWarRoom = (function() {
         updateReason
       };
 
-      setAgentState('analyst', 'DONE', `Analisa selesai · Kirim sinyal ke Dev Room`, 100, 'Kirim laporan ke Dev Room 📡');
+      setAgentState('analyst', 'DONE', `Analisa selesai · Kirim ke Dev Room & Telegram`, 100, 'Kirim laporan ke Dev & Telegram ✈️');
+
+      // Auto-send Analyst report to user's configured Telegram!
+      autoSendAnalystToTelegram(
+        triggerSource === 'auto' ? 'Auto-Check Berkala' : 'Update Analisa Live',
+        '',
+        triggerSource !== 'auto'
+      );
 
       // ---------- PHASE 2: INTER-ROOM BRIDGE (ANALYSIS -> DEV) ----------
       bridgeState = {
@@ -596,7 +613,8 @@ window.TradeMasterWarRoom = (function() {
         resultText = planText;
         t.plan = planText;
         pushLog('analyst', resultText, 'SELESAI ANALYST', true);
-        setAgentState('analyst', 'DONE', `Selesai riset: ${t.title}`, 100, 'Riset konfluensi beres! 📊');
+        setAgentState('analyst', 'DONE', `Selesai riset: ${t.title}`, 100, 'Riset beres & terkirim ke Telegram ✈️');
+        autoSendAnalystToTelegram(`Tugas Analyst: ${t.title}`, resultText, true);
       } else {
         setAgentState('engineer', 'WORKING', `Cek modul, API Non-Binance & GitHub Bridge untuk "${t.title}"...`, 65, 'Sync modul & cek GitHub...');
         if (window.TradeMasterContrarian) window.TradeMasterContrarian.refresh();
@@ -683,38 +701,108 @@ window.TradeMasterWarRoom = (function() {
     renderControlBar();
   }
 
-  async function sendBriefToTelegram() {
-    let cfg = null;
+  function getTelegramConfig() {
     try {
       const raw = localStorage.getItem('trademaster_telegram_config');
-      cfg = raw ? JSON.parse(raw) : null;
-    } catch (e) {}
+      const cfg = raw ? JSON.parse(raw) : null;
+      return (cfg && cfg.botToken && cfg.chatId) ? cfg : null;
+    } catch (e) {
+      return null;
+    }
+  }
 
-    if (!cfg || !cfg.botToken || !cfg.chatId) {
-      alert('Bot Telegram belum diatur. Silakan buka menu Telegram Alerts terlebih dahulu.');
-      if (typeof window.navigateTo === 'function') window.navigateTo('telegram');
-      return;
+  function toggleAutoTelegram() {
+    autoTelegramEnabled = !autoTelegramEnabled;
+    try { localStorage.setItem(STORAGE_AUTO_TG_KEY, String(autoTelegramEnabled)); } catch (e) {}
+    const cfg = getTelegramConfig();
+    if (autoTelegramEnabled && !cfg) {
+      lastTelegramStatus = '⚠️ Telegram belum disetup — klik menu Telegram Alerts';
+      pushLog('analyst', 'Auto-Telegram dinyalakan, tetapi Bot Token & Chat ID belum ditemukan. Silakan isi di menu Telegram Alerts.', 'SETUP TELEGRAM', false);
+    } else {
+      lastTelegramStatus = autoTelegramEnabled ? '🟢 Auto-Telegram Analyst AKTIF' : '⏸️ Auto-Telegram Analyst OFF';
+      pushLog('analyst', autoTelegramEnabled ? '✈️ Auto-Kirim hasil analisa Analyst ke Telegram AKTIF! Setiap hasil analisa baru otomatis dikirim.' : '⏸️ Auto-Kirim Telegram dijeda.', autoTelegramEnabled ? 'AUTO TG ON' : 'AUTO TG OFF', false);
+    }
+    renderControlBar();
+    renderVirtualRooms();
+  }
+
+  async function autoSendAnalystToTelegram(contextLabel = 'Update Analisa Live', customNote = '', forceSend = false) {
+    if (!forceSend && !autoTelegramEnabled) return false;
+
+    const cfg = getTelegramConfig();
+    if (!cfg) {
+      lastTelegramStatus = '⚠️ Telegram belum disetup (buka menu Alert)';
+      renderControlBar();
+      renderVirtualRooms();
+      if (forceSend && contextLabel === 'Kirim Manual') {
+        alert('Bot Token & Chat ID Telegram belum diisi. Silakan setup dulu di menu Telegram Alerts.');
+        if (typeof window.navigateTo === 'function') window.navigateTo('telegram');
+      }
+      return false;
     }
 
-    const msg = `🏢 <b>LAPORAN DUAL WAR ROOM TRADEMASTER</b>\n` +
-      `🕒 <i>${analysisReport.updatedAt}</i>\n` +
+    // Smart anti-spam for 60s background auto-loop: only send if signal changed or >= 15 min passed
+    const sig = `${Math.round((analysisReport.btcPrice || 0) / 500)}-${analysisReport.ihsgPrice}-${analysisReport.needsDashboardUpdate}`;
+    const nowMs = Date.now();
+    if (!forceSend && sig === lastAutoTgSig && (nowMs - lastAutoTgSentAt) < 15 * 60 * 1000) {
+      return false;
+    }
+
+    const btcStr = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'Live Spot';
+    const chgStr = `${(analysisReport.btcChange || 0) >= 0 ? '+' : ''}${(analysisReport.btcChange || 0).toFixed(2)}%`;
+    const ethStr = analysisReport.ethPrice > 0 ? formatUsd(analysisReport.ethPrice) : '-';
+    const solStr = analysisReport.solPrice > 0 ? formatUsd(analysisReport.solPrice) : '-';
+    const ihsgStr = (analysisReport.ihsgPrice || 5338).toLocaleString('id-ID');
+
+    const msg = `📊 <b>HASIL ANALISA ASTRAQUANT (TRADEMASTER)</b>\n` +
+      `🕒 <i>${nowTimeStr()} · ${contextLabel}</i>\n` +
       `----------------------------------------\n` +
-      `📊 <b>ANALYSIS ROOM (AstraQuant):</b>\n${analysisReport.btcDetail}\n` +
-      `🇮🇩 <b>IHSG:</b> ${analysisReport.idxDetail}\n` +
-      `🪐 <b>Aspek Planet:</b> ${analysisReport.nextAspect}\n` +
+      `🪙 <b>CRYPTO (BTC &amp; ASTRONACCI):</b>\n` +
+      `• BTC: <b>${btcStr}</b> (${chgStr}) | ETH ${ethStr} | SOL ${solStr}\n` +
+      `• Analisa: ${analysisReport.btcDetail}\n` +
+      `• 🎯 Area Beli Aman: <b>$55,100 – $57,300</b> (SL &lt; $53,800)\n` +
+      `• 🚀 Konfirmasi Naik: Tembus &gt; $65,400 → TP $68.5k – $71.7k\n` +
+      `• 🪐 Aspek Planet: ${analysisReport.nextAspect}\n` +
       `----------------------------------------\n` +
-      `💻 <b>DEV ROOM (VegaPM & NovaDev):</b>\n${devTelemetry.modulesHealthy} · API ${devTelemetry.apiLatencyMs}ms\n` +
-      `<i>TradeMaster Auto-Bridge AI Team</i>`;
+      `🇮🇩 <b>SAHAM INDO (IHSG &amp; BIG CAPS):</b>\n` +
+      `• IHSG: <b>${ihsgStr}</b> (Support 5.100 · Bahaya &lt; 4.980)\n` +
+      `• 🟢 Diskon Beli: BBCA 6.000 · BBRI 3.100 · BMRI 4.000 · BBNI 3.580\n` +
+      `• 🔴 Dekat Resistensi: ANTM 2.720 · TLKM 3.730 · ASII 5.750\n` +
+      (customNote ? `----------------------------------------\n📝 <b>Catatan Khusus:</b> ${customNote}\n` : '') +
+      `----------------------------------------\n` +
+      `<i>Auto-sent by AstraQuant · TradeMaster AI War Room</i>`;
 
     try {
+      if (!window.TradeMasterAPI || typeof window.TradeMasterAPI.sendTelegramMessage !== 'function') {
+        throw new Error('TradeMasterAPI.sendTelegramMessage tidak tersedia');
+      }
       const res = await window.TradeMasterAPI.sendTelegramMessage(cfg.botToken, cfg.chatId, msg);
       if (res && res.success) {
-        pushLog('engineer', 'Laporan Dual War Room berhasil dikirim ke Telegram ✈️.', 'TELEGRAM SENT', false);
-        alert('🎉 Laporan berhasil dikirim ke Telegram!');
+        lastAutoTgSentAt = nowMs;
+        lastAutoTgSig = sig;
+        lastTelegramStatus = `✅ Terkirim ke Telegram (${nowTimeStr()})`;
+        pushLog('analyst', `✈️ [AUTO-TELEGRAM TERKIRIM] Hasil analisa terbaru (${contextLabel}) otomatis dikirim ke Telegram Anda!`, 'TELEGRAM OK', false);
+        renderControlBar();
+        renderVirtualRooms();
+        if (forceSend && contextLabel === 'Kirim Manual') {
+          alert('🎉 Hasil analisa AstraQuant berhasil dikirim ke Telegram Anda!');
+        }
+        return true;
       }
     } catch (e) {
-      alert('Gagal mengirim ke Telegram: ' + e.message);
+      lastTelegramStatus = `❌ Gagal kirim Telegram: ${e.message}`;
+      pushLog('analyst', `⚠️ Gagal auto-kirim Telegram: ${e.message}`, 'TELEGRAM ERR', false);
+      renderControlBar();
+      renderVirtualRooms();
+      if (forceSend && contextLabel === 'Kirim Manual') {
+        alert('Gagal mengirim ke Telegram: ' + e.message);
+      }
     }
+    return false;
+  }
+
+  async function sendBriefToTelegram() {
+    await autoSendAnalystToTelegram('Kirim Manual', '', true);
   }
 
   // ==================== RENDERERS ====================
@@ -748,8 +836,11 @@ window.TradeMasterWarRoom = (function() {
             <button type="button" onclick="TradeMasterWarRoom.configureGitHubToken()" style="padding: 8px 12px; border-radius: 8px; background: ${getGitHubToken() ? '#ecfdf5' : '#f8fafc'}; color: ${getGitHubToken() ? '#047857' : '#0f172a'}; border: 1px solid ${getGitHubToken() ? '#6ee7b7' : '#cbd5e1'}; font-size: 0.76rem; font-weight: 700; cursor: pointer;">
               ${getGitHubToken() ? '🔗 GitHub: Terhubung' : '⚙️ Connect GitHub'}
             </button>
-            <button type="button" onclick="TradeMasterWarRoom.sendBriefToTelegram()" style="padding: 8px 12px; border-radius: 8px; background: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd; font-size: 0.76rem; font-weight: 700; cursor: pointer;">
-              ✈️ Telegram
+            <button type="button" onclick="TradeMasterWarRoom.toggleAutoTelegram()" style="padding: 8px 12px; border-radius: 8px; background: ${autoTelegramEnabled && getTelegramConfig() ? '#ecfdf5' : '#f0f9ff'}; color: ${autoTelegramEnabled && getTelegramConfig() ? '#047857' : '#0369a1'}; border: 1px solid ${autoTelegramEnabled && getTelegramConfig() ? '#6ee7b7' : '#bae6fd'}; font-size: 0.76rem; font-weight: 800; cursor: pointer;" title="Otomatis kirim setiap hasil analisa Analyst ke Telegram Anda">
+              ${autoTelegramEnabled ? (getTelegramConfig() ? '✈️ Auto-Telegram: ON' : '⚠️ Auto-TG: Setup Dulu') : '⏸️ Auto-Telegram: OFF'}
+            </button>
+            <button type="button" onclick="TradeMasterWarRoom.sendBriefToTelegram()" style="padding: 8px 12px; border-radius: 8px; background: #0284c7; color: #ffffff; border: none; font-size: 0.76rem; font-weight: 800; cursor: pointer;">
+              ✈️ Kirim Sekarang
             </button>
           </div>
         </div>
@@ -842,7 +933,10 @@ window.TradeMasterWarRoom = (function() {
         <div style="margin-top: 14px; border-top: 1px solid #d1fae5; padding-top: 12px;">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
             <span style="font-size: 0.76rem; font-weight: 900; color: #065f46; text-transform: uppercase; letter-spacing: 0.3px;">📑 Hasil Analisa Lengkap AstraQuant (Live)</span>
-            <span style="font-size: 0.68rem; color: #64748b; font-weight: 700;">Update: ${analysisReport.updatedAt}</span>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span style="font-size: 0.68rem; color: #0369a1; font-weight: 700; background: #f0f9ff; border: 1px solid #bae6fd; padding: 2px 8px; border-radius: 999px;">${lastTelegramStatus}</span>
+              <span style="font-size: 0.68rem; color: #64748b; font-weight: 700;">Update: ${analysisReport.updatedAt}</span>
+            </div>
           </div>
 
           <!-- 4 Quick Live Metrics -->
@@ -1154,6 +1248,7 @@ window.TradeMasterWarRoom = (function() {
     executeTask,
     deleteTask,
     toggleTaskStatus,
+    toggleAutoTelegram,
     sendBriefToTelegram,
     pingAgent,
     configureGitHubToken,
