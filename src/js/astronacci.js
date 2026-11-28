@@ -475,10 +475,27 @@ window.TradeMasterAstronacci = (function() {
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
     const daysTo = (isoDate) => Math.round((new Date(isoDate + 'T00:00:00').getTime() - todayStart) / 86400000);
 
+    // Pull REAL planetary aspects (Nov 2026 - Dec 2027) from Ephemeris to auto-sync & cross-verify each BTC milestone!
+    let allAspects = [];
+    if (window.TradeMasterEphemeris && typeof window.TradeMasterEphemeris.getAspectsInRange === 'function') {
+      try {
+        allAspects = window.TradeMasterEphemeris.getAspectsInRange(
+          new Date('2026-11-20T00:00:00Z'),
+          new Date('2027-12-31T23:59:59Z'),
+          140
+        );
+      } catch (e) {
+        allAspects = [];
+      }
+    }
+
     const milestones = [
       {
         exactDate: '28 Nov 2026',
         iso: '2026-11-28',
+        startIso: '2026-11-24',
+        endIso: '2026-12-02',
+        biasDir: 'REVERSAL',
         windowText: '27 – 29 Nov',
         badge: 'Uji Dasar Awal',
         accent: '#4f46e5',
@@ -491,6 +508,9 @@ window.TradeMasterAstronacci = (function() {
       {
         exactDate: '9 Des 2026 ⭐',
         iso: '2026-12-09',
+        startIso: '2026-12-04',
+        endIso: '2026-12-14',
+        biasDir: 'BULLISH',
         windowText: '6 – 11 Des (Bulan Baru)',
         badge: 'TANGGAL UTAMA BELI',
         accent: '#059669',
@@ -503,6 +523,9 @@ window.TradeMasterAstronacci = (function() {
       {
         exactDate: '24 Des 2026',
         iso: '2026-12-24',
+        startIso: '2026-12-19',
+        endIso: '2026-12-29',
+        biasDir: 'REVERSAL',
         windowText: '21 – 26 Des (Purnama)',
         badge: 'Target Ambil Profit',
         accent: '#d97706',
@@ -515,6 +538,9 @@ window.TradeMasterAstronacci = (function() {
       {
         exactDate: '7 Jan 2027',
         iso: '2027-01-07',
+        startIso: '2027-01-01',
+        endIso: '2027-01-14',
+        biasDir: 'BULLISH',
         windowText: '1 – 9 Jan 2027',
         badge: 'Reli Awal Tahun',
         accent: '#0284c7',
@@ -527,6 +553,9 @@ window.TradeMasterAstronacci = (function() {
       {
         exactDate: '9 Feb – 3 Mar 2027',
         iso: '2027-02-09',
+        startIso: '2027-02-05',
+        endIso: '2027-03-07',
+        biasDir: 'VOLATILE',
         windowText: 'Mercury Retrograde Q1',
         badge: '⚠️ Koreksi Sehat / Dip',
         accent: '#dc2626',
@@ -539,6 +568,9 @@ window.TradeMasterAstronacci = (function() {
       {
         exactDate: '21 Mar – 6 Apr 2027',
         iso: '2027-03-21',
+        startIso: '2027-03-17',
+        endIso: '2027-04-11',
+        biasDir: 'BULLISH',
         windowText: 'Spring Equinox + New Moon',
         badge: '🚀 Gelombang Naik Q2',
         accent: '#059669',
@@ -551,6 +583,9 @@ window.TradeMasterAstronacci = (function() {
       {
         exactDate: '10 Jun – 4 Jul 2027',
         iso: '2027-06-10',
+        startIso: '2027-06-06',
+        endIso: '2027-07-08',
+        biasDir: 'VOLATILE',
         windowText: 'Mercury Retrograde Q2 + Solstice',
         badge: '⚠️ Konsolidasi Tengah Tahun',
         accent: '#d97706',
@@ -563,6 +598,9 @@ window.TradeMasterAstronacci = (function() {
       {
         exactDate: '7 – 28 Okt 2027',
         iso: '2027-10-07',
+        startIso: '2027-10-03',
+        endIso: '2027-11-01',
+        biasDir: 'REVERSAL',
         windowText: 'Mercury Retrograde Q4',
         badge: '⭐ Golden Dip Pra-Halving',
         accent: '#4f46e5',
@@ -575,6 +613,9 @@ window.TradeMasterAstronacci = (function() {
       {
         exactDate: 'Desember 2027 🚀',
         iso: '2027-12-21',
+        startIso: '2027-12-01',
+        endIso: '2027-12-31',
+        biasDir: 'BULLISH',
         windowText: 'Winter Solstice + Pre-Halving',
         badge: '🏆 Target Uji Ulang ATH',
         accent: '#059669',
@@ -607,26 +648,68 @@ window.TradeMasterAstronacci = (function() {
         countdownHtml = `<span style="background: #e2e8f0; color: #64748b; padding: 2px 8px; border-radius: 999px; font-size: 0.68rem; font-weight: 700;">Lewat ${Math.abs(d)}h</span>`;
       }
 
+      // Cross-match real planetary aspects falling inside this milestone window
+      const sMs = new Date(m.startIso + 'T00:00:00Z').getTime();
+      const eMs = new Date(m.endIso + 'T23:59:59Z').getTime();
+      const matchedAspects = allAspects.filter(ev => {
+        const t = ev.date.getTime();
+        return t >= sMs && t <= eMs;
+      });
+
+      let syncHtml = '';
+      if (matchedAspects.length > 0) {
+        const hasAligned = matchedAspects.some(ev =>
+          (m.biasDir === 'BULLISH' && (ev.bias === 'BULLISH' || ev.bias === 'REVERSAL')) ||
+          (m.biasDir === 'VOLATILE' && (ev.bias === 'VOLATILE' || ev.bias === 'REVERSAL')) ||
+          (m.biasDir === 'REVERSAL')
+        );
+        const pillText = hasAligned
+          ? `✅ ALIGN EPHEMERIS (${matchedAspects.length} Aspek)`
+          : `⚡ KONFLUENSI PLANET (${matchedAspects.length} Aspek)`;
+        const pillBg = hasAligned ? '#ecfdf5' : '#fffbeb';
+        const pillCol = hasAligned ? '#047857' : '#b45309';
+        const pillBdr = hasAligned ? '#a7f3d0' : '#fcd34d';
+
+        const chips = matchedAspects.slice(0, 3).map(ev => {
+          const dStr = ev.date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+          return `<span style="display: inline-block; background: ${ev.bg}; color: ${ev.color}; border: 1px solid ${ev.color}33; padding: 2px 6px; border-radius: 5px; font-size: 0.68rem; font-weight: 700; margin: 2px 4px 2px 0;">${ev.pair} (${dStr})</span>`;
+        }).join('');
+
+        syncHtml = `
+          <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed #e2e8f0;">
+            <span style="display: inline-block; background: ${pillBg}; color: ${pillCol}; border: 1px solid ${pillBdr}; padding: 2px 7px; border-radius: 6px; font-size: 0.67rem; font-weight: 800; margin-bottom: 4px;">${pillText}</span>
+            <div style="line-height: 1.5;">${chips}</div>
+          </div>
+        `;
+      } else {
+        syncHtml = `
+          <div style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed #e2e8f0; font-size: 0.69rem; color: #64748b;">
+            🌙 <i>Penggerak utama: Siklus Bulan / Mercury / Fib Time (tanpa aspek besar Sun–Saturn di jendela ini).</i>
+          </div>
+        `;
+      }
+
       const rowBg = idx === 1 ? 'background: #f0fdf4;' : 'background: #ffffff;';
 
       return `
         <tr style="border-bottom: 1px solid #e2e8f0; ${rowBg}">
-          <td style="padding: 14px 16px; white-space: nowrap;">
+          <td data-label="Tanggal Penting" style="padding: 14px 16px; white-space: nowrap;">
             <div style="font-size: 1rem; font-weight: 900; color: ${m.accent};">${m.exactDate}</div>
-            <div style="margin-top: 4px; display: flex; align-items: center; gap: 6px;">
+            <div style="margin-top: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
               ${countdownHtml}
               <span style="font-size: 0.72rem; color: var(--text-muted);">${m.windowText}</span>
             </div>
           </td>
-          <td style="padding: 14px 16px;">
+          <td data-label="Status Sinyal" style="padding: 14px 16px;">
             <span style="display: inline-block; background: ${m.bg}; color: ${m.accent}; padding: 4px 10px; border-radius: 6px; font-size: 0.74rem; font-weight: 800; white-space: nowrap;">${m.badge}</span>
           </td>
-          <td style="padding: 14px 16px; font-family: monospace; white-space: nowrap;">
+          <td data-label="Target & Support BTC" style="padding: 14px 16px; font-family: monospace; white-space: nowrap;">
             <div style="font-size: 0.96rem; font-weight: 900; color: #0f172a;">🎯 ${m.reversalPrice}</div>
             <div style="font-size: 0.74rem; font-weight: 700; color: #b91c1c; margin-top: 3px;">🛡️ Support: ${m.supportPrice}</div>
           </td>
-          <td style="padding: 14px 16px; font-size: 0.8rem; color: #334155; line-height: 1.55;">
-            ${m.plainAction}
+          <td data-label="Aksi & Sinkronisasi Planet" style="padding: 14px 16px; font-size: 0.8rem; color: #334155; line-height: 1.55;">
+            <div>${m.plainAction}</div>
+            ${syncHtml}
           </td>
         </tr>
       `;

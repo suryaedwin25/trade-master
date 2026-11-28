@@ -656,19 +656,19 @@ window.TradeMasterIDX = (function() {
 
     tbody.innerHTML = IHSG_ROADMAP.map(row => `
       <tr style="border-bottom: 1px solid #e2e8f0;">
-        <td style="padding: 12px 14px; white-space: nowrap;">
+        <td data-label="Tanggal Penting" style="padding: 12px 14px; white-space: nowrap;">
           <div style="font-weight: 800; color: #0f172a; font-size: 0.84rem;">${row.date}</div>
           <span style="display: inline-block; margin-top: 4px; font-size: 0.66rem; font-weight: 800; padding: 2px 8px; border-radius: 20px; background: ${row.badgeBg}; color: ${row.badgeColor};">${row.status}</span>
         </td>
-        <td style="padding: 12px 14px;">
+        <td data-label="Siklus Waktu & Aksi" style="padding: 12px 14px;">
           <div style="font-weight: 700; color: #334155; font-size: 0.8rem;">${row.cycle}</div>
           <div style="font-size: 0.73rem; color: #64748b; margin-top: 2px;">Aksi: <b>${row.action}</b></div>
         </td>
-        <td style="padding: 12px 14px; font-family: monospace; white-space: nowrap;">
+        <td data-label="Area Harga IHSG" style="padding: 12px 14px; font-family: monospace; white-space: nowrap;">
           <div style="font-weight: 800; color: #0f172a; font-size: 0.82rem;">${row.priceZone}</div>
           <div style="font-size: 0.72rem; color: #059669; font-weight: 700; margin-top: 2px;">→ ${row.targetZone}</div>
         </td>
-        <td style="padding: 12px 14px; font-size: 0.78rem; color: #334155; line-height: 1.5; min-width: 240px;">
+        <td data-label="Akibatnya ke Pasar" style="padding: 12px 14px; font-size: 0.78rem; color: #334155; line-height: 1.5; min-width: 240px;">
           ${row.impact}
         </td>
       </tr>
@@ -703,7 +703,7 @@ window.TradeMasterIDX = (function() {
 
     tbody.innerHTML = filtered.map(st => `
       <tr style="border-bottom: 1px solid #e2e8f0; transition: background 0.15s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'">
-        <td style="padding: 12px 12px;">
+        <td data-label="Saham & Sektor" style="padding: 12px 12px;">
           <div style="display: flex; align-items: center; gap: 8px;">
             <span style="font-weight: 900; font-size: 0.92rem; color: #0f172a; background: #f1f5f9; padding: 4px 8px; border-radius: 6px; border: 1px solid #e2e8f0;">${st.code}</span>
             <div>
@@ -712,28 +712,28 @@ window.TradeMasterIDX = (function() {
             </div>
           </div>
         </td>
-        <td style="padding: 12px 10px; font-family: monospace; white-space: nowrap;">
+        <td data-label="Harga & Jarak ATH" style="padding: 12px 10px; font-family: monospace; white-space: nowrap;">
           <div style="font-weight: 800; font-size: 0.88rem; color: #0f172a;">${formatRp(st.livePrice)}</div>
           <div style="font-size: 0.68rem; color: #dc2626; font-weight: 700;">${st.pctFromAth.toFixed(1)}% dari ATH</div>
         </td>
-        <td style="padding: 12px 10px;">
+        <td data-label="Status Astronacci" style="padding: 12px 10px;">
           <span style="display: inline-block; font-size: 0.7rem; font-weight: 800; padding: 4px 8px; border-radius: 6px; background: ${st.signalBg}; color: ${st.signalColor}; border: 1px solid ${st.signalBorder}; white-space: nowrap;">
             ${st.signalEmoji} ${st.signal}
           </span>
         </td>
-        <td style="padding: 12px 10px; font-family: monospace; white-space: nowrap;">
+        <td data-label="Area Beli Aman" style="padding: 12px 10px; font-family: monospace; white-space: nowrap;">
           <div style="font-weight: 800; color: #047857; font-size: 0.78rem;">${st.supportZone}</div>
           <div style="font-size: 0.67rem; color: #64748b;">Fib 0.618 – 0.786</div>
         </td>
-        <td style="padding: 12px 10px; font-family: monospace; white-space: nowrap;">
+        <td data-label="Target Naik" style="padding: 12px 10px; font-family: monospace; white-space: nowrap;">
           <div style="font-weight: 800; color: #4338ca; font-size: 0.78rem;">${st.targetZone}</div>
           <div style="font-size: 0.67rem; color: #059669; font-weight: 700;">Potensi +${Math.max(0, st.upsideToSwingHigh).toFixed(1)}% (ke ATH +${Math.max(0, st.upsideToAth).toFixed(1)}%)</div>
         </td>
-        <td style="padding: 12px 10px; font-size: 0.74rem; color: #334155;">
+        <td data-label="Tanggal Reversal" style="padding: 12px 10px; font-size: 0.74rem; color: #334155;">
           <div style="font-weight: 700; color: #0f172a;">⏳ ${st.timeWindow}</div>
           <div style="font-size: 0.68rem; color: #64748b; margin-top: 2px;">Est. ATH: ${st.athProjection}</div>
         </td>
-        <td style="padding: 12px 10px; text-align: right; white-space: nowrap;">
+        <td data-label="Analisa Lengkap" style="padding: 12px 10px; text-align: right; white-space: nowrap;">
           <button type="button" onclick="TradeMasterIDX.openStockDetail('${st.code}')" style="padding: 6px 12px; border-radius: 8px; background: #eef2ff; border: 1px solid #c7d2fe; color: #4338ca; font-size: 0.74rem; font-weight: 800; cursor: pointer;">
             🔍 Bedah
           </button>
