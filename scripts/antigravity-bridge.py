@@ -152,19 +152,33 @@ class BridgeHandler(BaseHTTPRequestHandler):
         }
         role_desc = role_map.get(owner, role_map["pm"])
 
-        prompt_text = (
-            f"[AUTO-DISPATCH DARI TRADEMASTER AI WAR ROOM]\n"
-            f"Role Aktif: {role_desc}\n"
-            f"Workspace: c:\\Users\\surya\\.gemini\\antigravity\\scratch\\trademaster\n"
-            f"Repo: https://github.com/suryaedwin25/trade-master.git (branch main)\n\n"
-            f"TUGAS USER:\n{title}\n\n"
-            f"PRODUCT PLAN AWAL:\n{plan or 'Susun rencana UI/UX yang sangat rapi dan langsung implementasikan.'}\n\n"
-            f"INSTRUKSI WAJIB:\n"
-            f"1. Kerjakan langsung perubahan kode pada file terkait di workspace TradeMaster (tetap pertahankan tema putih bersih, mobile zero-scroll, bahasa Indonesia jelas, dan stack Non-Binance).\n"
-            f"2. Naikkan nomor versi cache di index.html (?v=...) dan sw.js.\n"
-            f"3. Jalankan git add -A; git commit; git push origin main agar langsung live di GitHub Pages.\n"
-            f"4. Laporkan ringkasan hasil pengerjaan secara singkat."
-        )
+        if owner == "analyst":
+            prompt_text = (
+                f"[AUTO-DISPATCH ANALYST DARI TRADEMASTER AI WAR ROOM]\n"
+                f"Role Aktif: Elite Quant & Astronacci Analyst (AstraQuant) + Principal Full-Stack Engineer\n"
+                f"Workspace: c:\\Users\\surya\\.gemini\\antigravity\\scratch\\trademaster\n"
+                f"Repo: https://github.com/suryaedwin25/trade-master.git (branch main)\n\n"
+                f"PROMPT / TUGAS USER UNTUK ANALYST:\n{title}\n\n"
+                f"ANALISA AWAL:\n{plan or 'Lakukan riset data live terbaru.'}\n\n"
+                f"INSTRUKSI WAJIB:\n"
+                f"1. Jawab prompt user secara akurat dengan data pasar terbaru (Crypto/IHSG/Ephemeris).\n"
+                f"2. Jika prompt meminta pembaruan analisa/data di dashboard TradeMaster, langsung edit file terkait, naikkan versi cache di index.html & sw.js, lalu jalankan git add -A; git commit; git push origin main.\n"
+                f"3. Berikan ringkasan analisa yang jelas dalam bahasa Indonesia."
+            )
+        else:
+            prompt_text = (
+                f"[AUTO-DISPATCH DARI TRADEMASTER AI WAR ROOM]\n"
+                f"Role Aktif: {role_desc}\n"
+                f"Workspace: c:\\Users\\surya\\.gemini\\antigravity\\scratch\\trademaster\n"
+                f"Repo: https://github.com/suryaedwin25/trade-master.git (branch main)\n\n"
+                f"TUGAS USER:\n{title}\n\n"
+                f"PRODUCT PLAN AWAL:\n{plan or 'Susun rencana UI/UX yang sangat rapi dan langsung implementasikan.'}\n\n"
+                f"INSTRUKSI WAJIB:\n"
+                f"1. Kerjakan langsung perubahan kode pada file terkait di workspace TradeMaster (tetap pertahankan tema putih bersih, mobile zero-scroll, bahasa Indonesia jelas, dan stack Non-Binance).\n"
+                f"2. Naikkan nomor versi cache di index.html (?v=...) dan sw.js.\n"
+                f"3. Jalankan git add -A; git commit; git push origin main agar langsung live di GitHub Pages.\n"
+                f"4. Laporkan ringkasan hasil pengerjaan secara singkat."
+            )
 
         req_payload = {
             "title": f"[War Room] {title[:60]}",

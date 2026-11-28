@@ -17,6 +17,7 @@ window.TradeMasterWarRoom = (function() {
   let lastAutoTgSentAt = 0;
   let lastAutoTgSig = '';
   let lastTelegramStatus = 'Siap auto-kirim hasil Analyst ke Telegram';
+  let lastAnalystReply = null;
 
   const AGENTS = {
     analyst: {
@@ -538,6 +539,116 @@ window.TradeMasterWarRoom = (function() {
     });
   }
 
+  const IDX_REF_MAP = {
+    IHSG: { price: 5338, sup: 5100, res: 5550, sl: 4980, note: 'Rebound dari 5.245, fokus Time Support 9–15 Des' },
+    BBCA: { price: 6000, sup: 5550, res: 6900, sl: 5300, note: 'Diskon -45% ATH, kandidat utama arus asing' },
+    BBRI: { price: 3100, sup: 2850, res: 3850, sl: 2750, note: 'Diskon >50% ATH, dividen ~10%, zona bottoming' },
+    BMRI: { price: 4000, sup: 3650, res: 4850, sl: 3550, note: 'Level psikologis Rp 4.000, kredit korporasi solid' },
+    BBNI: { price: 3580, sup: 3200, res: 4250, sl: 3100, note: 'PBV < 1x, margin of safety paling tebal di Big 4' },
+    TLKM: { price: 3730, sup: 3350, res: 4100, sl: 3200, note: 'Sudah rebound kuat, tunggu pullback sehat' },
+    ASII: { price: 5750, sup: 5250, res: 6200, sl: 5000, note: 'Tahan banting, dekat resistensi jangka pendek' },
+    ANTM: { price: 2720, sup: 2380, res: 3100, sl: 2250, note: 'Tren bullish emas, hindari FOMO di pucuk' },
+    ADRO: { price: 2420, sup: 2150, res: 2950, sl: 2050, note: 'Valuasi PBV < 1x & kas kuat' },
+    BREN: { price: 2210, sup: 1900, res: 3100, sl: 1800, note: 'Volatilitas ekstrem, wajib disiplin SL ketat' },
+    AMMN: { price: 3260, sup: 2850, res: 4300, sl: 2750, note: 'Area jenuh jual pasca koreksi dalam' },
+    ICBP: { price: 7125, sup: 6650, res: 8500, sl: 6450, note: 'Saham defensif diskon besar (-44% ATH)' },
+    INDF: { price: 7050, sup: 6550, res: 7900, sl: 6350, note: 'Stabil defensif PBV < 1x' },
+    UNVR: { price: 1650, sup: 1420, res: 2050, sl: 1350, note: 'Tren turun panjang, hanya untuk pantulan swing' },
+    GOTO: { price: 26, sup: 21, res: 38, sl: 19, note: 'Spekulatif, gunakan porsi modal kecil' }
+  };
+
+  async function buildDynamicAnalystResponse(promptText) {
+    const q = (promptText || '').toLowerCase();
+    const lines = [];
+    let tickers = [];
+    if (window.TradeMasterAPI && typeof window.TradeMasterAPI.getCryptoTickers === 'function') {
+      try { tickers = await window.TradeMasterAPI.getCryptoTickers(false); } catch (e) { tickers = []; }
+    }
+
+    // 1. Detect specific crypto symbols mentioned in user's prompt
+    const matchedCryptos = [];
+    if (Array.isArray(tickers) && tickers.length > 0) {
+      for (const tk of tickers) {
+        const sym = (tk.symbol || '').toUpperCase();
+        if (sym.length >= 2 && new RegExp(`\\b${sym}\\b`, 'i').test(promptText)) {
+          matchedCryptos.push(tk);
+        }
+      }
+      // If user asked for altcoin / diskon / PRZ without naming a ticker, pick top 3 oversold
+      if (matchedCryptos.length === 0 && (q.includes('altcoin') || q.includes('diskon') || q.includes('prz') || q.includes('serok') || q.includes('murah'))) {
+        const sortedDip = tickers.filter(t => t.price > 0).sort((a, b) => (a.change || 0) - (b.change || 0)).slice(0, 3);
+        matchedCryptos.push(...sortedDip);
+      }
+    }
+
+    if (matchedCryptos.length > 0) {
+      lines.push(`🪙 <b>Analisa Crypto Live (Sesuai Prompt Anda):</b>`);
+      matchedCryptos.slice(0, 4).forEach(c => {
+        const p = c.price;
+        const fmt = (v) => v >= 100 ? `$${Math.round(v).toLocaleString('en-US')}` : v >= 1 ? `$${v.toFixed(2)}` : `$${v.toFixed(5)}`;
+        const buyLow = fmt(p * 0.92);
+        const buyHigh = fmt(p * 0.96);
+        const sl = fmt(p * 0.89);
+        const tp1 = fmt(p * 1.18);
+        const tp2 = fmt(p * 1.38);
+        lines.push(`• <b>${c.symbol}</b>: Live <b>${fmt(p)}</b> (${(c.change || 0) >= 0 ? '+' : ''}${(c.change || 0).toFixed(2)}%) | Area Beli PRZ: <b>${buyLow}–${buyHigh}</b> | SL: ${sl} | Target TP: ${tp1} – ${tp2}.`);
+      });
+    }
+
+    // 2. Detect specific Indonesian stocks mentioned in prompt
+    const matchedIdx = Object.keys(IDX_REF_MAP).filter(code => new RegExp(`\\b${code}\\b`, 'i').test(promptText));
+    if (matchedIdx.length === 0 && (q.includes('saham') || q.includes('bei') || q.includes('bank') || q.includes('indo'))) {
+      matchedIdx.push('IHSG', 'BBCA', 'BBRI', 'BMRI');
+    }
+    if (matchedIdx.length > 0) {
+      lines.push(`🇮🇩 <b>Analisa Saham Indo / BEI (Tutup 27 Nov 2026):</b>`);
+      matchedIdx.slice(0, 5).forEach(code => {
+        const s = IDX_REF_MAP[code];
+        const prefix = code === 'IHSG' ? '' : 'Rp ';
+        lines.push(`• <b>${code}</b>: <b>${prefix}${s.price.toLocaleString('id-ID')}</b> | Support: ${prefix}${s.sup.toLocaleString('id-ID')} | Target Naik: ${prefix}${s.res.toLocaleString('id-ID')} | Batas Bahaya: &lt; ${prefix}${s.sl.toLocaleString('id-ID')} (${s.note}).`);
+      });
+    }
+
+    // 3. Detect Planetary / Ephemeris / Reversal timing questions
+    if (q.includes('planet') || q.includes('ephemeris') || q.includes('tanggal') || q.includes('reversal') || q.includes('astronacci') || q.includes('kapan')) {
+      if (window.TradeMasterEphemeris && typeof window.TradeMasterEphemeris.getUpcomingAspects === 'function') {
+        const aspects = window.TradeMasterEphemeris.getUpcomingAspects(new Date(), 60).slice(0, 4);
+        if (aspects.length > 0) {
+          lines.push(`🪐 <b>Jadwal Aspek Planet Terdekat (Ephemeris Asli):</b>`);
+          aspects.forEach(a => {
+            const dStr = a.date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+            lines.push(`• <b>${dStr}</b>: ${a.pair} — ${a.aspectName} (${a.impact})`);
+          });
+        }
+      }
+    }
+
+    // 4. Fallback comprehensive summary if prompt is general
+    if (lines.length === 0) {
+      const btcNow = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'live spot';
+      const ihsgNow = (analysisReport.ihsgPrice || 5338).toLocaleString('id-ID');
+      lines.push(`📊 <b>Respon AstraQuant untuk "${promptText}":</b>`);
+      lines.push(`• <b>BTC Live (${btcNow}):</b> Area beli aman $55,100–$57,300 (SL &lt; $53,800), konfirmasi naik &gt; $65,400 menuju $68.5k–$71.7k. Jendela utama: <b>9 Des 2026 ⭐</b>.`);
+      lines.push(`• <b>IHSG (${ihsgNow}):</b> Support 5.100, Big Banks diskon (BBCA 6.000, BBRI 3.100, BMRI 4.000).`);
+      lines.push(`• <b>Aspek Planet Terdekat:</b> ${analysisReport.nextAspect}.`);
+    }
+
+    return lines.join('\n');
+  }
+
+  function askAnalystDirect(presetPrompt) {
+    const input = document.getElementById('warroom-analyst-chat-input');
+    const text = (presetPrompt || (input ? input.value : '')).trim();
+    if (!text) return;
+    if (input && !presetPrompt) input.value = '';
+
+    const newTask = { id: Date.now(), title: text, owner: 'analyst', status: 'IN_PROGRESS', result: '' };
+    tasks.unshift(newTask);
+    saveState();
+    renderDeliverables();
+    executeTask(newTask.id);
+  }
+
   // Execute a specific user-assigned task immediately with REAL structured Product Plan + Dev Handoff
   async function executeTask(taskId) {
     const t = tasks.find(x => x.id === taskId);
@@ -610,15 +721,41 @@ window.TradeMasterWarRoom = (function() {
         }
         setAgentState('engineer', 'DONE', `Siap implementasi: ${targetFiles[0]}`, 100, 'PRD & sync siap! 💻');
       } else if (owner === 'analyst') {
-        bridgeState = { active: true, direction: 'ANALYSIS_TO_DEV', statusText: `📡 Analysis Room mengirim hasil riset ke Dev Room`, updateNeeded: true, lastCheck: nowTimeStr() };
+        bridgeState = { active: true, direction: 'ANALYSIS_TO_DEV', statusText: `📊 AstraQuant membedah prompt Anda secara live...`, updateNeeded: true, lastCheck: nowTimeStr() };
+        setAgentState('analyst', 'WORKING', `Membedah data live untuk: "${t.title}"`, 55, 'Tarik data live & hitung level...');
         if (window.TradeMasterAstronacci) window.TradeMasterAstronacci.refresh();
         if (window.TradeMasterIDX) window.TradeMasterIDX.refresh();
-        planText = `Analisa Konfluensi Tinggi (98% Filter) untuk "${t.title}": BTC ${btcNow} (Time Support 9 Des, PRZ $55.1k–$57.3k), IHSG ${ihsgNow} (Support 5.100, Big Banks diskon).`;
-        resultText = planText;
-        t.plan = planText;
-        pushLog('analyst', resultText, 'SELESAI ANALYST', true);
-        setAgentState('analyst', 'DONE', `Selesai riset: ${t.title}`, 100, 'Riset beres & terkirim ke Telegram ✈️');
-        autoSendAnalystToTelegram(`Tugas Analyst: ${t.title}`, resultText, true);
+
+        const dynamicReportHtml = await buildDynamicAnalystResponse(t.title);
+        const plainReport = dynamicReportHtml.replace(/<[^>]+>/g, '');
+        t.plan = plainReport;
+        lastAnalystReply = {
+          prompt: t.title,
+          time: nowTimeStr(),
+          html: dynamicReportHtml.replace(/\n/g, '<br>')
+        };
+
+        pushLog('analyst', dynamicReportHtml.replace(/\n/g, '<br>'), 'HASIL ANALYST', true);
+        autoSendAnalystToTelegram(`Prompt User: ${t.title}`, plainReport, true);
+
+        // Also dispatch to Antigravity Bridge if user is on localhost:8787 and asked for deep update/research!
+        const wantsDeepUpdate = q.includes('update') || q.includes('ubah') || q.includes('tambah') || q.includes('perbarui') || q.includes('buat') || q.includes('riset') || q.includes('push');
+        if (localBridgeOnline && wantsDeepUpdate) {
+          const bridgeRes = await dispatchToAntigravityBridge(t);
+          if (bridgeRes.ok) {
+            t.conversationId = bridgeRes.conversationId;
+            t.status = 'IN_PROGRESS';
+            t.result = `📊 Analisa live sudah tampil & terkirim ke Telegram! 🚀 Sekaligus dikirim ke Antigravity untuk eksekusi mendalam/update repo (ID: ${bridgeRes.conversationId.slice(0, 8)}...).`;
+            pushLog('analyst', `🚀 [AUTO-RUN ANTIGRAVITY] Prompt analisa "${t.title}" juga langsung dijalankan di Antigravity (ID: ${bridgeRes.conversationId.slice(0, 8)})!`, 'ANTIGRAVITY LIVE', true);
+            setAgentState('analyst', 'WORKING', `Antigravity sedang mengerjakan riset/update mendalam...`, 85, 'Deep run di Antigravity 🚀');
+            saveState();
+            pollAntigravityTask(t.id, bridgeRes.conversationId);
+            return;
+          }
+        }
+
+        resultText = `Analisa spesifik selesai & otomatis dikirim ke Telegram!`;
+        setAgentState('analyst', 'DONE', `Selesai menjawab: ${t.title}`, 100, 'Analisa siap & masuk Telegram ✈️');
       } else {
         setAgentState('engineer', 'WORKING', `Cek modul, API Non-Binance & GitHub Bridge untuk "${t.title}"...`, 65, 'Sync modul & cek GitHub...');
         if (window.TradeMasterContrarian) window.TradeMasterContrarian.refresh();
@@ -988,6 +1125,27 @@ window.TradeMasterWarRoom = (function() {
               </div>
             </div>
           </div>
+
+          <!-- Direct Interactive Chat Box with AstraQuant (Analyst) -->
+          <div style="margin-top: 12px; background: #ffffff; border: 1px solid #a7f3d0; border-radius: 12px; padding: 12px;">
+            <div style="font-size: 0.74rem; font-weight: 800; color: #065f46; margin-bottom: 6px;">💬 Tanya / Beri Tugas Langsung ke AstraQuant (Analyst):</div>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px;">
+              <button type="button" onclick="TradeMasterWarRoom.askAnalystDirect('Analisa ETH dan SOL sekarang, entry di berapa?')" class="tm-pill-btn" style="height: 28px; font-size: 0.7rem; padding: 0 10px;">🪙 Analisa ETH &amp; SOL</button>
+              <button type="button" onclick="TradeMasterWarRoom.askAnalystDirect('Bedah saham BBCA, BBRI, dan BMRI sekarang')" class="tm-pill-btn" style="height: 28px; font-size: 0.7rem; padding: 0 10px;">🇮🇩 Bedah Big Banks</button>
+              <button type="button" onclick="TradeMasterWarRoom.askAnalystDirect('Cek 4 aspek planet terdekat dan dampaknya ke BTC')" class="tm-pill-btn" style="height: 28px; font-size: 0.7rem; padding: 0 10px;">🪐 Aspek Planet</button>
+              <button type="button" onclick="TradeMasterWarRoom.askAnalystDirect('Cari 3 altcoin diskon PRZ terbaik hari ini')" class="tm-pill-btn" style="height: 28px; font-size: 0.7rem; padding: 0 10px;">🔥 Altcoin Diskon</button>
+            </div>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <input type="text" id="warroom-analyst-chat-input" placeholder="Contoh: Analisa SOL, SUI, dan BBRI sekarang..." style="flex: 1; min-width: 180px; padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.8rem; outline: none;" onkeydown="if(event.key==='Enter') TradeMasterWarRoom.askAnalystDirect()">
+              <button type="button" onclick="TradeMasterWarRoom.askAnalystDirect()" style="padding: 8px 14px; border-radius: 8px; background: #059669; color: #ffffff; border: none; font-size: 0.78rem; font-weight: 800; cursor: pointer;">📊 Minta Analisa</button>
+            </div>
+            ${lastAnalystReply ? `
+              <div style="margin-top: 10px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 10px 12px; font-size: 0.77rem; color: #064e3b; line-height: 1.55;">
+                <div style="font-size: 0.68rem; color: #047857; font-weight: 800; margin-bottom: 4px;">📩 Jawaban AstraQuant untuk "${lastAnalystReply.prompt}" (${lastAnalystReply.time}):</div>
+                <div>${lastAnalystReply.html}</div>
+              </div>
+            ` : ''}
+          </div>
         </div>
       </div>
     `;
@@ -1255,6 +1413,7 @@ window.TradeMasterWarRoom = (function() {
     toggleAutoTelegram,
     sendBriefToTelegram,
     pingAgent,
+    askAnalystDirect,
     configureGitHubToken,
     copyAntigravityPrompt,
     checkLocalBridge
