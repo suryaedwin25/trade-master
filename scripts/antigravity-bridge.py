@@ -280,51 +280,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
             self._send_json(400, {"ok": False, "error": "Missing task title"})
             return
 
-        role_map = {
-            "pm": "Head of Product Trading (VegaPM) + Principal Full-Stack Engineer (NovaDev)",
-            "engineer": "Principal Full-Stack Engineer (NovaDev)",
-            "analyst": "Elite Quant & Astronacci Analyst (AstraQuant) + Principal Full-Stack Engineer (NovaDev)",
-        }
-        role_desc = role_map.get(owner, role_map["pm"])
-
-        if owner == "analyst":
-            prompt_text = (
-                f"[AUTO-DISPATCH ANALYST DARI TRADEMASTER AI WAR ROOM]\n"
-                f"Role Aktif: Elite Quant & Astronacci Analyst (AstraQuant) + Principal Full-Stack Engineer\n"
-                f"Workspace: c:\\Users\\surya\\.gemini\\antigravity\\scratch\\trademaster\n"
-                f"Repo: https://github.com/suryaedwin25/trade-master.git (branch main)\n\n"
-                f"PROMPT / TUGAS USER UNTUK ANALYST:\n{title}\n\n"
-                f"ANALISA AWAL:\n{plan or 'Lakukan riset data live terbaru.'}\n\n"
-                f"INSTRUKSI WAJIB:\n"
-                f"1. Jawab prompt user secara akurat dengan data pasar terbaru (Crypto/IHSG/Ephemeris).\n"
-                f"2. Jika prompt meminta pembaruan analisa/data di dashboard TradeMaster, langsung edit file terkait, naikkan versi cache di index.html & sw.js, lalu jalankan git add -A; git commit; git push origin main.\n"
-                f"3. Berikan ringkasan analisa yang jelas dalam bahasa Indonesia."
-            )
-        else:
-            prompt_text = (
-                f"[AUTO-DISPATCH DARI TRADEMASTER AI WAR ROOM]\n"
-                f"Role Aktif: {role_desc}\n"
-                f"Workspace: c:\\Users\\surya\\.gemini\\antigravity\\scratch\\trademaster\n"
-                f"Repo: https://github.com/suryaedwin25/trade-master.git (branch main)\n\n"
-                f"TUGAS USER:\n{title}\n\n"
-                f"PRODUCT PLAN AWAL:\n{plan or 'Susun rencana UI/UX yang sangat rapi dan langsung implementasikan.'}\n\n"
-                f"INSTRUKSI WAJIB:\n"
-                f"1. Kerjakan langsung perubahan kode pada file terkait di workspace TradeMaster (tetap pertahankan tema putih bersih, mobile zero-scroll, bahasa Indonesia jelas, dan stack Non-Binance).\n"
-                f"2. Naikkan nomor versi cache di index.html (?v=...) dan sw.js.\n"
-                f"3. Jalankan git add -A; git commit; git push origin main agar langsung live di GitHub Pages.\n"
-                f"4. Laporkan ringkasan hasil pengerjaan secara singkat."
-            )
-
-        req_payload = {
-            "title": f"[War Room] {title[:60]}",
-            "model": "flash",
-            "tags": ["trademaster-warroom", owner],
-            "prompt": [{"text": prompt_text}],
-        }
-        if PROJECT_ID:
-            req_payload["projectId"] = PROJECT_ID
-
-        res = call_antigravity("CreateConversation", req_payload)
+        res = dispatch_to_antigravity(title, owner, plan, "TRADEMASTER AI WAR ROOM")
         if not res["ok"]:
             self._send_json(500, res)
             return
@@ -343,6 +299,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    if LS_ADDRESS and CSRF_TOKEN:
+        threading.Thread(target=github_cloud_queue_poller, daemon=True).start()
     server = ThreadingHTTPServer((HOST, PORT), BridgeHandler)
-    print(f"TradeMaster Local App & Antigravity Bridge listening on http://localhost:{PORT} (LS={bool(LS_ADDRESS)})", flush=True)
+    print(f"TradeMaster Local App & Antigravity Bridge listening on http://localhost:{PORT} (LS={bool(LS_ADDRESS)}, CloudQueue=ON)", flush=True)
     server.serve_forever()

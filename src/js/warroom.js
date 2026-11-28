@@ -1091,8 +1091,8 @@ window.TradeMasterWarRoom = (function() {
             <button type="button" onclick="TradeMasterWarRoom.toggleAutoMode()" style="padding: 8px 12px; border-radius: 8px; background: ${autoEnabled ? '#ecfdf5' : '#f8fafc'}; color: ${autoEnabled ? '#047857' : '#334155'}; border: 1px solid ${autoEnabled ? '#6ee7b7' : '#cbd5e1'}; font-size: 0.76rem; font-weight: 700; cursor: pointer;">
               ${autoEnabled ? '🔄 Auto-Check: ON (60d)' : '⏸️ Auto-Check: OFF'}
             </button>
-            <button type="button" onclick="TradeMasterWarRoom.checkLocalBridge()" style="padding: 8px 12px; border-radius: 8px; background: ${localBridgeOnline ? '#ecfdf5' : '#fef2f2'}; color: ${localBridgeOnline ? '#047857' : '#b91c1c'}; border: 1px solid ${localBridgeOnline ? '#6ee7b7' : '#fecaca'}; font-size: 0.76rem; font-weight: 800; cursor: pointer;" title="Status koneksi otomatis ke Antigravity PC Anda">
-              ${localBridgeOnline ? '🟢 Antigravity Auto-Run: ON' : '⚪ Antigravity Bridge: Offline'}
+            <button type="button" onclick="TradeMasterWarRoom.checkLocalBridge()" style="padding: 8px 12px; border-radius: 8px; background: ${(localBridgeOnline || getGitHubToken()) ? '#ecfdf5' : '#fef2f2'}; color: ${(localBridgeOnline || getGitHubToken()) ? '#047857' : '#b91c1c'}; border: 1px solid ${(localBridgeOnline || getGitHubToken()) ? '#6ee7b7' : '#fecaca'}; font-size: 0.76rem; font-weight: 800; cursor: pointer;" title="Status koneksi otomatis ke Antigravity PC Anda">
+              ${localBridgeOnline ? '🟢 Antigravity Auto-Run: ON' : (getGitHubToken() ? '🟢 HP→PC Cloud Queue: ON' : '⚪ Bridge Offline (Klik Connect GitHub untuk HP)')}
             </button>
             <button type="button" onclick="TradeMasterWarRoom.configureGitHubToken()" style="padding: 8px 12px; border-radius: 8px; background: ${getGitHubToken() ? '#ecfdf5' : '#f8fafc'}; color: ${getGitHubToken() ? '#047857' : '#0f172a'}; border: 1px solid ${getGitHubToken() ? '#6ee7b7' : '#cbd5e1'}; font-size: 0.76rem; font-weight: 700; cursor: pointer;">
               ${getGitHubToken() ? '🔗 GitHub: Terhubung' : '⚙️ Connect GitHub'}
