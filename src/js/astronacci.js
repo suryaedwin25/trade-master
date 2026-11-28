@@ -475,8 +475,12 @@ window.TradeMasterAstronacci = (function() {
         accent: '#4f46e5',
         bg: '#eef2ff',
         border: '#c7d2fe',
+        reversalPriceLabel: 'Harga Reversal (Support)',
+        reversalPrice: '$57,300 – $58,500',
+        reversalPriceShort: '$57.3k–$58.5k',
+        slPrice: '$55,000',
+        confirmPrice: '> $62,500',
         drivers: 'Fib 55 Hari (dari Drop 4 Okt) + Fib 418 Hari (dari ATH)',
-        priceAction: `Base Support $57,300 – $60,000 | Konfirmasi awal > $62,500`,
         targetNote: 'Pelemahan tekanan jual November mulai teruji'
       },
       {
@@ -488,8 +492,12 @@ window.TradeMasterAstronacci = (function() {
         accent: '#059669',
         bg: '#ecfdf5',
         border: '#6ee7b7',
+        reversalPriceLabel: 'Harga Reversal (Bottom Utama)',
+        reversalPrice: '$55,100 – $57,300',
+        reversalPriceShort: '$55.1k–$57.3k',
+        slPrice: '$53,800 (Deep: $48.5k)',
+        confirmPrice: '> $65,400 (Fib 0.382)',
         drivers: '🌑 New Moon (9 Des) + Fib 161 Hari (6 Des) + Mercury Direct',
-        priceAction: `Buy Zone $55,100 – $57,300 (SL $53,800) | Breakout > $65,400`,
         targetNote: 'Jendela paling presisi untuk lahirnya reli naik pasca November!'
       },
       {
@@ -501,8 +509,12 @@ window.TradeMasterAstronacci = (function() {
         accent: '#d97706',
         bg: '#fffbeb',
         border: '#fcd34d',
+        reversalPriceLabel: 'Harga Reversal (Resistance / TP)',
+        reversalPrice: '$68,550 – $71,700',
+        reversalPriceShort: '$68.5k–$71.7k',
+        slPrice: 'Alt Bottom: $46.5k–$48.5k',
+        confirmPrice: 'TP1 $68.5k → TP2 $71.7k',
         drivers: '🌕 Full Moon (24 Des) + Winter Solstice (21 Des)',
-        priceAction: `Target Naik TP1: $68,550 (Fib 0.50) → TP2: $71,700 (Fib 0.618)`,
         targetNote: 'Area Take Profit jangka pendek (atau Final Bottom jika $55k jebol)'
       },
       {
@@ -514,18 +526,22 @@ window.TradeMasterAstronacci = (function() {
         accent: '#0284c7',
         bg: '#f0f9ff',
         border: '#bae6fd',
+        reversalPriceLabel: 'Harga Reversal / Target Breakout',
+        reversalPrice: '$76,000 – $85,000',
+        reversalPriceShort: '$76k–$85k',
+        slPrice: 'Support: $65,400',
+        confirmPrice: 'Break > $71,700',
         drivers: 'Fib 89 Hari (1 Jan) + 🌑 New Moon (7 Jan)',
-        priceAction: `Target Lanjutan Q1 2027: $76,000 – $85,000+`,
         targetNote: 'Pola historis: Januari pasca Bear Desember (2019 & 2023) selalu meledak naik'
       }
     ];
 
-    // Update Topbar Pill with nearest upcoming primary reversal date
+    // Update Topbar Pill with nearest upcoming reversal date + exact reversal price
     const nextUpcoming = milestones.find(m => daysTo(m.iso) >= 0) || milestones[1];
     if (topBadge && nextUpcoming) {
       const d = daysTo(nextUpcoming.iso);
       const tag = d === 0 ? 'HARI INI 🔥' : `H-${d}`;
-      topBadge.innerHTML = `<span style="font-size: 0.85rem;">⏳</span><span>BTC Reversal: <b>${nextUpcoming.exactDate}</b> (${tag})</span>`;
+      topBadge.innerHTML = `<span style="font-size: 0.85rem;">⏳</span><span>BTC Reversal: <b>${nextUpcoming.exactDate}</b> (${tag}) @ <b>${nextUpcoming.reversalPriceShort}</b></span>`;
     }
 
     if (!container) return;
@@ -549,16 +565,24 @@ window.TradeMasterAstronacci = (function() {
           </div>
           <div style="font-weight: 800; font-size: 0.86rem; color: var(--text-main);">${m.title}</div>
           <div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;">
-            <span style="font-size: 1.35rem; font-weight: 900; color: ${m.accent};">${m.exactDate}</span>
-            <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">(Jendela: ${m.windowText})</span>
+            <span style="font-size: 1.3rem; font-weight: 900; color: ${m.accent};">${m.exactDate}</span>
+            <span style="font-size: 0.7rem; color: var(--text-muted); font-weight: 600;">(${m.windowText})</span>
           </div>
-          <div style="font-size: 0.72rem; color: var(--text-main); background: #f8fafc; padding: 7px 9px; border-radius: 7px; border: 1px solid #e2e8f0; line-height: 1.4;">
-            <b>Pemicu Waktu:</b> ${m.drivers}
+
+          <!-- Highlighted Exact Reversal Price Box -->
+          <div style="background: ${m.bg}; border: 1px solid ${m.border}; border-radius: 8px; padding: 10px 12px;">
+            <div style="font-size: 0.65rem; font-weight: 800; color: ${m.accent}; text-transform: uppercase; letter-spacing: 0.3px;">🎯 ${m.reversalPriceLabel}</div>
+            <div style="font-size: 1.18rem; font-weight: 900; color: #0f172a; font-family: monospace; margin-top: 2px;">${m.reversalPrice}</div>
+            <div style="display: flex; justify-content: space-between; gap: 6px; margin-top: 6px; padding-top: 5px; border-top: 1px dashed ${m.border}; font-size: 0.67rem; font-weight: 700; flex-wrap: wrap;">
+              <span style="color: #b91c1c;">🛑 ${m.slPrice}</span>
+              <span style="color: #047857;">✅ ${m.confirmPrice}</span>
+            </div>
           </div>
-          <div style="font-size: 0.74rem; font-weight: 700; color: #0f172a; line-height: 1.4;">
-            🎯 ${m.priceAction}
+
+          <div style="font-size: 0.7rem; color: var(--text-main); background: #f8fafc; padding: 6px 8px; border-radius: 6px; border: 1px solid #e2e8f0; line-height: 1.35;">
+            <b>Pemicu:</b> ${m.drivers}
           </div>
-          <div style="font-size: 0.69rem; color: var(--text-muted);">${m.targetNote}</div>
+          <div style="font-size: 0.68rem; color: var(--text-muted);">${m.targetNote}</div>
         </div>
       `;
     }).join('');
