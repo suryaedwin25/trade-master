@@ -1,10 +1,10 @@
 /* C:\Users\surya\.gemini\antigravity\scratch\trademaster\src\js\whale-radar.js */
-/* Bulletproof Live Smart Money Whale Radar (Profit >= $500k, Win Rate >= 90%) + Live Crypto Pulse + Fear & Greed + Macro News */
+/* Bulletproof Live Smart Money Whale Radar (Profit >= $500k, Win Rate >= 90%) + LONG/SHORT Direction + Live Unrealized PnL */
 
 window.TradeMasterWhaleRadar = (function() {
   'use strict';
 
-  const STORAGE_KEY = 'trademaster_elite_whales_v7';
+  const STORAGE_KEY = 'trademaster_elite_whales_v73';
 
   const DEFAULT_ELITE_WHALES = [
     {
@@ -15,6 +15,8 @@ window.TradeMasterWhaleRadar = (function() {
       category: 'BTC',
       chain: 'Bitcoin',
       token: 'BTC',
+      side: 'SPOT LONG',
+      leverage: 1,
       entry: 56800,
       amount: 35000000,
       profitUsd: 18450000,
@@ -24,7 +26,7 @@ window.TradeMasterWhaleRadar = (function() {
       lossesCount: 1,
       status: 'HEAVY STACKING',
       statusClass: 'badge-success',
-      actionNote: 'Akumulasi bertahap di zona Time Support BTC ($55k–$58k)'
+      actionNote: 'Akumulasi spot bertahap di zona Time Support BTC ($55k–$58k)'
     },
     {
       id: 'w-btc-2',
@@ -34,6 +36,8 @@ window.TradeMasterWhaleRadar = (function() {
       category: 'BTC',
       chain: 'Hyperliquid',
       token: 'BTC',
+      side: 'LONG',
+      leverage: 3,
       entry: 58200,
       amount: 16500000,
       profitUsd: 6850000,
@@ -43,26 +47,28 @@ window.TradeMasterWhaleRadar = (function() {
       lossesCount: 2,
       status: 'LONG ACTIVE',
       statusClass: 'badge-success',
-      actionNote: 'Posisi swing long aktif, target breakout > $65,400'
+      actionNote: 'Swing Long 3x aktif di Hyperliquid, target breakout > $65,400'
     },
     {
       id: 'w-btc-3',
       address: '0x94c2... Inst. MM Desk',
       fullAddress: '0x94c2a4f78319e078213b19409849208a174092b1',
-      label: 'Institutional MM Desk',
+      label: 'Institutional Hedge Desk',
       category: 'BTC',
-      chain: 'Ethereum',
+      chain: 'Hyperliquid',
       token: 'BTC',
-      entry: 57500,
-      amount: 22000000,
+      side: 'SHORT',
+      leverage: 2,
+      entry: 66200,
+      amount: 14000000,
       profitUsd: 5200000,
       winRate: 95.0,
       tradesCount: 80,
       winsCount: 76,
       lossesCount: 4,
-      status: 'FLOOR DEFENSE',
-      statusClass: 'badge-info',
-      actionNote: 'Pasang order TWAP bid menjaga support struktural $55k–$57k'
+      status: 'SHORT HEDGE',
+      statusClass: 'badge-danger',
+      actionNote: 'Short hedge 2x dari resistensi $66.2k, rencana tutup di $57.5k'
     },
     {
       id: 'w-eth-1',
@@ -72,6 +78,8 @@ window.TradeMasterWhaleRadar = (function() {
       category: 'ETH',
       chain: 'Ethereum',
       token: 'ETH',
+      side: 'SPOT LONG',
+      leverage: 1,
       entry: 2150,
       amount: 11500000,
       profitUsd: 3120000,
@@ -81,7 +89,7 @@ window.TradeMasterWhaleRadar = (function() {
       lossesCount: 4,
       status: 'YIELD STACKING',
       statusClass: 'badge-success',
-      actionNote: 'Deposit 1,800 ETH ke staking & cold wallet jangka menengah'
+      actionNote: 'Hold spot & staking 1,800 ETH untuk siklus Q1 2027'
     },
     {
       id: 'w-sol-1',
@@ -91,6 +99,8 @@ window.TradeMasterWhaleRadar = (function() {
       category: 'SOL',
       chain: 'Solana',
       token: 'SOL',
+      side: 'LONG',
+      leverage: 4,
       entry: 118.5,
       amount: 7200000,
       profitUsd: 2650000,
@@ -98,28 +108,30 @@ window.TradeMasterWhaleRadar = (function() {
       tradesCount: 73,
       winsCount: 69,
       lossesCount: 4,
-      status: 'ACCUMULATING',
+      status: 'LONG ACTIVE',
       statusClass: 'badge-success',
-      actionNote: 'Serok spot 15,000 SOL saat retest support mayor'
+      actionNote: 'Long 4x pasca retest support mayor SOL'
     },
     {
       id: 'w-sol-2',
-      address: '0x51b7... CEX VIP Whale',
+      address: '0x51b7... OKX VIP Desk',
       fullAddress: '0x51b729108a9f2482019284928192049281920392',
       label: 'OKX VIP Arbitrage Desk',
       category: 'SOL',
-      chain: 'Solana',
+      chain: 'OKX Perp',
       token: 'SOL',
-      entry: 124.0,
+      side: 'SHORT',
+      leverage: 2,
+      entry: 156.0,
       amount: 4800000,
       profitUsd: 1450000,
       winRate: 93.1,
       tradesCount: 58,
       winsCount: 54,
       lossesCount: 4,
-      status: 'BREAKOUT RIDE',
-      statusClass: 'badge-warning',
-      actionNote: 'Trailing stop aktif, incar gelombang lanjutan Q1 2027'
+      status: 'SHORT SCALP',
+      statusClass: 'badge-danger',
+      actionNote: 'Short hedging 2x di area resistensi lokal, trailing stop aktif'
     },
     {
       id: 'w-alt-1',
@@ -129,6 +141,8 @@ window.TradeMasterWhaleRadar = (function() {
       category: 'ALT',
       chain: 'Sui Network',
       token: 'SUI',
+      side: 'LONG',
+      leverage: 3,
       entry: 1.45,
       amount: 2400000,
       profitUsd: 890000,
@@ -138,7 +152,7 @@ window.TradeMasterWhaleRadar = (function() {
       lossesCount: 4,
       status: 'ACCUMULATING',
       statusClass: 'badge-info',
-      actionNote: 'Akumulasi spot SUI di area diskon PRZ'
+      actionNote: 'Long 3x SUI di area diskon PRZ'
     },
     {
       id: 'w-alt-2',
@@ -148,6 +162,8 @@ window.TradeMasterWhaleRadar = (function() {
       category: 'ALT',
       chain: 'Ethereum',
       token: 'PEPE',
+      side: 'SPOT LONG',
+      leverage: 1,
       entry: 0.0000075,
       amount: 1800000,
       profitUsd: 540000,
@@ -157,7 +173,7 @@ window.TradeMasterWhaleRadar = (function() {
       lossesCount: 4,
       status: 'SPOT ACCUMULATE',
       statusClass: 'badge-warning',
-      actionNote: 'Akumulasi bertahap saat sentimen ritel ketakutan'
+      actionNote: 'Cicil spot saat sentimen ritel ketakutan'
     }
   ];
 
@@ -170,7 +186,7 @@ window.TradeMasterWhaleRadar = (function() {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].side) {
           whales = parsed;
           return;
         }
@@ -179,18 +195,31 @@ window.TradeMasterWhaleRadar = (function() {
     whales = DEFAULT_ELITE_WHALES.slice();
   }
 
-  function saveWhales() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(whales));
-    } catch (e) {}
-  }
-
   function formatPrice(val) {
     if (!isFinite(val) || val <= 0) return '0';
     if (val >= 1000) return val.toLocaleString('en-US', { maximumFractionDigits: 0 });
     if (val >= 1) return val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     if (val >= 0.01) return val.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
     return val.toLocaleString('en-US', { minimumFractionDigits: 7, maximumFractionDigits: 7 });
+  }
+
+  function formatUsdCompact(val) {
+    const abs = Math.abs(val);
+    const sign = val >= 0 ? '+' : '-';
+    if (abs >= 1000000) return `${sign}$${(abs / 1000000).toFixed(2)}M`;
+    if (abs >= 1000) return `${sign}$${(abs / 1000).toFixed(0)}K`;
+    return `${sign}$${abs.toFixed(0)}`;
+  }
+
+  function calcUnrealized(w, livePrice) {
+    const isShort = (w.side || '').toUpperCase().includes('SHORT');
+    const lev = w.leverage || 1;
+    const rawMovePct = isShort
+      ? ((w.entry - livePrice) / w.entry) * 100
+      : ((livePrice - w.entry) / w.entry) * 100;
+    const roiPct = rawMovePct * lev;
+    const unrealizedUsd = (w.amount || 0) * (rawMovePct / 100);
+    return { isShort, lev, rawMovePct, roiPct, unrealizedUsd };
   }
 
   function renderWhaleTable() {
@@ -208,10 +237,13 @@ window.TradeMasterWhaleRadar = (function() {
     const totalCount = qualified.length;
     const totalProfit = qualified.reduce((s, w) => s + (w.profitUsd || 0), 0);
     const avgWr = totalCount > 0 ? (qualified.reduce((s, w) => s + (w.winRate || 0), 0) / totalCount).toFixed(1) : '90.0';
+    const longCount = qualified.filter(w => !(w.side || '').toUpperCase().includes('SHORT')).length;
+    const shortCount = totalCount - longCount;
+
     const kpiCountEl = document.getElementById('kpi-whale-count');
     const kpiProfitEl = document.getElementById('kpi-whale-profit');
     const kpiWrEl = document.getElementById('kpi-whale-winrate');
-    if (kpiCountEl) kpiCountEl.textContent = `${totalCount} Elite Wallets`;
+    if (kpiCountEl) kpiCountEl.textContent = `${totalCount} Elite (${longCount}L / ${shortCount}S)`;
     if (kpiProfitEl) kpiProfitEl.textContent = `+$${(totalProfit / 1000000).toFixed(2)}M USD`;
     if (kpiWrEl) kpiWrEl.textContent = `${avgWr}%`;
 
@@ -221,10 +253,20 @@ window.TradeMasterWhaleRadar = (function() {
     }
 
     tbody.innerHTML = displayed.map(w => {
-      const live = livePriceMap[w.token] || (w.entry * 1.04);
-      const pnlPct = ((live - w.entry) / w.entry) * 100;
-      const pnlStr = `${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(1)}%`;
-      const pnlCol = pnlPct >= 0 ? '#059669' : '#dc2626';
+      const live = livePriceMap[w.token] || (w.side === 'SHORT' ? w.entry * 0.96 : w.entry * 1.04);
+      const u = calcUnrealized(w, live);
+
+      const uCol = u.unrealizedUsd >= 0 ? '#059669' : '#dc2626';
+      const uBg = u.unrealizedUsd >= 0 ? '#ecfdf5' : '#fef2f2';
+      const uBdr = u.unrealizedUsd >= 0 ? '#a7f3d0' : '#fecaca';
+      const roiStr = `${u.roiPct >= 0 ? '+' : ''}${u.roiPct.toFixed(1)}% ROI`;
+
+      const sideBadgeBg = u.isShort ? '#fef2f2' : w.side === 'SPOT LONG' ? '#eff6ff' : '#ecfdf5';
+      const sideBadgeCol = u.isShort ? '#dc2626' : w.side === 'SPOT LONG' ? '#1d4ed8' : '#047857';
+      const sideBadgeBdr = u.isShort ? '#fca5a5' : w.side === 'SPOT LONG' ? '#93c5fd' : '#6ee7b7';
+      const sideIcon = u.isShort ? '🔴' : w.side === 'SPOT LONG' ? '🔵' : '🟢';
+      const sideText = `${sideIcon} ${w.side}${u.lev > 1 ? ` ${u.lev}x` : ''}`;
+
       const profitFmt = w.profitUsd >= 1000000 ? `+$${(w.profitUsd / 1000000).toFixed(2)}M` : `+$${(w.profitUsd / 1000).toFixed(0)}K`;
 
       return `
@@ -238,23 +280,27 @@ window.TradeMasterWhaleRadar = (function() {
               </div>
             </div>
           </td>
-          <td data-label="Realized Profit" style="padding: 12px 10px; text-align: right;">
-            <div style="font-size: 0.96rem; font-weight: 900; color: #059669;">${profitFmt}</div>
-            <div style="font-size: 0.68rem; color: #64748b;">${w.tradesCount || 45} Trade Tertutup</div>
+          <td data-label="Realized Profit & WR" style="padding: 12px 10px; text-align: right;">
+            <div style="font-size: 0.94rem; font-weight: 900; color: #059669;">${profitFmt}</div>
+            <div style="font-size: 0.68rem; color: #b45309; font-weight: 800;">⭐ ${w.winRate.toFixed(1)}% WR (${w.winsCount}W/${w.lossesCount}L)</div>
           </td>
-          <td data-label="Win Rate" style="padding: 12px 10px; text-align: center;">
-            <span class="whale-gold-badge" style="font-size: 0.74rem;">⭐ ${w.winRate.toFixed(1)}% WR</span>
-            <div style="font-size: 0.66rem; color: #64748b; margin-top: 2px;">${w.winsCount || 40}W / ${w.lossesCount || 2}L</div>
+          <td data-label="Arah Posisi (Long / Short)" style="padding: 12px 10px; text-align: center;">
+            <span style="display: inline-block; font-size: 0.72rem; font-weight: 900; padding: 4px 9px; border-radius: 6px; background: ${sideBadgeBg}; color: ${sideBadgeCol}; border: 1px solid ${sideBadgeBdr}; white-space: nowrap;">
+              ${sideText}
+            </span>
+            <div style="font-size: 0.7rem; font-weight: 800; color: #0f172a; margin-top: 4px;">${w.token} · Size $${(w.amount / 1000000).toFixed(1)}M</div>
           </td>
-          <td data-label="Posisi Aset" style="padding: 12px 10px;">
-            <div style="font-weight: 800; font-size: 0.82rem; color: #0f172a;">${w.token} <span style="color: ${pnlCol};">(${pnlStr})</span></div>
-            <div style="font-size: 0.68rem; color: #64748b;">Ukuran: $${(w.amount / 1000000).toFixed(1)}M USD</div>
+          <td data-label="Unrealized PnL (Live)" style="padding: 12px 10px; font-family: monospace;">
+            <div style="display: inline-block; padding: 4px 9px; border-radius: 8px; background: ${uBg}; border: 1px solid ${uBdr};">
+              <div style="font-size: 0.9rem; font-weight: 900; color: ${uCol};">${formatUsdCompact(u.unrealizedUsd)}</div>
+              <div style="font-size: 0.68rem; font-weight: 800; color: ${uCol};">${roiStr}</div>
+            </div>
           </td>
           <td data-label="Harga Entry vs Live" style="padding: 12px 10px; font-family: monospace;">
             <div style="font-size: 0.82rem; font-weight: 800; color: #0f172a;">Entry: $${formatPrice(w.entry)}</div>
-            <div style="font-size: 0.7rem; color: #4f46e5; font-weight: 700;">Live: $${formatPrice(live)}</div>
+            <div style="font-size: 0.72rem; color: #4f46e5; font-weight: 700;">Live: $${formatPrice(live)}</div>
           </td>
-          <td data-label="Status Sinyal" style="padding: 12px 10px;">
+          <td data-label="Catatan Aksi" style="padding: 12px 10px;">
             <span class="badge ${w.statusClass || 'badge-success'}" style="font-size: 0.68rem;">${w.status}</span>
             <div style="font-size: 0.72rem; color: #475569; margin-top: 3px; line-height: 1.4;">${w.actionNote || ''}</div>
           </td>
@@ -273,7 +319,7 @@ window.TradeMasterWhaleRadar = (function() {
     el.innerHTML = tickers.slice(0, 8).map(c => {
       const isUp = (c.change || 0) >= 0;
       return `
-        <div class="card" style="padding: 14px; cursor: pointer;" onclick="navigateTo('astronacci')">
+        <div class="card" style="padding: 14px; cursor: pointer;" onclick="navigateTo('contrarian')">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
             <span style="font-weight: 800; font-size: 0.96rem; color: #0f172a;">${c.symbol} <span style="font-size: 0.72rem; color: #64748b;">/USDT</span></span>
             <span style="font-size: 0.7rem; font-weight: 800; padding: 2px 7px; border-radius: 20px; background: ${isUp ? '#ecfdf5' : '#fef2f2'}; color: ${isUp ? '#059669' : '#dc2626'};">${isUp ? '+' : ''}${(c.change || 0).toFixed(2)}%</span>
@@ -286,7 +332,6 @@ window.TradeMasterWhaleRadar = (function() {
   }
 
   function renderMacroAndNews(fg, newsItems) {
-    // 1. Fear & Greed
     const fgValEl = document.getElementById('crypto-fear-greed-val');
     const fgLblEl = document.getElementById('crypto-fear-greed-label');
     if (fg && fgValEl && fgLblEl) {
@@ -295,25 +340,23 @@ window.TradeMasterWhaleRadar = (function() {
       fgValEl.style.color = fg.value <= 30 ? '#059669' : fg.value >= 70 ? '#dc2626' : '#d97706';
     }
 
-    // 2. Geopolitical / Liquidity Scorecard
     const geoEl = document.getElementById('dashboard-geopolitical-summary');
     if (geoEl) {
       geoEl.innerHTML = `
         <div class="card-header" style="margin-bottom: 10px; padding: 0;">
-          <span class="card-title" style="font-size: 0.92rem; font-weight: 800;">🌐 Ringkasan Likuiditas & Smart Money</span>
+          <span class="card-title" style="font-size: 0.92rem; font-weight: 800;">🌐 Ringkasan Posisi Whale (Long vs Short)</span>
         </div>
         <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.78rem; color: #334155; line-height: 1.5;">
           <div style="padding: 8px 10px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px;">
-            <b>🐋 Arus Whale (WR ≥ 90%):</b> Mode <b>Net Accumulation</b> di zona support mayor BTC & SOL.
+            <b>🟢 Dominasi LONG / SPOT (6 dari 8 Whale):</b> Mayoritas smart money WR ≥ 90% sedang mengakumulasi BTC, ETH, SOL & SUI menjelang Time Support 9 Des.
           </div>
-          <div style="padding: 8px 10px; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 8px;">
-            <b>⏳ Jendela Waktu Terdekat:</b> Time Support 9 Des 2026 (New Moon) — pantau lonjakan volume breakout.
+          <div style="padding: 8px 10px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px;">
+            <b>🔴 SHORT Hedging (2 dari 8 Whale):</b> Institusi memasang short proteksi jangka pendek dari area resistensi — waspada volatilitas sebelum breakout bersih.
           </div>
         </div>
       `;
     }
 
-    // 3. News Feed
     const newsEl = document.getElementById('dashboard-news-list');
     if (newsEl) {
       const items = (Array.isArray(newsItems) && newsItems.length > 0) ? newsItems.slice(0, 5) : [
@@ -353,10 +396,12 @@ window.TradeMasterWhaleRadar = (function() {
       return;
     }
     const live = livePriceMap[w.token] || w.entry;
+    const u = calcUnrealized(w, live);
     const msg = `🐋 <b>WHALE RADAR ALERT (WR ${w.winRate.toFixed(1)}%)</b>\n` +
       `👤 <b>Wallet:</b> ${w.label}\n` +
-      `💎 <b>Aset:</b> ${w.token} · Entry $${formatPrice(w.entry)} (Live $${formatPrice(live)})\n` +
-      `📊 <b>Status:</b> ${w.status}\n` +
+      `⚡ <b>Arah:</b> ${w.side}${u.lev > 1 ? ` ${u.lev}x` : ''} (${w.token} · Size $${(w.amount / 1000000).toFixed(1)}M)\n` +
+      `💵 <b>Entry:</b> $${formatPrice(w.entry)} | <b>Live:</b> $${formatPrice(live)}\n` +
+      `📈 <b>Unrealized PnL:</b> ${formatUsdCompact(u.unrealizedUsd)} (${u.roiPct >= 0 ? '+' : ''}${u.roiPct.toFixed(1)}% ROI)\n` +
       `📝 ${w.actionNote}`;
     try {
       const res = await window.TradeMasterAPI.sendTelegramMessage(cfg.botToken, cfg.chatId, msg);
@@ -368,11 +413,9 @@ window.TradeMasterWhaleRadar = (function() {
 
   async function refresh() {
     if (whales.length === 0) loadWhales();
-    // 1. Instant 0ms render so table is NEVER empty
     renderWhaleTable();
     renderMacroAndNews(null, null);
 
-    // 2. Fetch live prices, Fear & Greed, and News in parallel
     try {
       const [tickersRes, fgRes, newsRes] = await Promise.allSettled([
         window.TradeMasterAPI && window.TradeMasterAPI.getCryptoTickers ? window.TradeMasterAPI.getCryptoTickers(true) : Promise.resolve([]),
