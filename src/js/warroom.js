@@ -628,15 +628,57 @@ window.TradeMasterWarRoom = (function() {
           </svg>
         </div>
 
-        <!-- Detailed Analysis Output inside Room 1 -->
-        <div style="margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;">
-          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px;">
-            <div style="font-size: 0.68rem; font-weight: 800; color: #047857; text-transform: uppercase;">🪙 Detail Analisa Crypto (BTC/ETH/SOL)</div>
-            <div style="font-size: 0.78rem; color: #1e293b; margin-top: 4px; line-height: 1.5;">${analysisReport.btcDetail}</div>
+        <!-- Detailed Full Analysis Board inside Room 1 (Always Visible) -->
+        <div style="margin-top: 14px; border-top: 1px solid #d1fae5; padding-top: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
+            <span style="font-size: 0.76rem; font-weight: 900; color: #065f46; text-transform: uppercase; letter-spacing: 0.3px;">📑 Hasil Analisa Lengkap AstraQuant (Live)</span>
+            <span style="font-size: 0.68rem; color: #64748b; font-weight: 700;">Update: ${analysisReport.updatedAt}</span>
           </div>
-          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px;">
-            <div style="font-size: 0.68rem; font-weight: 800; color: #0369a1; text-transform: uppercase;">🇮🇩 Detail Analisa Saham Indo (BEI)</div>
-            <div style="font-size: 0.78rem; color: #1e293b; margin-top: 4px; line-height: 1.5;">${analysisReport.idxDetail}</div>
+
+          <!-- 4 Quick Live Metrics -->
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 10px;">
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px;">
+              <div style="font-size: 0.64rem; color: #64748b; font-weight: 700;">BTC LIVE</div>
+              <div style="font-size: 0.96rem; font-weight: 900; color: #0f172a; font-family: monospace;">${btcDisp}</div>
+              <div style="font-size: 0.66rem; font-weight: 800; color: ${(analysisReport.btcChange || 0) >= 0 ? '#059669' : '#dc2626'};">${(analysisReport.btcChange || 0) >= 0 ? '▲ +' : '▼ '}${(analysisReport.btcChange || 0).toFixed(2)}% (24j)</div>
+            </div>
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px;">
+              <div style="font-size: 0.64rem; color: #64748b; font-weight: 700;">ETH & SOL</div>
+              <div style="font-size: 0.82rem; font-weight: 800; color: #0f172a; font-family: monospace;">ETH ${analysisReport.ethPrice > 0 ? formatUsd(analysisReport.ethPrice) : '...'}</div>
+              <div style="font-size: 0.74rem; font-weight: 700; color: #4f46e5; font-family: monospace;">SOL ${analysisReport.solPrice > 0 ? formatUsd(analysisReport.solPrice) : '...'}</div>
+            </div>
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px;">
+              <div style="font-size: 0.64rem; color: #64748b; font-weight: 700;">IHSG (BEI)</div>
+              <div style="font-size: 0.96rem; font-weight: 900; color: #0f172a; font-family: monospace;">${ihsgDisp}</div>
+              <div style="font-size: 0.66rem; font-weight: 800; color: #059669;">▲ +1,84% · Sup 5.100</div>
+            </div>
+            <div style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 8px; padding: 8px 10px;">
+              <div style="font-size: 0.64rem; color: #4338ca; font-weight: 800;">🪐 ASPEK PLANET</div>
+              <div style="font-size: 0.7rem; font-weight: 700; color: #1e293b; margin-top: 2px; line-height: 1.3;">${trunc(analysisReport.nextAspect, 44)}</div>
+            </div>
+          </div>
+
+          <!-- 2 Detailed Analysis Cards: Crypto + IDX -->
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px;">
+            <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 11px 12px;">
+              <div style="font-size: 0.72rem; font-weight: 900; color: #047857; text-transform: uppercase; margin-bottom: 5px;">🪙 Analisa Crypto (BTC & Astronacci)</div>
+              <div style="font-size: 0.77rem; color: #064e3b; line-height: 1.5; margin-bottom: 6px;">${analysisReport.btcDetail}</div>
+              <div style="font-size: 0.72rem; color: #065f46; background: #ffffff; border: 1px solid #a7f3d0; border-radius: 7px; padding: 7px 9px; line-height: 1.5;">
+                <b>🎯 Area Beli Aman:</b> $55,100 – $57,300 (SL &lt; $53,800)<br>
+                <b>🚀 Konfirmasi Naik:</b> Tembus &gt; $65,400 → TP $68.5k – $71.7k<br>
+                <b>⏳ Tanggal Utama:</b> 9 Des 2026 ⭐ (New Moon + Time Support)
+              </div>
+            </div>
+
+            <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 11px 12px;">
+              <div style="font-size: 0.72rem; font-weight: 900; color: #0369a1; text-transform: uppercase; margin-bottom: 5px;">🇮🇩 Analisa Saham Indo (IHSG & Big Caps)</div>
+              <div style="font-size: 0.77rem; color: #0c4a6e; line-height: 1.5; margin-bottom: 6px;">${analysisReport.idxDetail}</div>
+              <div style="font-size: 0.72rem; color: #0369a1; background: #ffffff; border: 1px solid #bae6fd; border-radius: 7px; padding: 7px 9px; line-height: 1.5;">
+                <b>🟢 Zona Beli (Diskon):</b> BBCA (6.000), BBRI (3.100), BMRI (4.000), BBNI (3.580), ICBP (7.125)<br>
+                <b>🔴 Dekat Resistensi (Tunggu Pullback):</b> ANTM (2.720), TLKM (3.730), ASII (5.750)<br>
+                <b>🛡️ Batas Bahaya IHSG:</b> &lt; 4.980 · Target Relief: 5.550 – 5.850
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -837,12 +879,55 @@ window.TradeMasterWarRoom = (function() {
   }
 
   let hasInitialized = false;
+  let hasHydratedLive = false;
+  async function hydrateInitialAnalysis() {
+    if (hasHydratedLive) return;
+    hasHydratedLive = true;
+    try {
+      if (window.TradeMasterEphemeris && typeof window.TradeMasterEphemeris.getUpcomingAspects === 'function') {
+        const up = window.TradeMasterEphemeris.getUpcomingAspects(new Date(), 45);
+        if (up && up.length > 0) {
+          const a = up[0];
+          const dStr = a.date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+          analysisReport.nextAspect = `${a.pair} — ${a.aspectName} (${dStr})`;
+        }
+      }
+      if (window.TradeMasterAPI && typeof window.TradeMasterAPI.getCryptoTickers === 'function') {
+        const tickers = await window.TradeMasterAPI.getCryptoTickers(false);
+        if (Array.isArray(tickers) && tickers.length > 0) {
+          const btc = tickers.find(t => t.symbol === 'BTC');
+          const eth = tickers.find(t => t.symbol === 'ETH');
+          const sol = tickers.find(t => t.symbol === 'SOL');
+          if (btc) {
+            analysisReport.btcPrice = btc.price;
+            analysisReport.btcChange = btc.change || 0;
+            analysisReport.updatedAt = nowTimeStr();
+            if (btc.price >= 65400) {
+              analysisReport.btcDetail = `BTC di ${formatUsd(btc.price)} (${btc.change >= 0 ? '+' : ''}${btc.change.toFixed(2)}%) — berada di atas konfirmasi breakout $65,400 menuju target $68,550–$71,700.`;
+            } else if (btc.price <= 57300 && btc.price >= 53800) {
+              analysisReport.btcDetail = `BTC di ${formatUsd(btc.price)} — sedang di ZONA BELI UTAMA ($55,100–$57,300)! Cicil bertahap dengan batas ketat $53,800.`;
+            } else if (btc.price < 53800) {
+              analysisReport.btcDetail = `⚠️ BTC di ${formatUsd(btc.price)} — di bawah support $53,800. Tahan beli agresif, geser jaring ke $46,500–$48,500.`;
+            } else {
+              analysisReport.btcDetail = `BTC di ${formatUsd(btc.price)} (${btc.change >= 0 ? '+' : ''}${btc.change.toFixed(2)}%) — bergerak di zona pantauan antara support $57,300 dan konfirmasi naik $65,400.`;
+            }
+          }
+          if (eth) analysisReport.ethPrice = eth.price;
+          if (sol) analysisReport.solPrice = sol.price;
+          renderVirtualRooms();
+          renderDeliverables();
+        }
+      }
+    } catch (e) {}
+  }
+
   function refresh() {
     if (!hasInitialized) {
       loadState();
       hasInitialized = true;
     }
     renderAll();
+    hydrateInitialAnalysis();
   }
 
   return {
