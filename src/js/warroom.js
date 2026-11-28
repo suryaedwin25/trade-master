@@ -1123,8 +1123,16 @@ window.TradeMasterWarRoom = (function() {
       'SEKARANG', 'TERBAIK', 'DISKON', 'PRZ', 'SEROK', 'MURAH', 'KOIN', 'ALTCOIN', 'RSI'
     ]);
     const KNOWN_LOWER_ALIASES = {
-      bitcoin: 'BTC', ethereum: 'ETH', solana: 'SOL', hyperliquid: 'HYPE',
-      bittensor: 'TAO', ripple: 'XRP', cardano: 'ADA', dogecoin: 'DOGE',
+      btc: 'BTC', bitcoin: 'BTC',
+      eth: 'ETH', ethereum: 'ETH',
+      sol: 'SOL', solana: 'SOL',
+      hype: 'HYPE', hyperliquid: 'HYPE',
+      tao: 'TAO', bittensor: 'TAO',
+      sui: 'SUI', vvv: 'VVV', bnb: 'BNB', xrp: 'XRP', ripple: 'XRP',
+      ada: 'ADA', cardano: 'ADA', doge: 'DOGE', dogecoin: 'DOGE',
+      pepe: 'PEPE', avax: 'AVAX', link: 'LINK', ton: 'TON',
+      near: 'NEAR', inj: 'INJ', ondo: 'ONDO', pendle: 'PENDLE',
+      ena: 'ENA', jup: 'JUP', aave: 'AAVE', uni: 'UNI', arb: 'ARB',
       gold: 'PAXG', emas: 'PAXG', xau: 'PAXG', xauusd: 'PAXG', paxg: 'PAXG', xaut: 'PAXG'
     };
 
@@ -1154,9 +1162,9 @@ window.TradeMasterWarRoom = (function() {
         continue;
       }
       if (PROMPT_STOPWORDS.has(upper)) continue;
-      // Match tokens explicitly written in UPPERCASE (e.g., BTC, HYPE, TAO) or known in tickerMap
+      // Match any known ticker in tickerMap case-insensitively (>=3 chars) or explicit uppercase ticker
       const isExplicitUpper = rawTok === upper && /^[A-Z0-9]{2,8}$/.test(rawTok);
-      if (isExplicitUpper && (tickerMap.has(upper) || ['BTC', 'ETH', 'SOL', 'HYPE', 'TAO', 'PAXG', 'SUI', 'XRP', 'BNB', 'DOGE', 'ADA'].includes(upper))) {
+      if (tickerMap.has(upper) && (isExplicitUpper || upper.length >= 3)) {
         addMatchedSymbol(upper);
       }
     }
@@ -2207,8 +2215,8 @@ window.TradeMasterWarRoom = (function() {
       const tickers = (window.TradeMasterAPI && window.TradeMasterAPI.getCryptoTickers)
         ? await window.TradeMasterAPI.getCryptoTickers(false)
         : [];
-      const foundSym = ['BTC', 'HYPE', 'TAO', 'PAXG', 'ETH', 'SOL', 'SUI', 'XRP', 'BNB', 'DOGE'].find(s =>
-        new RegExp(`\\b${s === 'PAXG' ? '(gold|emas|xau|paxg)' : s}\\b`, 'i').test(userText)
+      const foundSym = ['HYPE', 'TAO', 'PAXG', 'ETH', 'SOL', 'SUI', 'VVV', 'XRP', 'BNB', 'DOGE', 'BTC'].find(s =>
+        new RegExp(`\\b${s === 'PAXG' ? '(gold|emas|xau|paxg)' : s === 'HYPE' ? '(hype|hyperliquid)' : s === 'TAO' ? '(tao|bittensor)' : s}\\b`, 'i').test(userText)
       );
       if (foundSym && Array.isArray(tickers)) {
         const tk = tickers.find(t => t.symbol === foundSym) || { symbol: foundSym, price: foundSym === 'PAXG' ? 3649 : 0, change: 0 };
