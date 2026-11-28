@@ -12,6 +12,10 @@ window.TradeMasterWarRoom = (function() {
   const STORAGE_GEMINI_KEY = 'trademaster_gemini_api_key_v1';
   const STORAGE_GEMINI_MODEL_KEY = 'trademaster_gemini_model_v1';
   const STORAGE_AUTO_TG_KEY = 'trademaster_warroom_auto_tg_v1';
+  const STORAGE_SHIFT_KEY = 'trademaster_ai_shift_v1';
+  let shiftConfig = { enabled: true, startHour: 8, endHour: 21, intervalMin: 60, lastAutoThinkAt: 0 };
+  let shiftTimerId = null;
+  let isAutonomousThinking = false;
   const TM_APP_VERSION = 'v10.2';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let activeBridgeUrl = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
@@ -260,6 +264,16 @@ window.TradeMasterWarRoom = (function() {
     try {
       const savedAutoTg = localStorage.getItem(STORAGE_AUTO_TG_KEY);
       if (savedAutoTg !== null) autoTelegramEnabled = savedAutoTg === 'true';
+    } catch (e) {}
+
+    try {
+      const savedShift = localStorage.getItem(STORAGE_SHIFT_KEY);
+      if (savedShift) {
+        const parsed = JSON.parse(savedShift);
+        if (parsed && typeof parsed.startHour === 'number') {
+          shiftConfig = { ...shiftConfig, ...parsed };
+        }
+      }
     } catch (e) {}
 
     if (!Array.isArray(tasks) || tasks.length === 0) {
@@ -705,6 +719,195 @@ window.TradeMasterWarRoom = (function() {
       renderVirtualRooms();
     } finally {
       isRunningCycle = false;
+      renderControlBar();
+    }
+  }
+
+  function saveShiftConfig() {
+    try { localStorage.setItem(STORAGE_SHIFT_KEY, JSON.stringify(shiftConfig)); } catch (e) {}
+  }
+
+  function isWithinWorkHours(now = new Date()) {
+    if (!shiftConfig.enabled) return false;
+    const h = now.getHours();
+    if (shiftConfig.startHour <= shiftConfig.endHour) {
+      return h >= shiftConfig.startHour && h < shiftConfig.endHour;
+    }
+    // Overnight shift (e.g., 20:00 - 06:00)
+    return h >= shiftConfig.startHour || h < shiftConfig.endHour;
+  }
+
+  function formatShiftHours() {
+    const pad = (n) => String(n).padStart(2, '0') + ':00';
+    return `${pad(shiftConfig.startHour)}–${pad(shiftConfig.endHour)} WIB`;
+  }
+
+  function configureWorkShift() {
+    const input = prompt(
+      '🕒 Atur Jam Kerja AI Employee (AstraQuant, VegaPM, NovaDev)\n\n' +
+      'Format: JAM_MULAI-JAM_SELESAI,INTERVAL_MENIT\n' +
+      'Contoh:\n' +
+      '• 08-21,60  → Kerja jam 08:00–21:00 WIB, berpikir & bikin task tiap 60 menit\n' +
+      '• 00-24,30  → Kerja 24 jam nonstop, berpikir mandiri tiap 30 menit\n' +
+      '• OFF       → Matikan jadwal otomatis\n',
+      shiftConfig.enabled ? `${String(shiftConfig.startHour).padStart(2, '0')}-${String(shiftConfig.endHour).padStart(2, '0')},${shiftConfig.intervalMin}` : 'OFF'
+    );
+    if (input === null) return;
+    const trimmed = input.trim().toUpperCase();
+    if (trimmed === 'OFF') {
+      shiftConfig.enabled = false;
+      saveShiftConfig();
+      pushLog('pm', '🌙 Jadwal kerja otomatis AI Employee dimatikan sementara.', 'SHIFT OFF', false);
+      renderControlBar();
+      return;
+    }
+    const m = trimmed.match(/^(\d{1,2})\s*-\s*(\d{1,2})(?:\s*,\s*(\d{1,3}))?$/);
+    if (!m) {
+      alert('Format belum sesuai. Gunakan contoh: 08-21,60');
+      return;
+    }
+    const sH = Math.max(0, Math.min(23, parseInt(m[1], 10)));
+    const eH = Math.max(1, Math.min(24, parseInt(m[2], 10)));
+    const intMin = m[3] ? Math.max(5, Math.min(240, parseInt(m[3], 10))) : shiftConfig.intervalMin;
+    shiftConfig = { ...shiftConfig, enabled: true, startHour: sH, endHour: eH, intervalMin: intMin };
+    saveShiftConfig();
+    startShiftScheduler();
+    pushLog('pm', `🕒 Jam kerja AI Employee diperbarui: <b>${formatShiftHours()}</b> (berpikir & bikin task mandiri tiap <b>${intMin} menit</b>).`, 'SHIFT UPDATED', true);
+    renderControlBar();
+  }
+
+  function startShiftScheduler() {
+    if (shiftTimerId) clearInterval(shiftTimerId);
+    shiftTimerId = setInterval(() => {
+      if (!shiftConfig.enabled || isAutonomousThinking || isRunningCycle) return;
+      if (!isWithinWorkHours(new Date())) return;
+      const elapsedMin = (Date.now() - (shiftConfig.lastAutoThinkAt || 0)) / 60000;
+      if (elapsedMin >= (shiftConfig.intervalMin || 60)) {
+        runAutonomousThinkCycle('scheduled');
+      }
+    }, 60000);
+  }
+
+  async function runAutonomousThinkCycle(trigger = 'manual') {
+    if (isAutonomousThinking) return;
+    isAutonomousThinking = true;
+    renderControlBar();
+
+    try {
+      setAgentState('analyst', 'WORKING', 'Berpikir mandiri mencari peluang & risiko pasar...', 40, 'Lagi mikirin setup baru...');
+      setAgentState('pm', 'WORKING', 'Berpikir mandiri mencari ide pengembangan produk...', 40, 'Lagi audit UX TradeMaster...');
+      setAgentState('engineer', 'WORKING', 'Berpikir mandiri mengecek peluang optimasi kode...', 40, 'Lagi audit arsitektur...');
+
+      const existingTitles = tasks.slice(0, 12).map(t => t.title.toLowerCase());
+      let generatedIdeas = null;
+
+      // 1. If Gemini AI is active, let the real LLM think independently for all 3 employees!
+      const apiKey = getGeminiKey();
+      const modelToUse = getSavedGeminiModel() || 'gemini-2.5-flash-lite';
+      if (apiKey) {
+        try {
+          const prompt = `Kamu adalah tim 3 AI Employee mandiri di TradeMaster (platform trading Crypto BTC/HYPE/TAO/Gold & Saham Indo IHSG 5.338).\n` +
+            `Tugas yang sudah ada di backlog (JANGAN duplikasi):\n${existingTitles.map(x => '- ' + x).join('\n') || '- kosong'}\n\n` +
+            `Berpikirlah secara mandiri dan buat TEPAT 3 tugas baru yang benar-benar bermanfaat (1 untuk analyst, 1 untuk pm, 1 untuk engineer).\n` +
+            `Balas HANYA dalam JSON array valid tanpa markdown fence:\n` +
+            `[{"owner":"analyst","title":"...","reason":"..."},{"owner":"pm","title":"...","reason":"..."},{"owner":"engineer","title":"...","reason":"..."}]`;
+
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelToUse)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: prompt }] }],
+              generationConfig: { temperature: 0.85, maxOutputTokens: 600 }
+            })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const raw = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts)
+              ? data.candidates[0].content.parts.map(p => p.text || '').join('').trim()
+              : '';
+            const jsonMatch = raw.match(/\[[\s\S]*\]/);
+            if (jsonMatch) {
+              const parsed = JSON.parse(jsonMatch[0]);
+              if (Array.isArray(parsed) && parsed.length > 0) generatedIdeas = parsed;
+            }
+          }
+        } catch (e) {}
+      }
+
+      // 2. Smart contextual fallback pool if Gemini is not connected
+      if (!generatedIdeas) {
+        const pool = {
+          analyst: [
+            { title: 'Riset korelasi BTC vs Gold (PAXG) menjelang New Moon 9 Des', reason: 'Cek apakah aliran safe-haven sedang berpindah dari Emas ke BTC atau sebaliknya.' },
+            { title: 'Evaluasi divergensi RSI HYPE & TAO di timeframe harian', reason: 'Mencari titik entry PRZ paling presisi sebelum volatilitas akhir pekan.' },
+            { title: 'Pemetaan ulang area akumulasi Big Banks (BBCA, BBRI, BMRI) pasca IHSG 5.338', reason: 'Menentukan urutan bank mana yang paling cepat memantul saat dana asing kembali.' }
+          ],
+          pm: [
+            { title: 'Tambahkan Price Alert otomatis BTC, HYPE, TAO & Gold ke Telegram', reason: 'Supaya user tidak perlu buka chart terus-menerus saat harga menyentuh area beli.' },
+            { title: 'Buat fitur Trading Journal pribadi + perhitungan Win-Rate aktual', reason: 'Membantu user mengevaluasi performa eksekusi Arist MD + Astronacci secara nyata.' },
+            { title: 'Tambahkan Watchlist Pribadi di halaman utama untuk aset favorit user', reason: 'Mempercepat pemantauan harian 4 aset inti (BTC, HYPE, TAO, Gold) dalam 3 detik.' }
+          ],
+          engineer: [
+            { title: 'Tambahkan tombol 1-klik Export/Import pengaturan antar PC & HP Android', reason: 'Menghilangkan repot isi ulang Token Telegram & Gemini Key saat pindah perangkat.' },
+            { title: 'Pasang Background Price Watcher di antigravity-bridge.py (24/7)', reason: 'Agar notifikasi harga tetap masuk ke Telegram meski tab browser sedang ditutup.' },
+            { title: 'Optimasi lazy-load modul legacy di app.js untuk loading HP < 0.5 detik', reason: 'Mengurangi beban memori dan membuat PWA Android terasa makin ringan.' }
+          ]
+        };
+        generatedIdeas = ['analyst', 'pm', 'engineer'].map(role => {
+          const pick = pool[role].find(item => !existingTitles.some(et => et.includes(item.title.toLowerCase().slice(0, 18)))) || pool[role][0];
+          return { owner: role, title: pick.title, reason: pick.reason };
+        });
+      }
+
+      await sleep(700);
+
+      let createdCount = 0;
+      for (const idea of generatedIdeas) {
+        const owner = ['analyst', 'pm', 'engineer'].includes(idea.owner) ? idea.owner : 'pm';
+        const title = (idea.title || '').trim();
+        const reason = (idea.reason || 'Inisiatif mandiri AI Employee untuk meningkatkan TradeMaster.').trim();
+        if (!title) continue;
+
+        const newTask = {
+          id: Date.now() + Math.floor(Math.random() * 1000) + createdCount,
+          title: `🤖 ${title}`,
+          owner,
+          status: 'DISCUSSING',
+          priority: 'NORMAL',
+          selfCreated: true,
+          plan: `Alasan Inisiatif (${AGENTS[owner].name}): ${reason}\nTarget file: ${detectTargetFiles(title).join(', ')}`,
+          notes: [reason],
+          result: ''
+        };
+        tasks.unshift(newTask);
+        createdCount++;
+
+        appendChatMsg(owner, {
+          sender: 'agent',
+          agentId: owner,
+          backlogRefId: newTask.id,
+          tag: '🧠 INISIATIF MANDIRI',
+          html: `Bos, barusan saya mikir sendiri dan kepikiran satu hal penting buat TradeMaster:<br><br>` +
+            `<b>"${escapeHtml(title)}"</b><br>` +
+            `<i>Alasannya:</i> ${escapeHtml(reason)}<br><br>` +
+            `Sudah saya taruh di Backlog sebagai usulan mandiri. Menurut Bos gimana — kita gas sekarang atau revisi dulu?`,
+          actions: [
+            { label: '🚀 Setujui & Eksekusi', type: 'execute_task', taskId: newTask.id, primary: true },
+            { label: '🗂️ Lihat di Backlog', type: 'open_backlog_tab' }
+          ]
+        });
+
+        pushLog(owner, `🧠 [INISIATIF MANDIRI] Membuat task baru: "${title}" — ${reason}`, 'SELF-TASK', true);
+        setAgentState(owner, 'DONE', `Bikin usulan baru: ${truncText(title, 30)}`, 100, 'Baru bikin ide task baru! 💡');
+      }
+
+      shiftConfig.lastAutoThinkAt = Date.now();
+      saveShiftConfig();
+      saveState();
+      renderDeliverables();
+      renderFocusPanel();
+    } finally {
+      isAutonomousThinking = false;
       renderControlBar();
     }
   }
@@ -2839,16 +3042,25 @@ window.TradeMasterWarRoom = (function() {
       ? `<span class="tm-badge tm-badge-bull">🧠 Gemini AI: ON</span>`
       : `<button type="button" onclick="TradeMasterWarRoom.configureGeminiKey()" class="tm-badge tm-badge-warn" style="cursor: pointer;">🧠 Aktifkan Otak AI (Gratis)</button>`;
 
+    const onDuty = isWithinWorkHours(new Date());
+    const shiftBadge = shiftConfig.enabled
+      ? `<button type="button" onclick="TradeMasterWarRoom.configureWorkShift()" class="tm-badge ${onDuty ? 'tm-badge-bull' : 'tm-badge-warn'}" style="cursor: pointer;" title="Klik untuk ubah jam kerja & interval berpikir mandiri">${onDuty ? `🕒 Shift Aktif (${formatShiftHours()})` : `🌙 Off-Duty (${formatShiftHours()})`}</button>`
+      : `<button type="button" onclick="TradeMasterWarRoom.configureWorkShift()" class="tm-badge tm-badge-warn" style="cursor: pointer;">🕒 Shift: OFF</button>`;
+
     el.innerHTML = `
       <div class="card" style="padding: 12px 16px;">
         <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            ${shiftBadge}
             ${aiBadge}
             ${bridgeBadge}
             ${tgBadge}
-            <span style="font-size: 0.74rem; color: #64748b; font-weight: 600;">${isRunningCycle ? '⚡ Tim sedang sinkronisasi...' : `Update ${analysisReport.updatedAt}`}</span>
+            <span style="font-size: 0.74rem; color: #64748b; font-weight: 600;">${isAutonomousThinking ? '🧠 Tim sedang berpikir mandiri...' : isRunningCycle ? '⚡ Tim sedang sinkronisasi...' : `Update ${analysisReport.updatedAt}`}</span>
           </div>
           <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button type="button" onclick="TradeMasterWarRoom.runAutonomousThinkCycle('manual')" ${isAutonomousThinking ? 'disabled' : ''} style="height: 34px; padding: 0 13px; border-radius: 999px; background: #4f46e5; color: #ffffff; border: none; font-size: 0.76rem; font-weight: 700; cursor: pointer; opacity: ${isAutonomousThinking ? '0.6' : '1'};" title="Minta ketiga AI Employee berpikir sendiri & membuat usulan task baru">
+              ${isAutonomousThinking ? '🧠 Sedang Berpikir...' : '🧠 Berpikir Mandiri'}
+            </button>
             <button type="button" onclick="TradeMasterWarRoom.runUpdateCycle('manual')" ${isRunningCycle ? 'disabled' : ''} style="height: 34px; padding: 0 14px; border-radius: 999px; background: #0f172a; color: #ffffff; border: none; font-size: 0.76rem; font-weight: 700; cursor: pointer; opacity: ${isRunningCycle ? '0.6' : '1'};">
               ${isRunningCycle ? '⏳ Sync...' : '▶️ Sync Live'}
             </button>
@@ -4109,12 +4321,15 @@ window.TradeMasterWarRoom = (function() {
     startStudioSimulation();
     hydrateInitialAnalysis();
     checkLocalBridge();
+    startShiftScheduler();
   }
 
   return {
     refresh,
     setRoomView,
     runUpdateCycle,
+    runAutonomousThinkCycle,
+    configureWorkShift,
     toggleAutoMode,
     addTask,
     executeTask,
