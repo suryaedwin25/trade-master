@@ -684,9 +684,9 @@ table tbody tr:hover {
     border: none;
     color: #64748b;
     font-family: var(--font-family);
-    font-size: 0.66rem;
+    font-size: 0.60rem;
     font-weight: 700;
-    padding: 6px 2px;
+    padding: 5px 1px;
     border-radius: 10px;
     cursor: pointer;
     transition: all 0.15s ease;
@@ -694,7 +694,7 @@ table tbody tr:hover {
   }
 
   .mobile-nav-btn .m-icon {
-    font-size: 1.2rem;
+    font-size: 1.08rem;
     line-height: 1;
   }
 

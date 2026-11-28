@@ -897,6 +897,7 @@ window.TradeMasterAstronacci = (function() {
     sendBtcRoadmapToTelegram,
     openReal90DayAnalysis,
     closeReal90DayModal,
-    setEphemerisHorizon
+    setEphemerisHorizon,
+    getLunarInfo
   };
 })();

@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=6.2">
+  <link rel="stylesheet" href="src/styles/main.css?v=6.3">
 </head>
 <body>
   <div class="app-container">
@@ -42,6 +42,10 @@
         <div class="nav-item" onclick="navigateTo('astronacci')">
           <i data-lucide="moon"></i>
           <span>Astronacci (Time & Price)</span>
+        </div>
+        <div class="nav-item" onclick="navigateTo('idx-astronacci')">
+          <i data-lucide="landmark"></i>
+          <span>Saham Indo (Astronacci)</span>
         </div>
         <div class="nav-item" onclick="navigateTo('cycle')">
           <i data-lucide="repeat"></i>
@@ -1675,6 +1679,91 @@
           </div>
         </div>
 
+        <!-- ================= PAGE: SAHAM INDO (IHSG & BIG CAPS ASTRONACCI) ================= -->
+        <div id="page-idx-astronacci" class="page-section">
+          <div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px;">
+            <div>
+              <h1 class="page-title">🇮🇩 Analisa Saham Indonesia (Metode Astronacci)</h1>
+              <p class="page-subtitle">Peta Time Support, Time Resistance, dan Harga Fibonacci untuk <b>IHSG</b> & <b>16 Saham Big Caps BEI</b> (Nov 2026 – Des 2027).</p>
+            </div>
+            <div id="idx-sync-status" style="font-size: 0.76rem; font-weight: 700; color: #64748b; background: #f8fafc; border: 1px solid #e2e8f0; padding: 6px 12px; border-radius: 8px;">
+              📊 Menyiapkan data BEI...
+            </div>
+          </div>
+
+          <!-- 1. Planetary Brief for IDX -->
+          <div id="idx-planetary-brief" style="margin-bottom: 18px;"></div>
+
+          <!-- 2. IHSG 5-Second Quick Action (3 Boxes) -->
+          <div id="idx-ihsg-quick-action" style="margin-bottom: 22px;"></div>
+
+          <!-- 3. IHSG Astronacci Reversal Calendar (Nov 2026 - Des 2027) -->
+          <div class="whale-hub-card" style="padding: 22px; margin-bottom: 22px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+              <div>
+                <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0;">🗓️ Jadwal Tanggal Penting Reversal IHSG (Nov 2026 – Desember 2027)</h3>
+                <p style="font-size: 0.76rem; color: var(--text-muted); margin: 4px 0 0 0;">Gabungan Time Support (Lunar/Mercury/Solstice) + Musiman BEI (Window Dressing & Dividen Big Banks).</p>
+              </div>
+              <span style="font-size: 0.72rem; font-weight: 800; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 4px 10px; border-radius: 20px;">Metode Gema Astronacci</span>
+            </div>
+            <div style="overflow-x: auto;">
+              <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem;">
+                <thead>
+                  <tr style="border-bottom: 2px solid var(--card-border); background: #f8fafc; color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase;">
+                    <th style="padding: 10px 14px; text-align: left;">Tanggal Penting</th>
+                    <th style="padding: 10px 14px; text-align: left;">Siklus Waktu & Aksi</th>
+                    <th style="padding: 10px 14px; text-align: left;">Area Harga IHSG</th>
+                    <th style="padding: 10px 14px; text-align: left;">Akibatnya ke Pasar & Big Caps</th>
+                  </tr>
+                </thead>
+                <tbody id="idx-ihsg-roadmap-body">
+                  <tr><td colspan="4" style="padding: 20px; text-align: center; color: var(--text-muted);">Memuat jadwal IHSG...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 4. Big Caps BEI Astronacci Radar -->
+          <div class="whale-hub-card" style="padding: 22px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+              <div>
+                <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0;">🏦 Radar 16 Saham Big Caps Indonesia (Time & Price)</h3>
+                <p id="idx-bigcaps-count" style="font-size: 0.76rem; color: var(--text-muted); margin: 4px 0 0 0;">Menampilkan 16 Saham Big Caps BEI</p>
+              </div>
+              <input type="text" id="idx-search-input" oninput="TradeMasterIDX.setSearch(this.value)" placeholder="🔎 Cari saham (BBRI, BBCA, TLKM...)" style="padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.8rem; min-width: 230px; outline: none;">
+            </div>
+
+            <!-- Sector Filter Buttons -->
+            <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px;">
+              <button type="button" class="idx-sector-btn" onclick="TradeMasterIDX.setSectorFilter('ALL', this)" style="padding: 6px 12px; border-radius: 20px; border: 1px solid #4f46e5; background: #4f46e5; color: #ffffff; font-size: 0.74rem; font-weight: 700; cursor: pointer;">Semua Big Caps</button>
+              <button type="button" class="idx-sector-btn" onclick="TradeMasterIDX.setSectorFilter('BUY_ZONE', this)" style="padding: 6px 12px; border-radius: 20px; border: 1px solid #e2e8f0; background: #f8fafc; color: #475569; font-size: 0.74rem; font-weight: 700; cursor: pointer;">🟢 Zona Beli (Diskon)</button>
+              <button type="button" class="idx-sector-btn" onclick="TradeMasterIDX.setSectorFilter('Big Banks', this)" style="padding: 6px 12px; border-radius: 20px; border: 1px solid #e2e8f0; background: #f8fafc; color: #475569; font-size: 0.74rem; font-weight: 700; cursor: pointer;">🏦 Big Banks</button>
+              <button type="button" class="idx-sector-btn" onclick="TradeMasterIDX.setSectorFilter('Energi & Tambang', this)" style="padding: 6px 12px; border-radius: 20px; border: 1px solid #e2e8f0; background: #f8fafc; color: #475569; font-size: 0.74rem; font-weight: 700; cursor: pointer;">⚡ Energi & Tambang</button>
+              <button type="button" class="idx-sector-btn" onclick="TradeMasterIDX.setSectorFilter('Telko & Infra', this)" style="padding: 6px 12px; border-radius: 20px; border: 1px solid #e2e8f0; background: #f8fafc; color: #475569; font-size: 0.74rem; font-weight: 700; cursor: pointer;">📡 Telko & Infra</button>
+              <button type="button" class="idx-sector-btn" onclick="TradeMasterIDX.setSectorFilter('Consumer', this)" style="padding: 6px 12px; border-radius: 20px; border: 1px solid #e2e8f0; background: #f8fafc; color: #475569; font-size: 0.74rem; font-weight: 700; cursor: pointer;">🛒 Consumer</button>
+            </div>
+
+            <div style="overflow-x: auto;">
+              <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem;">
+                <thead>
+                  <tr style="border-bottom: 2px solid var(--card-border); background: #f8fafc; color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase;">
+                    <th style="padding: 10px 12px; text-align: left;">Saham & Sektor</th>
+                    <th style="padding: 10px 10px; text-align: left;">Harga & ATH</th>
+                    <th style="padding: 10px 10px; text-align: left;">Status Astronacci</th>
+                    <th style="padding: 10px 10px; text-align: left;">Area Beli Aman</th>
+                    <th style="padding: 10px 10px; text-align: left;">Target Naik</th>
+                    <th style="padding: 10px 10px; text-align: left;">Tanggal Reversal</th>
+                    <th style="padding: 10px 10px; text-align: right;">Detail</th>
+                  </tr>
+                </thead>
+                <tbody id="idx-bigcaps-body">
+                  <tr><td colspan="7" style="padding: 20px; text-align: center; color: var(--text-muted);">Memuat saham Big Caps...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
       </section>
     </main>
 
@@ -1974,6 +2063,20 @@
     </div>
   </div>
 
+  <!-- Modal Bedah Astronacci Saham Indonesia (Big Caps BEI) -->
+  <div id="modal-idx-stock-detail" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 99999999; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box;">
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 25px 60px rgba(15, 23, 42, 0.22); width: 100%; max-width: 640px; padding: 22px; max-height: 90vh; overflow-y: auto; color: #0f172a; box-sizing: border-box;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
+        <h3 id="modal-idx-title" style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0;">🇮🇩 Bedah Astronacci Saham</h3>
+        <button type="button" onclick="TradeMasterIDX.closeStockDetail()" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.25rem; font-weight: 700;">✕</button>
+      </div>
+      <div id="modal-idx-body"></div>
+      <div style="margin-top: 14px; text-align: right;">
+        <button type="button" onclick="TradeMasterIDX.closeStockDetail()" class="btn btn-secondary" style="padding: 8px 16px; border-radius: 8px; cursor: pointer;">Tutup</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Native Android-Style Mobile Bottom Navigation Bar -->
   <nav class="mobile-bottom-nav" aria-label="Navigasi Aplikasi">
     <button type="button" class="mobile-nav-btn active" data-page="contrarian" onclick="navigateTo('contrarian')">
@@ -1982,7 +2085,11 @@
     </button>
     <button type="button" class="mobile-nav-btn" data-page="astronacci" onclick="navigateTo('astronacci')">
       <span class="m-icon">🌙</span>
-      <span>Astronacci</span>
+      <span>Crypto</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-page="idx-astronacci" onclick="navigateTo('idx-astronacci')">
+      <span class="m-icon">🇮🇩</span>
+      <span>Saham ID</span>
     </button>
     <button type="button" class="mobile-nav-btn" data-page="cycle" onclick="navigateTo('cycle')">
       <span class="m-icon">⏳</span>
@@ -1994,7 +2101,7 @@
     </button>
     <button type="button" class="mobile-nav-btn" data-page="telegram" onclick="navigateTo('telegram')">
       <span class="m-icon">✈️</span>
-      <span>Telegram</span>
+      <span>Alert</span>
     </button>
   </nav>
 
@@ -2003,16 +2110,17 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=6.2"></script>
-  <script src="src/js/api.js?v=6.2"></script>
-  <script src="src/js/ta.js?v=6.2"></script>
-  <script src="src/js/impact.js?v=6.2"></script>
-  <script src="src/js/macro.js?v=6.2"></script>
-  <script src="src/js/contrarian.js?v=6.2"></script>
-  <script src="src/js/ephemeris.js?v=6.2"></script>
-  <script src="src/js/astronacci.js?v=6.2"></script>
-  <script src="src/js/cycle.js?v=6.2"></script>
-  <script src="src/js/app.js?v=6.2"></script>
+  <script src="src/js/auth.js?v=6.3"></script>
+  <script src="src/js/api.js?v=6.3"></script>
+  <script src="src/js/ta.js?v=6.3"></script>
+  <script src="src/js/impact.js?v=6.3"></script>
+  <script src="src/js/macro.js?v=6.3"></script>
+  <script src="src/js/contrarian.js?v=6.3"></script>
+  <script src="src/js/ephemeris.js?v=6.3"></script>
+  <script src="src/js/astronacci.js?v=6.3"></script>
+  <script src="src/js/idx-astronacci.js?v=6.3"></script>
+  <script src="src/js/cycle.js?v=6.3"></script>
+  <script src="src/js/app.js?v=6.3"></script>
 
   <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
   <script>
@@ -2074,6 +2182,11 @@
         // 4b. Refresh Astronacci Time & Price Forecast page
         if (pageId === 'astronacci' && window.TradeMasterAstronacci) {
           window.TradeMasterAstronacci.refresh();
+        }
+
+        // 4b2. Refresh Saham Indonesia (IHSG & Big Caps Astronacci) page
+        if (pageId === 'idx-astronacci' && window.TradeMasterIDX) {
+          window.TradeMasterIDX.refresh();
         }
 
         // 4c. Refresh BTC 4-Year Cycle & Bottom Estimator page
@@ -2419,9 +2532,10 @@
         refreshLiveTopbarTickers();
         setInterval(refreshLiveTopbarTickers, 15000);
 
-        // Immediately hydrate default landing page (Arist MD) + Astronacci + 4-Year Cycle in parallel
+        // Immediately hydrate default landing page (Arist MD) + Astronacci + Saham Indo + 4-Year Cycle in parallel
         if (window.TradeMasterContrarian) window.TradeMasterContrarian.refresh();
         if (window.TradeMasterAstronacci) window.TradeMasterAstronacci.refresh();
+        if (window.TradeMasterIDX) window.TradeMasterIDX.refresh();
         if (window.TradeMasterCycle) window.TradeMasterCycle.refresh();
 
         // Connect Real-Time WebSocket Push Stream (Zero-Lag Second-by-Second Ticks!)
