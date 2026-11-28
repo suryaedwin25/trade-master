@@ -10,6 +10,7 @@ window.TradeMasterWarRoom = (function() {
   const STORAGE_AGENT_KEY = 'trademaster_warroom_agent_v1';
   const STORAGE_GH_TOKEN_KEY = 'trademaster_github_pat_v1';
   const STORAGE_GEMINI_KEY = 'trademaster_gemini_api_key_v1';
+  const STORAGE_GEMINI_MODEL_KEY = 'trademaster_gemini_model_v1';
   const STORAGE_AUTO_TG_KEY = 'trademaster_warroom_auto_tg_v1';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let activeBridgeUrl = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
@@ -715,13 +716,46 @@ window.TradeMasterWarRoom = (function() {
     try { return (localStorage.getItem(STORAGE_GEMINI_KEY) || '').trim(); } catch (e) { return ''; }
   }
 
+  function getSavedGeminiModel() {
+    try { return (localStorage.getItem(STORAGE_GEMINI_MODEL_KEY) || '').trim(); } catch (e) { return ''; }
+  }
+
+  async function discoverAvailableGeminiModels(apiKey) {
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+      if (!res.ok) return [];
+      const data = await res.json();
+      const models = (data.models || [])
+        .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+        .map(m => (m.name || '').replace(/^models\//, ''))
+        .filter(name => name.startsWith('gemini') && !name.includes('embedding') && !name.includes('aqa') && !name.includes('tts') && !name.includes('image'));
+
+      // Prefer newest fast flash models first, then pro, then any remaining gemini model
+      models.sort((a, b) => {
+        const score = (n) => {
+          let s = 0;
+          if (n.includes('flash')) s += 50;
+          if (n.includes('3')) s += 30;
+          else if (n.includes('2.5')) s += 20;
+          else if (n.includes('2.0')) s += 10;
+          if (n.includes('lite')) s -= 5;
+          if (n.includes('exp') || n.includes('preview')) s -= 3;
+          return s;
+        };
+        return score(b) - score(a);
+      });
+      return models;
+    } catch (e) {
+      return [];
+    }
+  }
+
   async function configureGeminiKey() {
     const current = getGeminiKey();
     const key = prompt(
-      '🧠 Hubungkan Otak AI Asli (Google Gemini — Gratis!)\n\n' +
-      'Biar AstraQuant, VegaPM, dan NovaDev benar-benar mikir sendiri & nyambung diajak diskusi 2 arah (bukan template!), masukkan Gemini API Key Anda.\n' +
-      'Ambil gratis di: https://aistudio.google.com/apikey\n' +
-      '(Key hanya disimpan lokal di browser HP/PC Anda).\n\n' +
+      '🧠 Hubungkan Otak AI Asli (Google Gemini — Auto-Detect Model)\n\n' +
+      'Paste Gemini API Key dari https://aistudio.google.com/apikey.\n' +
+      'TradeMaster otomatis mendeteksi model Gemini terbaru yang aktif di akun Anda.\n\n' +
       'Kosongkan & klik OK untuk menonaktifkan:',
       current
     );
@@ -730,21 +764,38 @@ window.TradeMasterWarRoom = (function() {
     try {
       if (clean) {
         localStorage.setItem(STORAGE_GEMINI_KEY, clean);
-        const testRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(clean)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Balas singkat: OK' }] }] })
-        });
-        if (testRes.ok) {
-          alert('✅ Gemini AI TERHUBUNG! Sekarang AstraQuant, VegaPM, dan NovaDev pakai otak AI asli untuk diskusi 2 arah.');
-          pushLog('pm', '🧠 Otak AI Gemini 2.5 Flash aktif untuk seluruh tim (Astra, Vega, Nova)!', 'GEMINI AI ON', true);
+        const candidates = await discoverAvailableGeminiModels(clean);
+        const fallbackList = candidates.length > 0
+          ? candidates.slice(0, 5)
+          : ['gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.5-pro', 'gemini-1.5-flash'];
+
+        let workingModel = '';
+        let lastErr = '';
+        for (const modelName of fallbackList) {
+          const testRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(clean)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Balas: OK' }] }] })
+          });
+          if (testRes.ok) {
+            workingModel = modelName;
+            break;
+          } else {
+            lastErr = `HTTP ${testRes.status} (${modelName})`;
+            try { const j = await testRes.json(); if (j.error && j.error.message) lastErr = `${modelName}: ${j.error.message}`; } catch (e) {}
+          }
+        }
+
+        if (workingModel) {
+          localStorage.setItem(STORAGE_GEMINI_MODEL_KEY, workingModel);
+          alert(`✅ Gemini AI TERHUBUNG menggunakan model: ${workingModel}!\nSekarang AstraQuant, VegaPM, dan NovaDev pakai otak AI asli untuk diskusi 2 arah.`);
+          pushLog('pm', `🧠 Otak AI Gemini aktif (${workingModel}) untuk seluruh tim (Astra, Vega, Nova)!`, 'GEMINI AI ON', true);
         } else {
-          let err = `HTTP ${testRes.status}`;
-          try { const j = await testRes.json(); if (j.error && j.error.message) err += `: ${j.error.message}`; } catch (e) {}
-          alert(`❌ Gemini API Key ditolak (${err}). Pastikan key dari aistudio.google.com/apikey benar.`);
+          alert(`❌ Semua model Gemini gagal diakses (${lastErr}). Pastikan API Key dari aistudio.google.com/apikey aktif & memiliki kuota.`);
         }
       } else {
         localStorage.removeItem(STORAGE_GEMINI_KEY);
+        localStorage.removeItem(STORAGE_GEMINI_MODEL_KEY);
         pushLog('pm', 'Gemini AI Key dihapus (kembali ke mode lokal).', 'GEMINI OFF', false);
       }
     } catch (e) {
@@ -801,7 +852,14 @@ window.TradeMasterWarRoom = (function() {
     history.push({ role: 'user', parts: [{ text: userText }] });
 
     try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+      let modelToUse = getSavedGeminiModel();
+      if (!modelToUse) {
+        const discovered = await discoverAvailableGeminiModels(apiKey);
+        modelToUse = discovered[0] || 'gemini-2.5-flash-lite';
+        try { localStorage.setItem(STORAGE_GEMINI_MODEL_KEY, modelToUse); } catch (e) {}
+      }
+
+      let res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelToUse)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -810,6 +868,25 @@ window.TradeMasterWarRoom = (function() {
           generationConfig: { temperature: 0.75, maxOutputTokens: 900 }
         })
       });
+
+      // If saved model expired/unavailable (404/429), re-discover live models and retry once!
+      if (!res.ok) {
+        const discovered = await discoverAvailableGeminiModels(apiKey);
+        const alt = discovered.find(m => m !== modelToUse);
+        if (alt) {
+          modelToUse = alt;
+          try { localStorage.setItem(STORAGE_GEMINI_MODEL_KEY, modelToUse); } catch (e) {}
+          res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelToUse)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: sysPrompt }] },
+              contents: history,
+              generationConfig: { temperature: 0.75, maxOutputTokens: 900 }
+            })
+          });
+        }
+      }
       if (!res.ok) return null;
       const data = await res.json();
       const rawText = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
