@@ -484,30 +484,52 @@ window.TradeMasterWarRoom = (function() {
     setTimeout(poll, 5000);
   }
 
-  function configureGitHubToken() {
+  async function configureGitHubToken() {
     const current = getGitHubToken();
     const token = prompt(
       '🔗 Hubungkan GitHub Repo (suryaedwin25/trade-master)\n\n' +
-      'Masukkan GitHub Personal Access Token (PAT dengan izin repo/issues) agar Dev Room bisa langsung membuat tiket/commit ke repo GitHub Anda.\n' +
-      '(Token hanya disimpan lokal di browser HP/PC Anda, tidak pernah di-upload ke repo).\n\n' +
+      'Paste GitHub Personal Access Token (Fine-Grained PAT dengan izin Issues: Read and write di repo suryaedwin25/trade-master).\n' +
       'Kosongkan & klik OK untuk memutus koneksi:',
       current
     );
     if (token === null) return;
+    const clean = token.replace(/\s+/g, '');
     try {
-      if (token.trim()) {
-        localStorage.setItem(STORAGE_GH_TOKEN_KEY, token.trim());
-        pushLog('engineer', '🔗 GitHub Repo Bridge TERHUBUNG ke suryaedwin25/trade-master! Sekarang setiap rencana dari Head of Product bisa langsung dikirim ke repo GitHub.', 'GITHUB CONNECTED', true);
+      if (clean) {
+        localStorage.setItem(STORAGE_GH_TOKEN_KEY, clean);
+        // Immediately verify token & repo Issues status!
+        const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}`, {
+          headers: {
+            'Authorization': `Bearer ${clean}`,
+            'Accept': 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28'
+          }
+        });
+        if (res.ok) {
+          const repo = await res.json();
+          if (repo.has_issues === false) {
+            alert('⚠️ Token VALID, tetapi fitur "Issues" di repo suryaedwin25/trade-master sedang MATI.\n\nAktifkan di GitHub → Settings → General → Features → centang Issues!');
+          } else {
+            alert('✅ Koneksi GitHub BERHASIL & terverifikasi! Sekarang tugas dari HP langsung masuk ke Antigravity.');
+          }
+          pushLog('engineer', '🔗 GitHub PAT terverifikasi & terhubung ke suryaedwin25/trade-master!', 'GITHUB OK', true);
+        } else {
+          let msg = `HTTP ${res.status}`;
+          try { const j = await res.json(); if (j.message) msg += `: ${j.message}`; } catch (e) {}
+          alert(`❌ Token ditolak GitHub (${msg}).\n\nPastikan:\n1. Token dicopy lengkap (github_pat_... atau ghp_...)\n2. Repository access memilih "suryaedwin25/trade-master"\n3. Permissions → Issues = Read and write.`);
+        }
       } else {
         localStorage.removeItem(STORAGE_GH_TOKEN_KEY);
-        pushLog('engineer', 'Koneksi GitHub PAT diputus. Anda tetap bisa salin Plan eksekusi ke Antigravity.', 'GITHUB DISCONNECTED', false);
+        pushLog('engineer', 'Koneksi GitHub PAT diputus.', 'GITHUB DISCONNECTED', false);
       }
-    } catch (e) {}
+    } catch (e) {
+      alert('Gagal memverifikasi token: ' + e.message);
+    }
     renderControlBar();
   }
 
   async function pushTaskToGitHub(task) {
-    const token = getGitHubToken();
+    const token = getGitHubToken().replace(/\s+/g, '');
     if (!token) return { pushed: false, url: '', error: 'GitHub PAT belum diisi' };
     const roleTag = (task.owner || 'pm').toUpperCase();
     try {
@@ -516,6 +538,7 @@ window.TradeMasterWarRoom = (function() {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({

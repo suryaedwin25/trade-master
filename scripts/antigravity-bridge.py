@@ -89,13 +89,24 @@ def dispatch_to_antigravity(title: str, owner: str = "pm", plan: str = "", sourc
 
 
 def github_cloud_queue_poller():
-    """Polls open GitHub Issues starting with '[AI War Room]' every 12s so tasks sent from Android HP auto-run in Antigravity PC!"""
+    """Polls open GitHub Issues starting with '[AI War Room]' using ETag (304 = 0 rate-limit cost!)."""
     dispatched = load_dispatched_issues()
+    last_etag = ""
     while True:
         try:
             url = f"https://api.github.com/repos/{GITHUB_REPO}/issues?state=open&per_page=10"
-            req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "TradeMaster-Bridge"})
+            headers = {
+                "Accept": "application/vnd.github+json",
+                "User-Agent": "TradeMaster-Bridge",
+                "X-GitHub-Api-Version": "2022-11-28",
+            }
+            if last_etag:
+                headers["If-None-Match"] = last_etag
+            req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=12) as resp:
+                etag = resp.headers.get("ETag")
+                if etag:
+                    last_etag = etag
                 issues = json.loads(resp.read().decode("utf-8"))
             if isinstance(issues, list):
                 for iss in reversed(issues):
@@ -116,9 +127,14 @@ def github_cloud_queue_poller():
                         dispatched.add(num)
                         save_dispatched_issues(dispatched)
                         print(f"[Cloud Queue] Auto-dispatched GitHub Issue #{num} ({owner}) -> Antigravity!", flush=True)
+        except urllib.error.HTTPError as e:
+            if e.code == 304:
+                pass  # Not Modified — zero rate-limit cost!
+            elif e.code == 403:
+                time.sleep(120)  # Back off cleanly if rate-limited
         except Exception:
             pass
-        time.sleep(12)
+        time.sleep(65)
 
 
 def call_antigravity(method: str, payload: dict):
