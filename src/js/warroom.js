@@ -505,7 +505,8 @@ window.TradeMasterWarRoom = (function() {
 
   async function pushTaskToGitHub(task) {
     const token = getGitHubToken();
-    if (!token) return { pushed: false, url: '' };
+    if (!token) return { pushed: false, url: '', error: 'GitHub PAT belum diisi' };
+    const roleTag = (task.owner || 'pm').toUpperCase();
     try {
       const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/issues`, {
         method: 'POST',
@@ -515,16 +516,22 @@ window.TradeMasterWarRoom = (function() {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          title: `[AI War Room] ${task.title}`,
-          body: `### Product Plan (VegaPM — Head of Product Trading)\n${task.plan || task.result}\n\n---\n*Auto-dispatched from TradeMaster AI War Room*`,
-          labels: ['ai-warroom', task.owner || 'pm']
+          title: `[AI War Room][${roleTag}] ${task.title}`,
+          body: `### Instruksi dari TradeMaster AI War Room\n- **Role:** ${roleTag}\n- **Tugas:** ${task.title}\n\n### Plan / Analisa Awal\n${task.plan || task.result || 'Eksekusi langsung ke kode TradeMaster & push ke origin/main.'}\n\n---\n*Auto-dispatched from TradeMaster HP/Web*`
         })
       });
-      if (!res.ok) return { pushed: false, url: '' };
+      if (!res.ok) {
+        let errMsg = `HTTP ${res.status}`;
+        try {
+          const errJson = await res.json();
+          if (errJson && errJson.message) errMsg += `: ${errJson.message}`;
+        } catch (e) {}
+        return { pushed: false, url: '', error: errMsg };
+      }
       const data = await res.json();
-      return { pushed: true, url: data.html_url || '' };
+      return { pushed: true, url: data.html_url || '', number: data.number, error: '' };
     } catch (e) {
-      return { pushed: false, url: '' };
+      return { pushed: false, url: '', error: e.message || 'Network error' };
     }
   }
 
@@ -804,11 +811,11 @@ window.TradeMasterWarRoom = (function() {
 
         const ghRes = await pushTaskToGitHub(t);
         if (ghRes.pushed) {
-          resultText = `PRD Head of Product selesai & otomatis dibuatkan GitHub Issue di repo (${ghRes.url}). Modul live browser juga sudah disegarkan.`;
-          pushLog('engineer', `🚀 [GITHUB PUSHED] Tiket kode untuk "${t.title}" berhasil masuk ke repo suryaedwin25/trade-master!`, 'GITHUB ISSUE OK', true);
+          resultText = `🚀 MASUK CLOUD QUEUE HP→PC (Issue #${ghRes.number || ''})! Antigravity di PC akan otomatis mengeksekusi kode & push ke GitHub dalam ~15 detik.`;
+          pushLog('engineer', `🚀 [CLOUD QUEUE TERKIRIM] Tugas "${t.title}" masuk GitHub Issue #${ghRes.number || ''} (${ghRes.url}). PC Anda akan otomatis mengerjakannya!`, 'CLOUD QUEUE OK', true);
         } else {
-          resultText = `PRD Head of Product selesai (File target: ${targetFiles.join(', ')}). Data live browser sudah disegarkan. (Bridge lokal PC tidak terdeteksi — aktifkan di PC atau klik Salin ke Antigravity).`;
-          pushLog('engineer', `✅ PRD diterima & modul live disegarkan. Bridge lokal PC sedang offline, silakan klik "📋 Kirim ke Antigravity" jika sedang buka dari HP.`, 'BRIDGE OFFLINE', true);
+          resultText = `PRD selesai (File target: ${targetFiles.join(', ')}). ⚠️ Gagal kirim ke GitHub: ${ghRes.error || 'Token belum diisi'}. Pastikan GitHub PAT punya izin Issues: Read & Write.`;
+          pushLog('engineer', `⚠️ Gagal kirim Cloud Queue (${ghRes.error || 'Token belum diisi'}). Cek tombol "⚙️ Connect GitHub" atau salin plan ke Antigravity.`, 'GITHUB ERR', true);
         }
         setAgentState('engineer', 'DONE', `Siap implementasi: ${targetFiles[0]}`, 100, 'PRD & sync siap! 💻');
       } else if (owner === 'analyst') {
@@ -842,6 +849,13 @@ window.TradeMasterWarRoom = (function() {
             saveState();
             pollAntigravityTask(t.id, bridgeRes.conversationId);
             return;
+          }
+        }
+
+        if (!localBridgeOnline && getGitHubToken() && wantsDeepUpdate) {
+          const ghRes = await pushTaskToGitHub(t);
+          if (ghRes.pushed) {
+            pushLog('analyst', `🚀 [CLOUD QUEUE HP→PC] Tugas Analyst "${t.title}" masuk GitHub Issue #${ghRes.number || ''} — Antigravity di PC akan otomatis mengeksekusinya!`, 'CLOUD QUEUE OK', true);
           }
         }
 

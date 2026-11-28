@@ -89,31 +89,36 @@ def dispatch_to_antigravity(title: str, owner: str = "pm", plan: str = "", sourc
 
 
 def github_cloud_queue_poller():
-    """Polls GitHub Issues labeled 'ai-warroom' every 20s so tasks sent from Android HP auto-run in Antigravity PC!"""
+    """Polls open GitHub Issues starting with '[AI War Room]' every 12s so tasks sent from Android HP auto-run in Antigravity PC!"""
     dispatched = load_dispatched_issues()
     while True:
         try:
-            url = f"https://api.github.com/repos/{GITHUB_REPO}/issues?labels=ai-warroom&state=open&per_page=10"
+            url = f"https://api.github.com/repos/{GITHUB_REPO}/issues?state=open&per_page=10"
             req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "TradeMaster-Bridge"})
             with urllib.request.urlopen(req, timeout=12) as resp:
                 issues = json.loads(resp.read().decode("utf-8"))
             if isinstance(issues, list):
                 for iss in reversed(issues):
+                    if iss.get("pull_request"):
+                        continue
                     num = iss.get("number")
+                    raw_title = (iss.get("title") or "").strip()
                     if not num or num in dispatched:
                         continue
-                    raw_title = (iss.get("title") or "").replace("[AI War Room]", "").strip()
+                    if "[AI War Room]" not in raw_title:
+                        continue
+                    clean_title = raw_title.replace("[AI War Room]", "").replace("[PM]", "").replace("[DEV]", "").replace("[ENGINEER]", "").replace("[ANALYST]", "").strip()
                     body_text = (iss.get("body") or "").strip()
-                    labels = [lb.get("name", "") for lb in (iss.get("labels") or [])]
-                    owner = "analyst" if "analyst" in labels else "engineer" if "engineer" in labels else "pm"
-                    res = dispatch_to_antigravity(raw_title, owner, body_text, f"HP ANDROID (GitHub Issue #{num})")
+                    upper_t = raw_title.upper()
+                    owner = "analyst" if "[ANALYST]" in upper_t else ("engineer" if ("[DEV]" in upper_t or "[ENGINEER]" in upper_t) else "pm")
+                    res = dispatch_to_antigravity(clean_title, owner, body_text, f"HP ANDROID (GitHub Issue #{num})")
                     if res.get("ok"):
                         dispatched.add(num)
                         save_dispatched_issues(dispatched)
-                        print(f"[Cloud Queue] Auto-dispatched GitHub Issue #{num} -> Antigravity!", flush=True)
+                        print(f"[Cloud Queue] Auto-dispatched GitHub Issue #{num} ({owner}) -> Antigravity!", flush=True)
         except Exception:
             pass
-        time.sleep(20)
+        time.sleep(12)
 
 
 def call_antigravity(method: str, payload: dict):
