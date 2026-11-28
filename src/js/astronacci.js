@@ -29,7 +29,7 @@ window.TradeMasterAstronacci = (function() {
   let astroFilter = 'ALL';
   let astroSearch = '';
   let astroDisplayLimit = 40;
-  const ASTRO_MAJOR_SET = new Set(['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'ADA', 'AVAX', 'DOT', 'LINK', 'SUI', 'TON', 'PAXG', 'XAUT']);
+  const ASTRO_MAJOR_SET = new Set(['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'ADA', 'AVAX', 'DOT', 'LINK', 'SUI', 'TON', 'PAXG', 'XAUT', 'HYPE', 'TAO']);
 
   function formatPrice(val) {
     if (!isFinite(val) || val <= 0) return '0';

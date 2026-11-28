@@ -59,7 +59,7 @@ window.TradeMasterAPI = (function() {
   return {
     // 1. Crypto API - 100% Non-Binance Ultra-Fast Parallel Race (OKX ~160ms + Hyperliquid + CoinGecko)
     async getCryptoTickers(forceFresh = true) {
-      const targetSymbols = ['BTC', 'ETH', 'SOL', 'BNB', 'ADA', 'XRP', 'DOGE', 'DOT', 'SUI', 'PAXG'];
+      const targetSymbols = ['BTC', 'ETH', 'SOL', 'BNB', 'ADA', 'XRP', 'DOGE', 'DOT', 'SUI', 'PAXG', 'HYPE', 'TAO'];
 
       const fetchOKX = async () => {
         const url = 'https://www.okx.com/api/v5/market/tickers?instType=SPOT';
@@ -146,7 +146,9 @@ window.TradeMasterAPI = (function() {
           dogecoin: 'DOGE',
           polkadot: 'DOT',
           sui: 'SUI',
-          'pax-gold': 'PAXG'
+          'pax-gold': 'PAXG',
+          hyperliquid: 'HYPE',
+          bittensor: 'TAO'
         };
         const ids = Object.keys(cgMap).join(',');
         const url = `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`;
@@ -175,7 +177,7 @@ window.TradeMasterAPI = (function() {
         return await Promise.any([fetchOKX(), fetchHyperliquid(), fetchCoinGecko()]);
       } catch (raceErr) {
         console.warn('All parallel non-Binance feeds failed, using offline fallback:', raceErr);
-        const fallbackMap = { BTC: 63300, ETH: 1790, SOL: 142, BNB: 580, ADA: 0.45, XRP: 1.85, DOGE: 0.16, DOT: 5.2, SUI: 2.1, PAXG: 2680 };
+        const fallbackMap = { BTC: 59312, ETH: 1790, SOL: 142, BNB: 580, ADA: 0.45, XRP: 1.85, DOGE: 0.16, DOT: 5.2, SUI: 2.1, PAXG: 3649, HYPE: 62.82, TAO: 183.56 };
         return targetSymbols.map(s => {
           const p = fallbackMap[s] || 10;
           return {
@@ -486,7 +488,7 @@ window.TradeMasterAPI = (function() {
       console.warn(`All crypto APIs failed/blocked for ${symbol}. Generating synthetic candle dataset.`);
       const nowSec = Math.floor(Date.now() / 1000);
       const step = interval === '1d' ? 86400 : 3600;
-      let basePrice = symbol === 'BTC' ? 78850 : (cleanSym === 'PAXG' || symbol === 'GOLD' || symbol === 'XAU') ? 2625 : symbol === 'ETH' ? 2700 : symbol === 'SOL' ? 101 : symbol === 'HYPE' ? 83 : symbol === 'BNB' ? 600 : 2.5;
+      let basePrice = symbol === 'BTC' ? 59312 : (cleanSym === 'PAXG' || symbol === 'GOLD' || symbol === 'XAU') ? 3649 : symbol === 'ETH' ? 1790 : symbol === 'SOL' ? 142 : symbol === 'HYPE' ? 62.82 : symbol === 'TAO' ? 183.56 : symbol === 'BNB' ? 580 : 2.5;
       const synth = [];
       for (let i = limit; i >= 0; i--) {
         const time = nowSec - (i * step);
