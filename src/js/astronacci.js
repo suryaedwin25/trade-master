@@ -461,82 +461,63 @@ window.TradeMasterAstronacci = (function() {
   function renderBtcTimeSupportRoadmap(btcPrice, now = new Date()) {
     const container = document.getElementById('astro-btc-reversal-roadmap');
     const topBadge = document.getElementById('top-btc-reversal-badge');
+    const heroPriceEl = document.getElementById('astro-hero-btc-price');
+
+    if (heroPriceEl && btcPrice > 0) {
+      heroPriceEl.textContent = `$${formatPrice(btcPrice)}`;
+    }
 
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
     const daysTo = (isoDate) => Math.round((new Date(isoDate + 'T00:00:00').getTime() - todayStart) / 86400000);
 
     const milestones = [
       {
-        title: '1. Early Time Support (Uji Base Awal)',
         exactDate: '28 Nov 2026',
         iso: '2026-11-28',
-        windowText: '27 – 29 Nov 2026',
-        type: 'TIME SUPPORT',
+        windowText: '27 – 29 Nov',
+        badge: 'Uji Dasar Awal',
         accent: '#4f46e5',
         bg: '#eef2ff',
-        border: '#c7d2fe',
         reversalPrice: '$57,300 – $58,500',
         reversalPriceShort: '$57.3k–$58.5k',
-        reversalEffect: 'Pantulan di sini menandakan tekanan jual November mulai habis.',
         supportPrice: '$55,000',
-        supportEffect: 'Jika jebol < $55,000 → uji ulang bottom lebih dalam di 9 Des.',
-        confirmPrice: '> $62,500',
-        confirmEffect: 'Jika tembus > $62,500 → konfirmasi rebound awal menuju $65.4k.',
-        drivers: 'Fib 55 Hari (dari Drop 4 Okt) + Fib 418 Hari (dari ATH)'
+        plainAction: '<b>Jika bertahan di atas $57,300:</b> tekanan jual mulai berhenti.<br><b>Jika jebol &lt; $55,000:</b> harga masih akan cari dasar baru sampai 9 Des.'
       },
       {
-        title: '2. PRIMARY TIME SUPPORT ⭐ (UTAMA)',
-        exactDate: '9 Des 2026',
+        exactDate: '9 Des 2026 ⭐',
         iso: '2026-12-09',
-        windowText: '6 – 11 Des 2026',
-        type: 'MAJOR REVERSAL',
+        windowText: '6 – 11 Des (Bulan Baru)',
+        badge: 'TANGGAL UTAMA BELI',
         accent: '#059669',
         bg: '#ecfdf5',
-        border: '#6ee7b7',
         reversalPrice: '$55,100 – $57,300',
         reversalPriceShort: '$55.1k–$57.3k',
-        reversalEffect: 'Zona entry utama (New Moon + Fib 161d) untuk menangkap reli akhir tahun.',
         supportPrice: '$53,800',
-        supportEffect: 'Jika close harian < $53,800 → cut loss, tunggu jaring bawah di $46.5k–$48.5k.',
-        confirmPrice: '> $65,400',
-        confirmEffect: 'Jika tembus > $65,400 (Fib 0.382) → tren turun SAH berakhir, lanjut ke $68.5k–$71.7k!',
-        drivers: '🌑 New Moon (9 Des) + Fib 161 Hari (6 Des) + Mercury Direct'
+        plainAction: '<b>Jika memantul di sini / tembus &gt; $65,400:</b> tren turun selesai, mulai reli naik!<br><b>Jika jebol &lt; $53,800:</b> tunda beli, tunggu bawah di <b>$46,500 – $48,500</b>.'
       },
       {
-        title: '3. Time Resistance / Target Puncak Reli',
         exactDate: '24 Des 2026',
         iso: '2026-12-24',
-        windowText: '21 – 26 Des 2026',
-        type: 'TIME RESISTANCE',
+        windowText: '21 – 26 Des (Purnama)',
+        badge: 'Target Ambil Profit',
         accent: '#d97706',
         bg: '#fffbeb',
-        border: '#fcd34d',
         reversalPrice: '$68,550 – $71,700',
         reversalPriceShort: '$68.5k–$71.7k',
-        reversalEffect: 'Zona Take Profit (TP1 $68.5k / TP2 $71.7k) rawan koreksi pasca Full Moon.',
-        supportPrice: '$60,000 (atau $46.5k jika bear)',
-        supportEffect: 'Jika gagal reli & jatuh di awal Des → tanggal ini jadi Final Bottom di $46.5k–$48.5k.',
-        confirmPrice: '> $71,700',
-        confirmEffect: 'Jika close > $71,700 (Fib 0.618) → reli berlanjut kuat ke $76k–$85k di Januari!',
-        drivers: '🌕 Full Moon (24 Des) + Winter Solstice (21 Des)'
+        supportPrice: '$60,000',
+        plainAction: '<b>Jika harga sudah naik ke sini:</b> waktunya <b>Take Profit bertahap</b> (rawan koreksi tipis).<br><b>Jika justru turun di awal Des:</b> tanggal ini jadi <b>Bottom Terakhir ($46.5k–$48.5k)</b>.'
       },
       {
-        title: '4. Q1 2027 Impulse Window',
         exactDate: '7 Jan 2027',
         iso: '2027-01-07',
         windowText: '1 – 9 Jan 2027',
-        type: 'BULLISH CYCLE',
+        badge: 'Reli Awal Tahun',
         accent: '#0284c7',
         bg: '#f0f9ff',
-        border: '#bae6fd',
         reversalPrice: '$76,000 – $85,000',
         reversalPriceShort: '$76k–$85k',
-        reversalEffect: 'Target ekspansi reli Q1 2027 (pola historis Januari pasca Bear Des selalu hijau kuat).',
         supportPrice: '$65,400',
-        supportEffect: 'Selama bertahan di atas $65,400 → struktur bullish Q1 2027 tetap solid.',
-        confirmPrice: '> $85,000',
-        confirmEffect: 'Jika tembus > $85,000 → jalur terbuka kembali menuju ATH $100k–$126k.',
-        drivers: 'Fib 89 Hari (1 Jan) + 🌑 New Moon (7 Jan)'
+        plainAction: '<b>Selama bertahan di atas $65,400:</b> tren naik Januari berlanjut kuat (pola historis pasca Bear Des selalu hijau).'
       }
     ];
 
@@ -545,68 +526,44 @@ window.TradeMasterAstronacci = (function() {
     if (topBadge && nextUpcoming) {
       const d = daysTo(nextUpcoming.iso);
       const tag = d === 0 ? 'HARI INI 🔥' : `H-${d}`;
-      topBadge.innerHTML = `<span style="font-size: 0.85rem;">⏳</span><span>BTC Reversal: <b>${nextUpcoming.exactDate}</b> (${tag}) @ <b>${nextUpcoming.reversalPriceShort}</b></span>`;
+      topBadge.innerHTML = `<span style="font-size: 0.85rem;">⏳</span><span>BTC Reversal: <b>${nextUpcoming.exactDate.replace(' ⭐', '')}</b> (${tag}) @ <b>${nextUpcoming.reversalPriceShort}</b></span>`;
     }
 
     if (!container) return;
 
-    container.innerHTML = milestones.map(m => {
+    container.innerHTML = milestones.map((m, idx) => {
       const d = daysTo(m.iso);
-      let countdownBadge = '';
+      let countdownHtml = '';
       if (d === 0) {
-        countdownBadge = `<span style="background: #dc2626; color: #fff; padding: 4px 10px; border-radius: 999px; font-size: 0.7rem; font-weight: 900;">🔥 HARI INI (H-0)</span>`;
+        countdownHtml = `<span style="background: #dc2626; color: #fff; padding: 2px 8px; border-radius: 999px; font-size: 0.68rem; font-weight: 800;">🔥 HARI INI</span>`;
       } else if (d > 0) {
-        countdownBadge = `<span style="background: ${m.accent}; color: #fff; padding: 4px 10px; border-radius: 999px; font-size: 0.7rem; font-weight: 800;">⏳ H-${d} Hari Lagi</span>`;
+        countdownHtml = `<span style="background: ${m.accent}; color: #fff; padding: 2px 8px; border-radius: 999px; font-size: 0.68rem; font-weight: 800;">H-${d} Hari Lagi</span>`;
       } else {
-        countdownBadge = `<span style="background: #e2e8f0; color: #475569; padding: 4px 10px; border-radius: 999px; font-size: 0.7rem; font-weight: 700;">✔ Lewat ${Math.abs(d)} Hari</span>`;
+        countdownHtml = `<span style="background: #e2e8f0; color: #64748b; padding: 2px 8px; border-radius: 999px; font-size: 0.68rem; font-weight: 700;">Lewat ${Math.abs(d)}h</span>`;
       }
 
+      const rowBg = idx === 1 ? 'background: #f0fdf4;' : 'background: #ffffff;';
+
       return `
-        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-top: 4px solid ${m.accent}; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 2px 10px rgba(15,23,42,0.04);">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-            <span style="font-size: 0.68rem; font-weight: 800; color: ${m.accent}; background: ${m.bg}; padding: 3px 9px; border-radius: 6px;">${m.type}</span>
-            ${countdownBadge}
-          </div>
-
-          <div>
-            <div style="font-weight: 800; font-size: 0.92rem; color: var(--text-main);">${m.title}</div>
-            <div style="display: flex; align-items: baseline; gap: 10px; margin-top: 4px; flex-wrap: wrap;">
-              <span style="font-size: 1.4rem; font-weight: 900; color: ${m.accent};">${m.exactDate}</span>
-              <span style="font-size: 0.74rem; color: var(--text-muted); font-weight: 600;">Jendela: ${m.windowText}</span>
+        <tr style="border-bottom: 1px solid #e2e8f0; ${rowBg}">
+          <td style="padding: 14px 16px; white-space: nowrap;">
+            <div style="font-size: 1rem; font-weight: 900; color: ${m.accent};">${m.exactDate}</div>
+            <div style="margin-top: 4px; display: flex; align-items: center; gap: 6px;">
+              ${countdownHtml}
+              <span style="font-size: 0.72rem; color: var(--text-muted);">${m.windowText}</span>
             </div>
-          </div>
-
-          <!-- 3 Clear Level Rows: Reversal, Support, Konfirmasi + Akibatnya -->
-          <div style="display: flex; flex-direction: column; gap: 8px;">
-            <div style="background: ${m.bg}; border: 1px solid ${m.border}; border-radius: 10px; padding: 10px 12px;">
-              <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap;">
-                <span style="font-size: 0.7rem; font-weight: 800; color: ${m.accent}; text-transform: uppercase;">🎯 Harga Reversal</span>
-                <span style="font-size: 1.12rem; font-weight: 900; color: #0f172a; font-family: monospace;">${m.reversalPrice}</span>
-              </div>
-              <div style="font-size: 0.72rem; color: #334155; margin-top: 4px; line-height: 1.4;"><b>Akibatnya:</b> ${m.reversalEffect}</div>
-            </div>
-
-            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 9px 12px;">
-              <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap;">
-                <span style="font-size: 0.7rem; font-weight: 800; color: #b91c1c; text-transform: uppercase;">🛡️ Harga Support (Batas Bawah)</span>
-                <span style="font-size: 0.95rem; font-weight: 900; color: #991b1b; font-family: monospace;">${m.supportPrice}</span>
-              </div>
-              <div style="font-size: 0.71rem; color: #7f1d1d; margin-top: 3px; line-height: 1.4;"><b>Akibatnya:</b> ${m.supportEffect}</div>
-            </div>
-
-            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 12px;">
-              <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap;">
-                <span style="font-size: 0.7rem; font-weight: 800; color: #047857; text-transform: uppercase;">🚀 Konfirmasi Breakout</span>
-                <span style="font-size: 0.95rem; font-weight: 900; color: #047857; font-family: monospace;">${m.confirmPrice}</span>
-              </div>
-              <div style="font-size: 0.71rem; color: #334155; margin-top: 3px; line-height: 1.4;"><b>Akibatnya:</b> ${m.confirmEffect}</div>
-            </div>
-          </div>
-
-          <div style="font-size: 0.7rem; color: var(--text-muted); padding-top: 6px; border-top: 1px solid #f1f5f9;">
-            <b>⏳ Pemicu Waktu:</b> ${m.drivers}
-          </div>
-        </div>
+          </td>
+          <td style="padding: 14px 16px;">
+            <span style="display: inline-block; background: ${m.bg}; color: ${m.accent}; padding: 4px 10px; border-radius: 6px; font-size: 0.74rem; font-weight: 800; white-space: nowrap;">${m.badge}</span>
+          </td>
+          <td style="padding: 14px 16px; font-family: monospace; white-space: nowrap;">
+            <div style="font-size: 0.96rem; font-weight: 900; color: #0f172a;">🎯 ${m.reversalPrice}</div>
+            <div style="font-size: 0.74rem; font-weight: 700; color: #b91c1c; margin-top: 3px;">🛡️ Support: ${m.supportPrice}</div>
+          </td>
+          <td style="padding: 14px 16px; font-size: 0.8rem; color: #334155; line-height: 1.55;">
+            ${m.plainAction}
+          </td>
+        </tr>
       `;
     }).join('');
   }

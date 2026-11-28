@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=5.7">
+  <link rel="stylesheet" href="src/styles/main.css?v=5.8">
 </head>
 <body>
   <div class="app-container">
@@ -1348,47 +1348,66 @@
             </div>
           </div>
 
-          <!-- Prominent BTC Time Support & Reversal Date Calendar (Eye of Future — Gema Goeyardi Style) -->
-          <div class="whale-hub-card" style="padding: 20px; margin-bottom: 22px; background: #f8fafc; border: 1px solid #cbd5e1;">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;">
+          <!-- Super Simple 5-Second Action Summary (Zero Jargon, Ultra Readable) -->
+          <div class="whale-hub-card" style="padding: 24px; margin-bottom: 22px; background: #ffffff; border: 1px solid #e2e8f0;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9;">
               <div>
-                <h3 style="font-size: 1.08rem; font-weight: 900; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
-                  <span>📅</span> Kalender Tanggal Reversal BTC — Time Support &amp; Target Naik (Eye of Future)
-                </h3>
-                <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 3px;">
-                  Menggunakan metode <b>Time Support Gema Goeyardi</b>: pertemuan <i>Fibonacci Time Zones</i> + <i>Lunar / Planetary Cycle</i> untuk memetakan tanggal pasti pembalikan BTC &amp; target kenaikannya.
+                <h2 style="font-size: 1.18rem; font-weight: 900; color: var(--text-main); margin: 0;">🚦 Ringkasan Aksi Cepat BTC (Mudah Dibaca)</h2>
+                <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 4px;">
+                  Panduan praktis kapan waktu terbaik <b>Beli</b>, batas <b>Hati-Hati</b>, dan target <b>Ambil Profit</b> berdasarkan siklus waktu Astronacci.
                 </p>
               </div>
-              <span class="whale-profit-badge">⭐ Primary Reversal: 9 Des 2026 (New Moon)</span>
-            </div>
-
-            <!-- Clear Educational Legend: Harga Reversal vs Harga Support vs Konfirmasi & Akibatnya -->
-            <div class="astro-guide-grid" style="margin-bottom: 18px;">
-              <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 12px 14px;">
-                <div style="font-size: 0.74rem; font-weight: 900; color: #047857; margin-bottom: 4px;">🎯 1. Harga Reversal (Zona Pantul)</div>
-                <div style="font-size: 0.73rem; color: #065f46; line-height: 1.45;">
-                  Area harga di mana tren diprediksi <b>berbalik arah</b> tepat pada tanggal reversal.<br>
-                  <b>Akibatnya:</b> Jika muncul pantulan naik di area ini saat masuk tanggalnya → <b>Sinyal Entry / Akumulasi terbaik</b> untuk menangkap reli baru.
-                </div>
-              </div>
-              <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 12px 14px;">
-                <div style="font-size: 0.74rem; font-weight: 900; color: #b91c1c; margin-bottom: 4px;">🛡️ 2. Harga Support (Batas Lantai / SL)</div>
-                <div style="font-size: 0.73rem; color: #7f1d1d; line-height: 1.45;">
-                  Batas pertahanan terbawah agar skenario reversal tetap sah.<br>
-                  <b>Akibatnya:</b> Jika <i>close</i> harian <b>jebol ke bawah Support</b> → skenario reversal batal sementara (<i>cut loss</i> kecil) &amp; harga berisiko turun ke jaring bawah berikutnya (<b>$46.5k–$48.5k</b>).
-                </div>
-              </div>
-              <div style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 10px; padding: 12px 14px;">
-                <div style="font-size: 0.74rem; font-weight: 900; color: #3730a3; margin-bottom: 4px;">🚀 3. Harga Konfirmasi (Breakout Valid)</div>
-                <div style="font-size: 0.73rem; color: #312e81; line-height: 1.45;">
-                  Level resistensi yang membuktikan pembeli sudah mengambil alih kendali pasar.<br>
-                  <b>Akibatnya:</b> Jika <i>close</i> harian <b>tembus ke atas Konfirmasi</b> → tren turun resmi berakhir &amp; peluang tinggi meluncur ke <b>Target TP1 &amp; TP2</b>.
-                </div>
+              <div id="astro-hero-spot-pill" style="background: #f8fafc; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 10px; font-size: 0.84rem; font-weight: 800; color: var(--text-main);">
+                BTC Live: <span id="astro-hero-btc-price" style="color: var(--primary); font-family: monospace;">$60,200</span>
               </div>
             </div>
 
-            <div id="astro-btc-reversal-roadmap" class="astro-roadmap-grid">
-              <div style="color: var(--text-muted); font-size: 0.8rem;">Memuat kalender tanggal reversal BTC...</div>
+            <!-- 3 Big Clean Action Boxes -->
+            <div class="astro-guide-grid" style="margin-bottom: 22px;">
+              <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 18px;">
+                <div style="font-size: 0.78rem; font-weight: 800; color: #047857;">🟢 1. HARGA BELI TERBAIK (Reversal)</div>
+                <div style="font-size: 1.45rem; font-weight: 900; color: #064e3b; font-family: monospace; margin: 8px 0 6px 0;">$55,100 – $57,300</div>
+                <div style="font-size: 0.8rem; color: #065f46; line-height: 1.5;">
+                  <b>Kapan:</b> Sekitar <b>6 – 11 Des 2026</b> (puncak 9 Des).<br>
+                  <b>Artinya:</b> Jika harga menyentuh area ini lalu memantul naik, ini momen cicil beli terbaik.
+                </div>
+              </div>
+
+              <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 18px;">
+                <div style="font-size: 0.78rem; font-weight: 800; color: #b91c1c;">🔴 2. BATAS AMAN (Support / Cut Loss)</div>
+                <div style="font-size: 1.45rem; font-weight: 900; color: #7f1d1d; font-family: monospace; margin: 8px 0 6px 0;">$53,800</div>
+                <div style="font-size: 0.8rem; color: #7f1d1d; line-height: 1.5;">
+                  <b>Akibat jika jebol ke bawah:</b> Pantulan dianggap gagal sementara.<br>
+                  <b>Langkah:</b> Jangan paksa beli — tunggu di jaring bawah berikutnya di <b>$46,500 – $48,500</b>.
+                </div>
+              </div>
+
+              <div style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 12px; padding: 18px;">
+                <div style="font-size: 0.78rem; font-weight: 800; color: #3730a3;">🚀 3. KONFIRMASI NAIK &amp; TARGET PROFIT</div>
+                <div style="font-size: 1.45rem; font-weight: 900; color: #1e1b4b; font-family: monospace; margin: 8px 0 6px 0;">$68,550 – $71,700</div>
+                <div style="font-size: 0.8rem; color: #312e81; line-height: 1.5;">
+                  <b>Tanda aman beli susulan:</b> Jika BTC naik lewat <b>$65,400</b>.<br>
+                  <b>Akibatnya:</b> Tren turun resmi selesai &amp; target ambil profit di area ini sekitar <b>24 Des 2026</b>.
+                </div>
+              </div>
+            </div>
+
+            <!-- Clean Left-to-Right Reversal Date Timeline Table -->
+            <div style="font-size: 0.92rem; font-weight: 800; color: var(--text-main); margin-bottom: 10px;">📅 Jadwal Tanggal Penting BTC (Baca dari Kiri ke Kanan):</div>
+            <div style="overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 12px;">
+              <table style="width: 100%; border-collapse: collapse; font-size: 0.84rem;">
+                <thead>
+                  <tr style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; color: var(--text-muted); font-size: 0.74rem; text-transform: uppercase;">
+                    <th style="padding: 12px 16px; text-align: left;">Tanggal &amp; Hitung Mundur</th>
+                    <th style="padding: 12px 16px; text-align: left;">Status Fase</th>
+                    <th style="padding: 12px 16px; text-align: left;">Harga Kunci (Reversal &amp; Support)</th>
+                    <th style="padding: 12px 16px; text-align: left;">Akibatnya &amp; Apa yang Harus Dilakukan</th>
+                  </tr>
+                </thead>
+                <tbody id="astro-btc-reversal-roadmap">
+                  <tr><td colspan="4" style="padding: 20px; text-align: center; color: var(--text-muted);">Memuat jadwal tanggal reversal BTC...</td></tr>
+                </tbody>
+              </table>
             </div>
           </div>
 
@@ -1897,15 +1916,15 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=5.7"></script>
-  <script src="src/js/api.js?v=5.7"></script>
-  <script src="src/js/ta.js?v=5.7"></script>
-  <script src="src/js/impact.js?v=5.7"></script>
-  <script src="src/js/macro.js?v=5.7"></script>
-  <script src="src/js/contrarian.js?v=5.7"></script>
-  <script src="src/js/astronacci.js?v=5.7"></script>
-  <script src="src/js/cycle.js?v=5.7"></script>
-  <script src="src/js/app.js?v=5.7"></script>
+  <script src="src/js/auth.js?v=5.8"></script>
+  <script src="src/js/api.js?v=5.8"></script>
+  <script src="src/js/ta.js?v=5.8"></script>
+  <script src="src/js/impact.js?v=5.8"></script>
+  <script src="src/js/macro.js?v=5.8"></script>
+  <script src="src/js/contrarian.js?v=5.8"></script>
+  <script src="src/js/astronacci.js?v=5.8"></script>
+  <script src="src/js/cycle.js?v=5.8"></script>
+  <script src="src/js/app.js?v=5.8"></script>
 
   <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
   <script>
