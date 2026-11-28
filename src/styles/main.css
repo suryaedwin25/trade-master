@@ -4611,6 +4611,61 @@ input:checked + .toggle-slider:before {
   }
 }
 
+/* ================= SMART PRICE ALERTS & 1-CLICK PC<->HP SYNC (v10.2) ================= */
+.tm-sidebar-watch-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.tm-sidebar-watch-row:hover {
+  border-color: var(--primary);
+  background: #eef2ff;
+}
+
+.tm-alert-form-grid {
+  display: grid;
+  grid-template-columns: 110px 1fr 130px;
+  gap: 8px;
+}
+
+.tm-alert-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 11px 13px;
+  border-radius: 11px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+}
+
+.tm-alert-item.is-triggered {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+}
+
+.tm-sync-card {
+  padding: 20px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid var(--card-border);
+}
+
+@media (max-width: 680px) {
+  .tm-alert-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
 
 
 

@@ -12,6 +12,7 @@ window.TradeMasterWarRoom = (function() {
   const STORAGE_GEMINI_KEY = 'trademaster_gemini_api_key_v1';
   const STORAGE_GEMINI_MODEL_KEY = 'trademaster_gemini_model_v1';
   const STORAGE_AUTO_TG_KEY = 'trademaster_warroom_auto_tg_v1';
+  const TM_APP_VERSION = 'v10.2';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let activeBridgeUrl = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
     ? window.location.origin
@@ -132,7 +133,7 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '6/6 Modul Aktif',
-    pwaVersion: 'v9.6 (Diskusi Ide & Chat 2-Arah)',
+    pwaVersion: 'v10.2 (Price Alerts + Sync PC↔HP)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -143,8 +144,8 @@ window.TradeMasterWarRoom = (function() {
     sentiment: { ok: false, label: 'Mengecek Sentimen...', detail: 'Fear & Greed + BTC Dominance' },
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
-    modules: { ok: true, label: '6/6 Modul Aktif', detail: 'News, Combo, Saham, Cycle, Whale, Ephemeris' },
-    cache: { ok: true, label: 'PWA v9.6 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
+    modules: { ok: true, label: '6/6 Modul + Alert Aktif', detail: 'News, Combo, Saham, Cycle, Whale & Price Alert Watcher' },
+    cache: { ok: true, label: 'PWA v10.2 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
   };
 
   // ==================== LIVING LEGO STUDIO SIMULATION STATE ====================
@@ -381,7 +382,7 @@ window.TradeMasterWarRoom = (function() {
         agentId: 'engineer',
         time: tNow,
         tag: 'DEV STANDBY',
-        html: `Halo Bos! 💻 Saya <b>NovaDev</b> (Principal Engineer). Stack Non-Binance (OKX &amp; Hyperliquid) + PWA <b>v9.6</b> siap. Mau diskusi teknis, cek latensi API, atau eksekusi tiket dari VegaPM?`,
+        html: `Halo Bos! 💻 Saya <b>NovaDev</b> (Principal Engineer). Stack Non-Binance (OKX &amp; Hyperliquid) + PWA <b>v10.2</b> (Price Alert Watcher &amp; Sync PC↔HP) siap. Mau diskusi teknis, cek latensi API, atau eksekusi tiket dari VegaPM?`,
         actions: [
           { label: '🔄 Sync 5 Modul Live', type: 'sync_modules' },
           { label: '🔗 Cek Bridge PC', type: 'check_bridge' }
@@ -548,13 +549,13 @@ window.TradeMasterWarRoom = (function() {
         },
         modules: {
           ok: true,
-          label: '6/6 Modul Tersinkron',
+          label: `6/6 Modul · ${window.TradeMasterAlerts ? window.TradeMasterAlerts.getActiveCount() : 0} Price Alert`,
           detail: `Tersinkron pukul ${nowTimeStr()}`
         },
         cache: {
           ok: true,
-          label: 'PWA v9.6 Terbaru',
-          detail: 'Cache CSS/JS & sw.js v9.6 · 100% Non-Binance'
+          label: 'PWA v10.2 Terbaru',
+          detail: 'Cache CSS/JS & sw.js v10.2 · 100% Non-Binance'
         }
       };
 
@@ -680,7 +681,7 @@ window.TradeMasterWarRoom = (function() {
         apiLatencyMs: latency,
         tickerCount: tickerCount || 150,
         modulesHealthy: `${healthyModules}/7 Modul Sehat`,
-        pwaVersion: 'v9.6 (Diskusi Ide & Audit Live)',
+        pwaVersion: 'v10.2 (Price Alerts + Sync PC↔HP)',
         lastDeploySync: nowTimeStr()
       };
       freshnessAudit.modules = {
@@ -835,11 +836,16 @@ window.TradeMasterWarRoom = (function() {
       engineer: `Kamu adalah NovaDev, Principal Full-Stack Engineer di TradeMaster (HTML/CSS/Vanilla JS, PWA Android, API 100% Non-Binance OKX/Hyperliquid/CoinGecko, GitHub Pages, Local Bridge localhost:8787). Bicaralah seperti engineer senior sungguhan dalam Bahasa Indonesia yang lugas, pragmatis, punya opini arsitektur sendiri, dan selalu menjawab tepat sesuai pertanyaan teknis user.`
     };
 
+    const activeAlertsCount = (window.TradeMasterAlerts && typeof window.TradeMasterAlerts.getAlerts === 'function')
+      ? window.TradeMasterAlerts.getAlerts().filter(a => !a.triggeredAt).length
+      : 0;
+
     const sysPrompt = `${personas[agentId] || personas.pm}\n\n` +
-      `KONTEKS LIVE TRADEMASTER SAAT INI (${nowTimeStr()}):\n` +
+      `KONTEKS LIVE TRADEMASTER SAAT INI (${nowTimeStr()}, Versi ${TM_APP_VERSION}):\n` +
       `• Harga Crypto Live: ${liveMarketStr}\n` +
-      `• IHSG BEI (Tutup 27 Nov 2026): ${(analysisReport.ihsgPrice || 5338).toLocaleString('id-ID')} (+1,84%) | BBCA 6.000, BBRI 3.100, BMRI 4.000, BBNI 3.580, ANTM 2.720, TLKM 3.730\n` +
+      `• IHSG BEI (Tutup 27 Nov 2026): ${(analysisReport.ihsgPrice || 5338).toLocaleString('id-ID')} (+1,84%) | BBCA 6.000, BBRI 3.100, BMRI 4.000, BBNI 3.580, ANTM 2.720, TLKM 2.040\n` +
       `• Aspek Planet Terdekat (Ephemeris): ${analysisReport.nextAspect}\n` +
+      `• Fitur Aktif v10.2: Smart Price Alert Otomatis (${activeAlertsCount} alert aktif -> Toast + Telegram), 1-Klik Sync Pengaturan PC<->HP, Live Watchlist Sidebar, & Stack 100% Non-Binance.\n` +
       `• Backlog Terbuka:\n${openBacklog}\n\n` +
       `ATURAN FORMAT: Jawab ringkas tapi berbobot (maks 2-4 paragraf pendek atau poin rapi bila perlu), pakai <b>bold</b> untuk penekanan penting, jangan pernah keluar dari peranmu, dan JANGAN menyapa berulang-ulang jika sedang di tengah percakapan.`;
 
@@ -2086,22 +2092,22 @@ window.TradeMasterWarRoom = (function() {
 
     // Proactive independent Head of Product Trading thinking!
     if (/\b(apa yang kurang|kurang apa|ada ide|ide apa|rekomendasi|saran fitur|roadmap|kembangin|kembangkan|pikirin sendiri|inisiatif|next step|improvisasi|improve apa)\b/i.test(q)) {
-      const topPickTitle = 'Price Alert Otomatis (BTC, HYPE, TAO, Gold) ke Telegram saat sentuh PRZ/SL';
-      pendingProposals.pm = createProposalObj(topPickTitle, 'Telegram & Alerts', '1', [
-        'Proactive pitch oleh VegaPM: User tidak perlu pelototin chart seharian — sistem otomatis bunyi ke Telegram tepat saat harga menyentuh zona beli PRZ atau Stop Loss.'
+      const activeAlerts = window.TradeMasterAlerts ? window.TradeMasterAlerts.getActiveCount() : 0;
+      const topPickTitle = 'Trading Journal & Realized Win-Rate Tracker (Arist MD + Astronacci)';
+      pendingProposals.pm = createProposalObj(topPickTitle, 'Trading Journal & Portfolio', '1', [
+        'Proactive pitch oleh VegaPM: Live Price Alert Watcher & Sync PC↔HP sudah aktif di v10.2 — langkah berikutnya melengkapi Trading Journal agar win-rate & PnL historis user terukur.'
       ]);
       return {
         tag: 'IDE PROAKTIF PM',
-        html: `Jujur kalau saya lihat TradeMaster sekarang dari kacamata <b>Head of Product Trading</b>, datanya sudah kuat banget — yang masih kurang itu <b>eksekusi &amp; personalisasi buat Anda sendiri</b>.<br><br>` +
-          `Kalau saya boleh usul 3 pengembangan paling berdampak selanjutnya:<br>` +
-          `1. <b>🔔 Price Alert Otomatis (BTC, HYPE, TAO, Gold → Telegram):</b> Begitu harga nyentuh area beli PRZ atau SL, Telegram langsung bunyi — Anda nggak perlu mantengin layar seharian. <i>(Ini rekomendasi #1 saya)</i>.<br>` +
-          `2. <b>📒 Trading Journal &amp; Win-Rate Tracker:</b> Biar setiap posisi Anda (entry, SL, TP, alasan masuk) tercatat rapi dan kita bisa evaluasi apakah strategi Arist MD + Astronacci benar-benar cuan konsisten.<br>` +
-          `3. <b>💼 Watchlist &amp; Portfolio PnL Pribadi:</b> Satu kartu ringkas khusus aset yang benar-benar Anda pegang saja (Crypto + Saham Indo) lengkap dengan total untung/rugi harian.<br><br>` +
-          `Menurut Anda pribadi, dari 3 ini mana yang paling bikin hidup trading Anda jauh lebih enak duluan? Kalau setuju sama nomor 1, tinggal bilang <b>"gas"</b> biar saya langsung dorong ke <b>@NovaDev</b>!`,
+        html: `Jujur kalau saya lihat TradeMaster <b>v10.2</b> sekarang, pondasi datanya plus <b>Price Alert Otomatis (${activeAlerts} aktif)</b> &amp; <b>Sync PC↔HP</b> sudah jalan — yang masih kurang sekarang tinggal <b>pencatatan eksekusi &amp; PnL pribadi Anda</b>:<br><br>` +
+          `1. <b>📒 Trading Journal &amp; Win-Rate Tracker:</b> Catat entry, SL, TP, &amp; hasil profit/loss tiap setup Arist MD / Astronacci supaya Anda tahu strategi mana yang paling cuan konsisten. <i>(Rekomendasi #1 saya)</i>.<br>` +
+          `2. <b>💼 Watchlist &amp; Portfolio PnL Pribadi:</b> Ringkasan saldo &amp; floating PnL khusus aset yang benar-benar Anda pegang (Crypto + Saham Indo) dalam 1 layar.<br>` +
+          `3. <b>📊 Backtest Cepat 90 Hari di Combo:</b> Menampilkan hit-rate sinyal PRZ historis sebelum Anda pasang umpan.<br><br>` +
+          `Mau kita matangkan yang nomor 1 dulu? Tinggal ketik <b>"gas"</b> kalau cocok!`,
         actions: [
-          { label: '🚀 Gas #1: Price Alert Otomatis', type: 'execute_proposal', primary: true },
-          { label: '📒 Bahas #2: Trading Journal', type: 'send_prompt', payload: 'Ayo kita rancang fitur Trading Journal & Win-Rate Tracker yang simpel dan enak dipakai di HP' },
-          { label: '💼 Bahas #3: Portfolio PnL', type: 'send_prompt', payload: 'Ayo kita buat Watchlist & Portfolio PnL Pribadi untuk BTC, HYPE, TAO, Gold dan Saham Indo' }
+          { label: '🚀 Gas #1: Trading Journal', type: 'execute_proposal', primary: true },
+          { label: '💼 Bahas #2: Portfolio PnL', type: 'send_prompt', payload: 'Ayo kita buat Watchlist & Portfolio PnL Pribadi untuk BTC, HYPE, TAO, Gold dan Saham Indo' },
+          { label: '🔔 Buka Price Alert Center', type: 'open_telegram_page' }
         ]
       };
     }
@@ -2459,16 +2465,18 @@ window.TradeMasterWarRoom = (function() {
 
     // Proactive independent Principal Full-Stack Engineer thinking!
     if (/\b(apa yang kurang|kurang apa|ada ide|ide apa|rekomendasi|saran|audit|kembangin|kembangkan|pikirin sendiri|inisiatif|optimasi|improve|arsitektur|performa)\b/i.test(q)) {
+      const activeAlerts = window.TradeMasterAlerts ? window.TradeMasterAlerts.getActiveCount() : 0;
       return {
         tag: 'IDE PROAKTIF DEV',
-        html: `Kalau dari sudut pandang saya sebagai <b>Principal Full-Stack Engineer</b>, ada 3 hal teknis yang menurut saya paling layak kita beresin supaya TradeMaster naik kelas:<br><br>` +
-          `1. <b>⚡ Background Price Watcher di PC (24/7):</b> Daripada alert cuma jalan pas browser kebuka, saya bisa pasang watcher ringan di <code>antigravity-bridge.py</code> yang pantau BTC, HYPE, TAO, &amp; Gold tiap 30 detik dan langsung nembak Telegram kalau harga nyentuh PRZ/SL.<br>` +
-          `2. <b>🔄 1-Klik Sync Pengaturan (PC ↔ HP Android):</b> Biar Bot Token Telegram, Watchlist, dan Chat nggak perlu di-setup dua kali antara <code>localhost:8787</code> dan HP (<code>github.io</code>) — cukup export/import 1 kode singkat.<br>` +
-          `3. <b>🧹 Bersihkan Legacy <code>app.js</code> (6.000+ baris):</b> Masih ada banyak kode lama peninggalan versi awal yang bikin bundle agak berat di HP; kalau dipangkas, loading awal bisa makin instan.<br><br>` +
-          `Menurut Anda yang paling urgen buat kenyamanan pakai sehari-hari yang mana nih? Pilih aja salah satu, langsung saya kerjain dan push!`,
+        html: `Dari sisi arsitektur &amp; engineering di <b>v10.2</b>, kita baru saja menutup 2 gap besar: <b>Live Price Alert Watcher (${activeAlerts} alert aktif → Telegram)</b>, <b>1-Klik Sync Setting PC↔HP</b>, serta pembersihan penuh sisa endpoint Binance di <code>app.js</code>.<br><br>` +
+          `Yang menurut saya masih kurang &amp; paling layak kita beresin berikutnya:<br>` +
+          `1. <b>⚡ Background Price Watcher di PC (24/7):</b> Memindahkan pengecekan alert ke <code>antigravity-bridge.py</code> agar alert tetap jalan meski browser PC/HP sedang ditutup.<br>` +
+          `2. <b>🧹 Modularisasi Legacy <code>app.js</code> (6.000+ baris):</b> Memecah kode terminal lama yang tidak terpakai agar loading awal PWA di HP Android lebih ringan lagi.<br>` +
+          `3. <b>📒 Penyimpanan Trading Journal Lokal + Export CSV:</b> Mencatat riwayat setup &amp; hasil realisasi trade langsung dari kalkulator RRR 1:10.<br><br>` +
+          `Pilih aja salah satu yang paling prioritas buat Anda, langsung saya kerjakan dan push ke GitHub!`,
         actions: [
-          { label: '⚡ Eksekusi #1: Price Watcher 24/7', type: 'execute_custom_dev', payload: 'Tambahkan background Price Watcher 24/7 di antigravity-bridge.py untuk BTC, HYPE, TAO, dan Gold yang otomatis kirim alert Telegram saat menyentuh support/resistance', primary: true },
-          { label: '🔄 Eksekusi #2: Sync Setting PC↔HP', type: 'execute_custom_dev', payload: 'Buat fitur Export & Import 1-klik untuk menyamakan konfigurasi Telegram, GitHub PAT, dan Watchlist antara PC dan HP Android' },
+          { label: '⚡ Eksekusi #1: Watcher PC 24/7', type: 'execute_custom_dev', payload: 'Tambahkan background Price Watcher 24/7 di antigravity-bridge.py untuk BTC, HYPE, TAO, dan Gold yang otomatis kirim alert Telegram saat menyentuh support/resistance', primary: true },
+          { label: '📒 Eksekusi #3: Trading Journal CSV', type: 'execute_custom_dev', payload: 'Buat fitur Trading Journal lokal dengan export CSV dan win-rate tracker terhubung ke Kalkulator RRR 1:10' },
           { label: '🔄 Sync Modul Live Sekarang', type: 'sync_modules' }
         ]
       };
@@ -2789,6 +2797,8 @@ window.TradeMasterWarRoom = (function() {
       copyAntigravityPrompt(act.taskId);
     } else if (act.type === 'config_github') {
       configureGitHubToken();
+    } else if (act.type === 'open_telegram_page') {
+      if (typeof window.navigateTo === 'function') window.navigateTo('telegram');
     }
   }
 
@@ -2873,6 +2883,12 @@ window.TradeMasterWarRoom = (function() {
             </button>
             <button type="button" onclick="(window.openTelegramModal || (() => navigateTo('telegram')))()" class="tm-pill-btn" style="font-size: 0.74rem;">
               🔧 Setup Bot Telegram
+            </button>
+            <button type="button" onclick="navigateTo('telegram')" class="tm-pill-btn" style="font-size: 0.74rem;">
+              🔔 Price Alerts (${(window.TradeMasterAlerts && window.TradeMasterAlerts.getAlerts) ? window.TradeMasterAlerts.getAlerts().filter(a => !a.triggeredAt).length : 0})
+            </button>
+            <button type="button" onclick="TradeMasterWarRoom.syncDeviceConfig()" class="tm-pill-btn" style="font-size: 0.74rem;">
+              🔄 Sync PC↔HP
             </button>
           </div>
         ` : ''}
@@ -3415,7 +3431,7 @@ window.TradeMasterWarRoom = (function() {
             <g transform="translate(622, 120)" style="cursor: pointer;" onclick="TradeMasterWarRoom.selectAgent('engineer')">
               <rect x="0" y="26" width="156" height="44" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
               <rect x="16" y="4" width="124" height="28" rx="4" fill="#0f172a"/>
-              <text x="24" y="16" fill="#38bdf8" font-size="8.5" font-family="monospace">&gt; deploy_v9.6()</text>
+              <text x="24" y="16" fill="#38bdf8" font-size="8.5" font-family="monospace">&gt; deploy_${TM_APP_VERSION}()</text>
               <text x="24" y="26" fill="#34d399" font-size="8.5" font-family="monospace">OK ${devTelemetry.apiLatencyMs || 165}ms ✓</text>
               <rect x="20" y="54" width="116" height="20" rx="6" fill="#0284c7"/>
               <text x="78" y="67.5" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">💻 Meja NovaDev</text>
@@ -4052,8 +4068,8 @@ window.TradeMasterWarRoom = (function() {
         },
         cache: {
           ok: true,
-          label: 'PWA v9.6 Terbaru',
-          detail: 'Cache CSS/JS & sw.js v9.6 · 100% Non-Binance'
+          label: `PWA ${TM_APP_VERSION} Terbaru`,
+          detail: `Cache CSS/JS & sw.js ${TM_APP_VERSION} · 100% Non-Binance`
         }
       };
 
@@ -4061,6 +4077,27 @@ window.TradeMasterWarRoom = (function() {
       renderVirtualRooms();
       renderDeliverables();
     } catch (e) {}
+  }
+
+  async function syncDeviceConfig() {
+    if (!window.TradeMasterAlerts || typeof window.TradeMasterAlerts.exportSyncCode !== 'function') {
+      if (typeof window.navigateTo === 'function') window.navigateTo('telegram');
+      return;
+    }
+    const currentCode = window.TradeMasterAlerts.exportSyncCode();
+    const input = prompt(
+      '🔄 1-Klik Sync Pengaturan PC ↔ HP Android\n\n' +
+      '• Untuk EXPORT ke HP/PC lain: copy kode TM-SYNC di bawah.\n' +
+      '• Untuk IMPORT dari perangkat lain: ganti isi kotak ini dengan kode TM-SYNC dari perangkat asal lalu klik OK:',
+      currentCode
+    );
+    if (!input || input.trim() === currentCode) return;
+    try {
+      window.TradeMasterAlerts.importSyncCode(input.trim());
+      alert('✅ Pengaturan Telegram, Gemini AI, GitHub PAT & Price Alerts berhasil disinkronkan!');
+    } catch (e) {
+      alert('❌ Gagal sync: ' + e.message);
+    }
   }
 
   function refresh() {
@@ -4105,6 +4142,7 @@ window.TradeMasterWarRoom = (function() {
     askAnalystDirect,
     configureGitHubToken,
     configureGeminiKey,
+    syncDeviceConfig,
     copyAntigravityPrompt,
     checkLocalBridge
   };

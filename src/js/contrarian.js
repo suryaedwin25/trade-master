@@ -232,8 +232,11 @@ window.TradeMasterContrarian = (function () {
               <button type="button" onclick="TradeMasterContrarian.loadToCalculator(${origIdx})" style="padding: 6px 10px; font-size: 0.72rem; font-weight: 700; border-radius: 6px; background: #eef2ff; border: 1px solid var(--primary); color: var(--primary); cursor: pointer;">
                 📐 Hitung RRR
               </button>
+              <button type="button" onclick="TradeMasterContrarian.createPriceAlertFromSetup(${origIdx})" style="padding: 6px 10px; font-size: 0.72rem; font-weight: 700; border-radius: 6px; background: #ecfdf5; border: 1px solid #10b981; color: #047857; cursor: pointer;" title="Pasang Price Alert Otomatis di level PRZ ini">
+                🔔 Pasang Alert
+              </button>
               <button type="button" onclick="TradeMasterContrarian.sendSetupToTelegram(${origIdx})" style="padding: 6px 10px; font-size: 0.72rem; font-weight: 700; border-radius: 6px; background: #f0f9ff; border: 1px solid #0284c7; color: #0369a1; cursor: pointer;" title="Kirim Setup ke Telegram">
-                ✈️ Alert
+                ✈️ Kirim TG
               </button>
             </div>
           </td>
@@ -416,6 +419,24 @@ window.TradeMasterContrarian = (function () {
     }
   }
 
+  function createPriceAlertFromSetup(index) {
+    const s = allSetups[index];
+    if (!s) return;
+    if (window.TradeMasterAlerts && typeof window.TradeMasterAlerts.addAlert === 'function') {
+      const dec = s.entry >= 100 ? 0 : s.entry >= 1 ? 2 : 5;
+      const targetPrice = Number(s.entry.toFixed(dec));
+      const cond = s.direction === 'LONG' ? 'LTE' : 'GTE';
+      window.TradeMasterAlerts.addAlert({
+        symbol: s.symbol,
+        condition: cond,
+        targetPrice,
+        note: `${s.pattern} (SL $${formatPrice(s.sl)}, RRR 1:${s.rrr})`
+      });
+    } else {
+      alert('Modul Price Alert sedang disiapkan. Coba beberapa detik lagi.');
+    }
+  }
+
   async function refresh() {
     let tickers = [];
     try {
@@ -451,6 +472,7 @@ window.TradeMasterContrarian = (function () {
     loadToCalculator,
     setRRRPreset,
     calculateRRR,
-    sendSetupToTelegram
+    sendSetupToTelegram,
+    createPriceAlertFromSetup
   };
 })();

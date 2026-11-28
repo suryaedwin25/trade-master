@@ -332,7 +332,7 @@ window.TradeMasterApp = (function() {
     activePage: 'dashboard',
     crypto: {
       selected: 'BTC',
-      exchange: 'Binance',
+      exchange: 'OKX',
       cryptoMode: 'CEX',
       chartInterval: '1d',
       activeIndicators: ['EMA9', 'EMA21'], // defaults
@@ -519,9 +519,9 @@ window.TradeMasterApp = (function() {
         },
         {
           id: 'w-sol-2',
-          address: '0x51b7... Binance VIP Whale',
+          address: '0x51b7... OKX VIP Whale',
           fullAddress: '0x51b729108a9f2482019284928192049281920392',
-          label: 'Binance VIP Whale Desk',
+          label: 'OKX VIP Whale Desk',
           tag: 'Cross-Exchange Arbitrage',
           category: 'SOL',
           chain: 'Solana',
@@ -1407,7 +1407,7 @@ window.TradeMasterApp = (function() {
   async function renderCryptoPage() {
     console.log('Rendering Crypto Terminal...');
     const symbol = state.crypto.selected;
-    const exchange = state.crypto.exchange || 'Binance';
+    const exchange = state.crypto.exchange || 'OKX';
     
     // Set headers
     document.getElementById('crypto-title').innerText = `${symbol}/USDT (${exchange})`;
@@ -2496,12 +2496,12 @@ window.TradeMasterApp = (function() {
     }).join('');
   }
 
-  // Crypto Moonshot Scanner Logic (Supporting Binance, Bybit, Gate.io)
+  // Crypto Moonshot Scanner Logic (100% Non-Binance: OKX, Bybit, Gate.io)
   async function scanCryptoMoonshots() {
     console.log('Scanning crypto moonshots...');
     const list = document.getElementById('crypto-moonshot-list');
     const selectExchangeEl = document.getElementById('scanner-exchange-select');
-    const scannerExchange = selectExchangeEl ? selectExchangeEl.value : 'Binance';
+    const scannerExchange = selectExchangeEl ? selectExchangeEl.value : 'OKX';
     
     if (!list) return;
 
@@ -2558,29 +2558,35 @@ window.TradeMasterApp = (function() {
         }));
       } 
       else {
-        // Default: Binance
-        const response = await fetch('https://api.binance.com/api/v3/ticker/24hr');
-        const tickers = await response.json();
-        
+        // Default: OKX Live Spot (Non-Binance)
+        const response = await fetch('https://www.okx.com/api/v5/market/tickers?instType=SPOT');
+        const resJson = await response.json();
+        const tickers = resJson?.data || [];
+
         usdPairs = tickers.filter(t => {
-          const sym = t.symbol;
-          return sym.endsWith('USDT') && 
-                 !sym.includes('UP') && 
-                 !sym.includes('DOWN') && 
-                 !sym.includes('BUSD') && 
-                 !sym.includes('USDC') && 
-                 !sym.includes('FDUSD') && 
+          const sym = t.instId || '';
+          const last = parseFloat(t.last || 0);
+          const volUsd = parseFloat(t.volCcy24h || 0) || (parseFloat(t.vol24h || 0) * last);
+          return sym.endsWith('-USDT') &&
+                 !sym.includes('USDC') &&
+                 !sym.includes('FDUSD') &&
                  !sym.includes('DAI') &&
-                 parseFloat(t.quoteVolume) > 1000000;
-        }).map(t => ({
-          symbol: t.symbol.replace('USDT', ''),
-          pair: t.symbol,
-          lastPrice: parseFloat(t.lastPrice),
-          highPrice: parseFloat(t.highPrice),
-          lowPrice: parseFloat(t.lowPrice),
-          priceChangePercent: parseFloat(t.priceChangePercent),
-          quoteVolume: parseFloat(t.quoteVolume)
-        }));
+                 last > 0 &&
+                 volUsd > 1000000;
+        }).map(t => {
+          const last = parseFloat(t.last);
+          const open24 = parseFloat(t.open24h) || last;
+          const change = open24 > 0 ? ((last - open24) / open24) * 100 : 0;
+          return {
+            symbol: t.instId.replace('-USDT', ''),
+            pair: t.instId.replace('-', ''),
+            lastPrice: last,
+            highPrice: parseFloat(t.high24h) || last,
+            lowPrice: parseFloat(t.low24h) || last,
+            priceChangePercent: change,
+            quoteVolume: parseFloat(t.volCcy24h) || (parseFloat(t.vol24h || 0) * last)
+          };
+        });
       }
 
       // Map and score breakout setup
@@ -2739,7 +2745,7 @@ window.TradeMasterApp = (function() {
       if (dexWatchlistCard) dexWatchlistCard.style.display = 'none';
       
       titleEl.innerText = `${state.crypto.selected}/USDT (${state.crypto.exchange})`;
-      subtitleEl.innerText = 'Real-time charts streaming directly via Binance WebSocket API.';
+      subtitleEl.innerText = 'Real-time charts streaming directly via OKX & Hyperliquid Live Feed (Non-Binance).';
       
       // Reload CEX Chart
       renderCryptoPage();
@@ -2757,7 +2763,7 @@ window.TradeMasterApp = (function() {
       titleEl.innerText = 'DEX Token Scanner';
       subtitleEl.innerText = 'Decentralized Exchange token tracker powered by DexScreener API.';
 
-      // Close Binance WS / Polling
+      // Close Active WS / Polling
       if (state.crypto.wsConnection) {
         state.crypto.wsConnection.close();
         state.crypto.wsConnection = null;

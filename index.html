@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=9.6">
+  <link rel="stylesheet" href="src/styles/main.css?v=10.2">
 </head>
 <body>
   <div class="app-container">
@@ -69,19 +69,23 @@
       
       <div class="sidebar-footer">
         <div id="sidebar-user-section" class="sidebar-user-container"></div>
-        <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; margin-top: 10px;">ACTIVE WATCHLIST</div>
-        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.85rem;">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span>BTC / USDT</span>
-            <span style="color: var(--success); font-weight: bold;">Realtime</span>
+        <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; margin-top: 10px;">ACTIVE WATCHLIST (LIVE)</div>
+        <div style="display: flex; flex-direction: column; gap: 6px; font-size: 0.82rem;">
+          <div class="tm-sidebar-watch-row" onclick="navigateTo('contrarian')" title="Buka Crypto Combo">
+            <span style="font-weight: 700;">BTC / USDT</span>
+            <span id="sidebar-watch-btc" style="color: var(--success); font-weight: 800; font-variant-numeric: tabular-nums;">Loading...</span>
           </div>
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span>SOL / USDT</span>
-            <span style="color: var(--success); font-weight: bold;">Realtime</span>
+          <div class="tm-sidebar-watch-row" onclick="navigateTo('contrarian')" title="Buka Crypto Combo">
+            <span style="font-weight: 700;">ETH / USDT</span>
+            <span id="sidebar-watch-eth" style="color: var(--primary); font-weight: 800; font-variant-numeric: tabular-nums;">Loading...</span>
           </div>
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span>ETH / USDT</span>
-            <span style="color: var(--primary); font-weight: bold;">Realtime</span>
+          <div class="tm-sidebar-watch-row" onclick="navigateTo('contrarian')" title="Buka Crypto Combo">
+            <span style="font-weight: 700;">SOL / USDT</span>
+            <span id="sidebar-watch-sol" style="color: var(--success); font-weight: 800; font-variant-numeric: tabular-nums;">Loading...</span>
+          </div>
+          <div class="tm-sidebar-watch-row" onclick="navigateTo('contrarian')" title="Buka Crypto Combo">
+            <span style="font-weight: 700;">HYPE / USDT</span>
+            <span id="sidebar-watch-hype" style="color: #0284c7; font-weight: 800; font-variant-numeric: tabular-nums;">Loading...</span>
           </div>
         </div>
       </div>
@@ -1173,6 +1177,71 @@
 
             </div>
 
+          </div>
+
+          <!-- Smart Price Alert Otomatis + 1-Klik Sync PC <-> HP Android (v10.2) -->
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 24px; margin-top: 24px;">
+            <!-- Smart Price Alert Watcher -->
+            <div class="whale-hub-card" style="padding: 22px; border-radius: 14px; background: var(--card-bg); border: 1px solid var(--card-border);">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+                <div>
+                  <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 8px;">
+                    <span>🔔</span> Smart Price Alert Otomatis
+                  </h3>
+                  <p style="font-size: 0.74rem; color: var(--text-muted); margin: 4px 0 0 0;">
+                    Pantau harga live OKX/Hyperliquid tiap 15 detik &amp; kirim notif Telegram + Toast saat menyentuh target PRZ/SL/TP.
+                  </p>
+                </div>
+                <span id="price-alert-count-badge" class="tm-badge tm-badge-info" style="font-size: 0.7rem;">0 Alert Aktif</span>
+              </div>
+
+              <form onsubmit="event.preventDefault(); TradeMasterAlerts.addAlertFromForm();" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px;">
+                <div class="tm-alert-form-grid">
+                  <input type="text" id="pa-symbol" placeholder="Koin (BTC)" value="BTC" required class="select-asset" style="width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: 800; text-transform: uppercase; background: #fff; color: var(--text-main);">
+                  <select id="pa-condition" class="select-asset" style="width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: 700; background: #fff; color: var(--text-main);">
+                    <option value="LTE">⬇️ Turun menyentuh / di bawah (≤)</option>
+                    <option value="GTE">⬆️ Naik menyentuh / di atas (≥)</option>
+                  </select>
+                  <input type="number" step="any" id="pa-target" placeholder="Target ($)" required class="select-asset" style="width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: monospace; font-weight: 700; background: #fff; color: var(--text-main);">
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <input type="text" id="pa-note" placeholder="Catatan singkat (misal: Zona Beli PRZ / SL Ketat)" class="select-asset" style="flex: 1 1 180px; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: var(--text-main); font-size: 0.8rem;">
+                  <button type="submit" class="btn btn-primary" style="padding: 9px 16px; border-radius: 8px; font-weight: 800; font-size: 0.78rem; cursor: pointer;">+ Pasang Alert</button>
+                </div>
+              </form>
+
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+                <button type="button" onclick="TradeMasterAlerts.loadPresetAlerts()" class="tm-pill-btn" style="font-size: 0.73rem; height: 32px; background: #eef2ff; border-color: #c7d2fe; color: #4338ca;">
+                  ✨ Isi Preset Rekomendasi (BTC, HYPE, TAO, PAXG)
+                </button>
+              </div>
+
+              <div id="price-alerts-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 290px; overflow-y: auto;">
+                <!-- Rendered by TradeMasterAlerts -->
+              </div>
+            </div>
+
+            <!-- 1-Click PC <-> HP Config Sync -->
+            <div class="tm-sync-card">
+              <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0 0 6px 0; display: flex; align-items: center; gap: 8px;">
+                <span>🔄</span> 1-Klik Sync Pengaturan (PC ↔ HP Android)
+              </h3>
+              <p style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.5; margin: 0 0 14px 0;">
+                Salin 1 kode singkat dari PC ke HP Android (atau sebaliknya) agar <b>Bot Telegram</b>, <b>Gemini AI Key</b>, <b>GitHub PAT</b>, dan <b>Price Alerts</b> langsung sama tanpa ketik ulang satu per satu.
+              </p>
+
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+                <button type="button" onclick="TradeMasterAlerts.copySyncCode()" class="btn btn-primary" style="flex: 1 1 160px; padding: 10px 14px; border-radius: 8px; font-size: 0.78rem; font-weight: 800; cursor: pointer;">
+                  📤 Export &amp; Salin Kode Sync
+                </button>
+                <button type="button" onclick="TradeMasterAlerts.importSyncFromInput()" class="btn btn-secondary" style="flex: 1 1 160px; padding: 10px 14px; border-radius: 8px; font-size: 0.78rem; font-weight: 800; background: #ecfdf5; border: 1px solid #6ee7b7; color: #047857; cursor: pointer;">
+                  📥 Terapkan Kode Sync
+                </button>
+              </div>
+
+              <textarea id="tm-sync-code-box" rows="3" placeholder="Tempel kode TM-SYNC:... di sini lalu klik 'Terapkan Kode Sync'..." style="width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; font-family: monospace; font-size: 0.74rem; resize: vertical; box-sizing: border-box;"></textarea>
+              <div id="tm-sync-status-msg" style="margin-top: 8px; font-size: 0.75rem; color: var(--text-muted);"></div>
+            </div>
           </div>
         </div>
 
@@ -2306,20 +2375,20 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=9.6"></script>
-  <script src="src/js/api.js?v=9.6"></script>
-  <script src="src/js/ta.js?v=9.6"></script>
-  <script src="src/js/impact.js?v=9.6"></script>
-  <script src="src/js/macro.js?v=9.6"></script>
-  <script src="src/js/macro-news.js?v=9.6"></script>
-  <script src="src/js/contrarian.js?v=9.6"></script>
-  <script src="src/js/ephemeris.js?v=9.6"></script>
-  <script src="src/js/astronacci.js?v=9.6"></script>
-  <script src="src/js/idx-astronacci.js?v=9.6"></script>
-  <script src="src/js/warroom.js?v=10.1"></script>
-  <script src="src/js/whale-radar.js?v=9.6"></script>
-  <script src="src/js/cycle.js?v=9.6"></script>
-  <script src="src/js/app.js?v=9.6"></script>
+  <script src="src/js/auth.js?v=10.2"></script>
+  <script src="src/js/api.js?v=10.2"></script>
+  <script src="src/js/ta.js?v=10.2"></script>
+  <script src="src/js/impact.js?v=10.2"></script>
+  <script src="src/js/macro.js?v=10.2"></script>
+  <script src="src/js/macro-news.js?v=10.2"></script>
+  <script src="src/js/contrarian.js?v=10.2"></script>
+  <script src="src/js/ephemeris.js?v=10.2"></script>
+  <script src="src/js/astronacci.js?v=10.2"></script>
+  <script src="src/js/idx-astronacci.js?v=10.2"></script>
+  <script src="src/js/warroom.js?v=10.2"></script>
+  <script src="src/js/whale-radar.js?v=10.2"></script>
+  <script src="src/js/cycle.js?v=10.2"></script>
+  <script src="src/js/app.js?v=10.2"></script>
 
   <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
   <script>
@@ -2424,6 +2493,9 @@
           if (cfg) {
             syncFieldsFromConfig(cfg);
             updateBadges(cfg);
+          }
+          if (window.TradeMasterAlerts && typeof window.TradeMasterAlerts.renderAlertsUI === 'function') {
+            window.TradeMasterAlerts.renderAlertsUI();
           }
         }
 
@@ -2771,6 +2843,273 @@
         el.innerHTML = `<span class="ticker-label">${label}:</span> <span class="ticker-val ${isUp ? 'up' : 'down'}">${arrow} $${priceStr} (${isUp ? '+' : ''}${item.change.toFixed(2)}%)</span>`;
       }
 
+      // Smart Price Alert Watcher & 1-Click PC<->HP Sync Engine (v10.2)
+      const STORAGE_ALERTS_KEY = 'trademaster_price_alerts_v1';
+      let lastPriceSnapshot = {};
+
+      function showToast(htmlMsg) {
+        let toast = document.getElementById('tm-global-toast');
+        if (!toast) {
+          toast = document.createElement('div');
+          toast.id = 'tm-global-toast';
+          toast.className = 'tm-toast';
+          document.body.appendChild(toast);
+        }
+        toast.innerHTML = `<span>🔔</span><div>${htmlMsg}</div>`;
+        toast.classList.add('show');
+        clearTimeout(toast._hideTimer);
+        toast._hideTimer = setTimeout(() => toast.classList.remove('show'), 5200);
+      }
+
+      function formatAlertPrice(v) {
+        const num = Number(v);
+        if (!isFinite(num) || num <= 0) return '0';
+        if (num >= 1000) return num.toLocaleString('en-US', { maximumFractionDigits: 0 });
+        if (num >= 1) return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return num.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 6 });
+      }
+
+      function loadPriceAlerts() {
+        try {
+          const raw = localStorage.getItem(STORAGE_ALERTS_KEY);
+          const list = raw ? JSON.parse(raw) : [];
+          return Array.isArray(list) ? list : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function savePriceAlerts(list) {
+        try { localStorage.setItem(STORAGE_ALERTS_KEY, JSON.stringify((list || []).slice(0, 40))); } catch (e) {}
+      }
+
+      function renderSidebarWatchlist(tickers) {
+        if (!Array.isArray(tickers)) return;
+        const map = { BTC: 'sidebar-watch-btc', ETH: 'sidebar-watch-eth', SOL: 'sidebar-watch-sol', HYPE: 'sidebar-watch-hype' };
+        Object.entries(map).forEach(([sym, elId]) => {
+          const el = document.getElementById(elId);
+          const tk = tickers.find(t => (t.symbol || '').toUpperCase() === sym);
+          if (!el || !tk || !tk.price) return;
+          const isUp = (tk.change || 0) >= 0;
+          el.style.color = isUp ? 'var(--success)' : 'var(--danger)';
+          el.textContent = `$${formatAlertPrice(tk.price)} (${isUp ? '+' : ''}${(tk.change || 0).toFixed(1)}%)`;
+        });
+      }
+
+      function renderAlertsUI() {
+        const listEl = document.getElementById('price-alerts-list');
+        const badgeEl = document.getElementById('price-alert-count-badge');
+        const alerts = loadPriceAlerts();
+        const activeCount = alerts.filter(a => !a.triggeredAt).length;
+        if (badgeEl) {
+          badgeEl.textContent = `${activeCount} Aktif · ${alerts.length} Total`;
+        }
+        if (!listEl) return;
+        if (alerts.length === 0) {
+          listEl.innerHTML = `<div style="padding: 18px 12px; text-align: center; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; font-size: 0.78rem; color: #64748b;">Belum ada Price Alert. Klik <b>✨ Isi Preset Rekomendasi</b> di atas atau tambah target dari tabel Crypto Combo!</div>`;
+          return;
+        }
+        listEl.innerHTML = alerts.map(a => {
+          const live = lastPriceSnapshot[a.symbol] || 0;
+          const distStr = live > 0
+            ? `${(((a.targetPrice - live) / live) * 100 >= 0 ? '+' : '')}${(((a.targetPrice - live) / live) * 100).toFixed(1)}% dari $${formatAlertPrice(live)}`
+            : 'Menunggu feed live...';
+          const isTrig = Boolean(a.triggeredAt);
+          const condLabel = a.condition === 'GTE' ? '≥' : '≤';
+          return `
+            <div class="tm-alert-item ${isTrig ? 'is-triggered' : ''}">
+              <div style="min-width: 0; flex: 1 1 180px;">
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <span style="font-weight: 900; font-size: 0.88rem; color: #0f172a;">${a.symbol} ${condLabel} $${formatAlertPrice(a.targetPrice)}</span>
+                  <span class="tm-badge ${isTrig ? 'tm-badge-bull' : 'tm-badge-info'}" style="font-size: 0.64rem; padding: 2px 7px;">${isTrig ? `✅ TERPICU (${a.triggeredAt})` : '🟢 MEMANTAU'}</span>
+                </div>
+                <div style="font-size: 0.72rem; color: #475569; margin-top: 3px;">
+                  ${a.note ? `<b>${a.note.replace(/</g, '&lt;')}</b> · ` : ''}${distStr}
+                </div>
+              </div>
+              <div style="display: flex; gap: 6px; align-items: center;">
+                ${isTrig ? `<button type="button" onclick="TradeMasterAlerts.resetAlert('${a.id}')" style="padding: 5px 9px; border-radius: 7px; border: 1px solid #cbd5e1; background: #fff; font-size: 0.7rem; font-weight: 700; cursor: pointer;">↻ Pantau Lagi</button>` : ''}
+                <button type="button" onclick="TradeMasterAlerts.removeAlert('${a.id}')" style="padding: 5px 9px; border-radius: 7px; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; font-size: 0.7rem; font-weight: 700; cursor: pointer;">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      async function triggerAlertDelivery(alertItem, livePrice) {
+        const condTxt = alertItem.condition === 'GTE' ? 'NAIK MENYENTUH ≥' : 'TURUN MENYENTUH ≤';
+        showToast(`<b>${alertItem.symbol}</b> ${condTxt} <b>$${formatAlertPrice(alertItem.targetPrice)}</b> (Live: $${formatAlertPrice(livePrice)})`);
+
+        const cfg = getSavedConfig();
+        if (cfg && cfg.enabled && cfg.botToken && cfg.chatId && window.TradeMasterAPI && typeof window.TradeMasterAPI.sendTelegramMessage === 'function') {
+          const msg = `🔔 <b>PRICE ALERT TRADEMASTER TERPICU!</b>\n` +
+            `----------------------------------------\n` +
+            `💎 <b>Aset:</b> ${alertItem.symbol}/USDT\n` +
+            `⚡ <b>Kondisi:</b> ${condTxt} $${formatAlertPrice(alertItem.targetPrice)}\n` +
+            `💵 <b>Harga Live:</b> $${formatAlertPrice(livePrice)}\n` +
+            (alertItem.note ? `📝 <b>Catatan:</b> ${alertItem.note}\n` : '') +
+            `----------------------------------------\n` +
+            `🕒 <i>${new Date().toLocaleTimeString('id-ID')} WIB</i>`;
+          try {
+            await window.TradeMasterAPI.sendTelegramMessage(cfg.botToken, cfg.chatId, msg);
+          } catch (e) {}
+        }
+      }
+
+      function checkLivePriceAlerts(tickers) {
+        if (!Array.isArray(tickers) || tickers.length === 0) return;
+        tickers.forEach(t => {
+          if (t && t.symbol && t.price > 0) lastPriceSnapshot[t.symbol.toUpperCase()] = t.price;
+        });
+
+        const alerts = loadPriceAlerts();
+        if (alerts.length === 0) {
+          renderAlertsUI();
+          return;
+        }
+        let changed = false;
+        alerts.forEach(a => {
+          if (a.triggeredAt) return;
+          const live = lastPriceSnapshot[a.symbol];
+          if (!live || live <= 0) return;
+          const hit = a.condition === 'GTE' ? (live >= a.targetPrice) : (live <= a.targetPrice);
+          if (hit) {
+            a.triggeredAt = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
+            changed = true;
+            triggerAlertDelivery(a, live);
+          }
+        });
+        if (changed) savePriceAlerts(alerts);
+        renderAlertsUI();
+      }
+
+      window.TradeMasterAlerts = {
+        getAlerts: loadPriceAlerts,
+        getActiveCount() {
+          return loadPriceAlerts().filter(a => !a.triggeredAt).length;
+        },
+        renderAlertsUI,
+        addAlert({ symbol, condition = 'LTE', targetPrice, note = '' }) {
+          const sym = String(symbol || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+          const tgt = parseFloat(targetPrice);
+          if (!sym || !isFinite(tgt) || tgt <= 0) return false;
+          const alerts = loadPriceAlerts();
+          const exists = alerts.some(a => a.symbol === sym && a.condition === condition && Math.abs(a.targetPrice - tgt) < 1e-8 && !a.triggeredAt);
+          if (!exists) {
+            alerts.unshift({
+              id: `pa-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              symbol: sym,
+              condition: condition === 'GTE' ? 'GTE' : 'LTE',
+              targetPrice: tgt,
+              note: String(note || '').trim(),
+              triggeredAt: ''
+            });
+            savePriceAlerts(alerts);
+          }
+          renderAlertsUI();
+          showToast(`Alert dipasang: <b>${sym} ${condition === 'GTE' ? '≥' : '≤'} $${formatAlertPrice(tgt)}</b>`);
+          return true;
+        },
+        addAlertFromForm() {
+          const sym = document.getElementById('pa-symbol')?.value;
+          const cond = document.getElementById('pa-condition')?.value || 'LTE';
+          const tgt = document.getElementById('pa-target')?.value;
+          const note = document.getElementById('pa-note')?.value || '';
+          if (this.addAlert({ symbol: sym, condition: cond, targetPrice: tgt, note })) {
+            const tgtEl = document.getElementById('pa-target');
+            const noteEl = document.getElementById('pa-note');
+            if (tgtEl) tgtEl.value = '';
+            if (noteEl) noteEl.value = '';
+          }
+        },
+        loadPresetAlerts() {
+          const presets = [
+            { symbol: 'BTC', condition: 'LTE', targetPrice: 57300, note: 'Area Beli Utama (Time Support 9 Des)' },
+            { symbol: 'BTC', condition: 'GTE', targetPrice: 65400, note: 'Konfirmasi Breakout Tren Naik' },
+            { symbol: 'HYPE', condition: 'LTE', targetPrice: 58.0, note: 'Pullback Support Katalis ETF' },
+            { symbol: 'TAO', condition: 'LTE', targetPrice: 170.0, note: 'Zona Akumulasi Subnet AI' },
+            { symbol: 'PAXG', condition: 'LTE', targetPrice: 3550, note: 'Area Diskon Emas / Hedge' }
+          ];
+          presets.forEach(p => this.addAlert(p));
+        },
+        removeAlert(id) {
+          const filtered = loadPriceAlerts().filter(a => a.id !== id);
+          savePriceAlerts(filtered);
+          renderAlertsUI();
+        },
+        resetAlert(id) {
+          const alerts = loadPriceAlerts().map(a => a.id === id ? { ...a, triggeredAt: '' } : a);
+          savePriceAlerts(alerts);
+          renderAlertsUI();
+        },
+        exportSyncCode() {
+          const payload = {
+            v: 1,
+            tg: localStorage.getItem('trademaster_telegram_config') || '',
+            gemKey: localStorage.getItem('trademaster_gemini_api_key_v1') || '',
+            gemMod: localStorage.getItem('trademaster_gemini_model_v1') || '',
+            ghPat: localStorage.getItem('trademaster_github_pat_v1') || '',
+            alerts: localStorage.getItem(STORAGE_ALERTS_KEY) || '',
+            whales: localStorage.getItem('trademaster_elite_whales_v73') || ''
+          };
+          const jsonStr = JSON.stringify(payload);
+          const bytes = new TextEncoder().encode(jsonStr);
+          let bin = '';
+          bytes.forEach(b => { bin += String.fromCharCode(b); });
+          return 'TM-SYNC:' + btoa(bin);
+        },
+        importSyncCode(codeStr) {
+          const clean = String(codeStr || '').trim();
+          if (!clean.startsWith('TM-SYNC:')) throw new Error('Format kode harus diawali TM-SYNC:');
+          const b64 = clean.slice(8);
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const payload = JSON.parse(new TextDecoder().decode(bytes));
+          if (payload.tg) localStorage.setItem('trademaster_telegram_config', payload.tg);
+          if (payload.gemKey) localStorage.setItem('trademaster_gemini_api_key_v1', payload.gemKey);
+          if (payload.gemMod) localStorage.setItem('trademaster_gemini_model_v1', payload.gemMod);
+          if (payload.ghPat) localStorage.setItem('trademaster_github_pat_v1', payload.ghPat);
+          if (payload.alerts) localStorage.setItem(STORAGE_ALERTS_KEY, payload.alerts);
+          if (payload.whales) localStorage.setItem('trademaster_elite_whales_v73', payload.whales);
+
+          const cfg = getSavedConfig();
+          if (cfg) { syncFieldsFromConfig(cfg); updateBadges(cfg); }
+          renderAlertsUI();
+          if (window.TradeMasterWarRoom && typeof window.TradeMasterWarRoom.refresh === 'function') {
+            window.TradeMasterWarRoom.refresh();
+          }
+          if (window.TradeMasterWhaleRadar && typeof window.TradeMasterWhaleRadar.refresh === 'function') {
+            window.TradeMasterWhaleRadar.refresh();
+          }
+          return true;
+        },
+        async copySyncCode() {
+          const code = this.exportSyncCode();
+          const box = document.getElementById('tm-sync-code-box');
+          const msgEl = document.getElementById('tm-sync-status-msg');
+          if (box) box.value = code;
+          try {
+            await navigator.clipboard.writeText(code);
+            if (msgEl) msgEl.innerHTML = '<span style="color: #047857; font-weight: 700;">✅ Kode Sync disalin ke clipboard! Paste di HP Android Anda.</span>';
+            showToast('Kode Sync PC↔HP berhasil disalin!');
+          } catch (e) {
+            if (msgEl) msgEl.innerHTML = '<span style="color: #0369a1; font-weight: 700;">ℹ️ Kode sudah muncul di kotak di atas — silakan Copy manual.</span>';
+          }
+        },
+        importSyncFromInput() {
+          const box = document.getElementById('tm-sync-code-box');
+          const msgEl = document.getElementById('tm-sync-status-msg');
+          try {
+            this.importSyncCode(box ? box.value : '');
+            if (msgEl) msgEl.innerHTML = '<span style="color: #047857; font-weight: 700;">🎉 Berhasil! Telegram, Gemini AI, GitHub PAT &amp; Price Alerts sudah tersinkron.</span>';
+            showToast('Sinkronisasi pengaturan berhasil!');
+          } catch (e) {
+            if (msgEl) msgEl.innerHTML = `<span style="color: #b91c1c; font-weight: 700;">❌ Gagal import: ${e.message}</span>`;
+          }
+        }
+      };
+
       // Live Auto-Refresh + Real-Time WebSocket Stream for Topbar BTC / ETH / SOL / BTC Dom Tickers
       async function refreshLiveTopbarTickers() {
         try {
@@ -2790,6 +3129,8 @@
             renderSingleTopbarTicker('top-crypto-ticker', 'BTC', tickers.find(t => t.symbol === 'BTC'));
             renderSingleTopbarTicker('top-eth-ticker', 'ETH', tickers.find(t => t.symbol === 'ETH'));
             renderSingleTopbarTicker('top-sol-ticker', 'SOL', tickers.find(t => t.symbol === 'SOL'));
+            renderSidebarWatchlist(tickers);
+            checkLivePriceAlerts(tickers);
           }
 
           const domEl = document.getElementById('top-btc-dom');
@@ -2813,6 +3154,7 @@
           syncFieldsFromConfig(initialCfg);
           updateBadges(initialCfg);
         }
+        renderAlertsUI();
         refreshLiveTopbarTickers();
         setInterval(refreshLiveTopbarTickers, 15000);
 
@@ -2831,6 +3173,7 @@
             if (tick.symbol === 'BTC') renderSingleTopbarTicker('top-crypto-ticker', 'BTC', tick);
             else if (tick.symbol === 'ETH') renderSingleTopbarTicker('top-eth-ticker', 'ETH', tick);
             else if (tick.symbol === 'SOL') renderSingleTopbarTicker('top-sol-ticker', 'SOL', tick);
+            checkLivePriceAlerts([tick]);
           });
         }
 
