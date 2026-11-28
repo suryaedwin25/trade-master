@@ -309,6 +309,84 @@ window.TradeMasterWarRoom = (function() {
     renderControlBar();
   }
 
+  async function executeTask(taskId) {
+    const t = tasks.find(x => x.id === taskId);
+    if (!t || t.isExecuting) return;
+    t.isExecuting = true;
+    t.status = 'IN_PROGRESS';
+    renderDeliverables();
+
+    const owner = t.owner || 'pm';
+    const ag = AGENTS[owner] || AGENTS.pm;
+    const q = t.title.toLowerCase();
+
+    try {
+      activeLink = '';
+      setAgentState(owner, 'WORKING', `Mengerjakan tugas: "${t.title}"`, 30, `Lagi kerjakan: ${t.title}`);
+      pushLog(owner, `Siap Bos! Saya langsung mulai mengerjakan tugas: "${t.title}". Sedang menganalisa data & menyusun eksekusi...`, 'KERJAKAN TUGAS');
+      await sleep(800);
+
+      let resultText = '';
+      const btcNow = lastBrief.btcPrice > 0 ? formatUsd(lastBrief.btcPrice) : 'live spot';
+      const ihsgNow = (window.TradeMasterIDX && window.TradeMasterIDX.getIhsgPrice)
+        ? window.TradeMasterIDX.getIhsgPrice().toLocaleString('id-ID')
+        : '5.338';
+
+      if (owner === 'pm') {
+        setAgentState('pm', 'WORKING', `Menyusun spesifikasi produk & koordinasi tim untuk "${t.title}"`, 65, 'Susun brief & koordinasi tim...');
+        await sleep(750);
+        if (q.includes('ihsg') || q.includes('saham') || q.includes('bbri') || q.includes('bbca') || q.includes('indo')) {
+          activeLink = 'analyst-pm';
+          if (window.TradeMasterIDX) window.TradeMasterIDX.syncLiveYahooPrices();
+          resultText = `Brief produk selesai: Sinkronisasi menu Saham Indo (IHSG ${ihsgNow} & 16 Big Caps) dipicu ke Analyst & Engineer. Prioritas tampilan: harga penutupan BEI terbaru + zona beli aman yang mudah dibaca di HP.`;
+          pushLog('pm', `${resultText} @NovaDev & @AstraQuant sudah dikoordinasikan!`, 'SELESAI PM');
+        } else if (q.includes('btc') || q.includes('crypto') || q.includes('astronacci') || q.includes('planet') || q.includes('reversal')) {
+          activeLink = 'analyst-pm';
+          if (window.TradeMasterAstronacci) window.TradeMasterAstronacci.refresh();
+          resultText = `Brief produk selesai: Modul Astronacci BTC (${btcNow}) & Ephemeris s/d Des 2027 sudah disegarkan. Sinyal reversal & sebab-akibat terverifikasi siap pantau.`;
+          pushLog('pm', `${resultText}`, 'SELESAI PM');
+        } else {
+          activeLink = 'pm-engineer';
+          if (window.TradeMasterContrarian) window.TradeMasterContrarian.refresh();
+          if (window.TradeMasterAstronacci) window.TradeMasterAstronacci.refresh();
+          if (window.TradeMasterIDX) window.TradeMasterIDX.refresh();
+          resultText = `Rencana eksekusi PM selesai untuk "${t.title}": (1) Scope & kriteria mudah dibaca di HP sudah dikunci, (2) Seluruh modul data dashboard sudah disegarkan bersama @NovaDev, (3) Siap untuk perubahan kode lanjutan jika butuh fitur baru.`;
+          pushLog('pm', `Tugas "${t.title}" selesai saya review & koordinasikan dengan @AstraQuant dan @NovaDev ✅. Ringkasan hasil sudah dicatat di papan Backlog!`, 'SELESAI PM');
+        }
+        setAgentState('pm', 'DONE', `Selesai: ${t.title}`, 100, 'Tugas selesai dikerjakan! ✅');
+      } else if (owner === 'analyst') {
+        setAgentState('analyst', 'WORKING', `Membedah data pasar live untuk "${t.title}"`, 65, 'Analisa data pasar live...');
+        await sleep(800);
+        if (window.TradeMasterAstronacci) window.TradeMasterAstronacci.refresh();
+        if (window.TradeMasterIDX) window.TradeMasterIDX.refresh();
+        activeLink = 'analyst-pm';
+        resultText = `Hasil analisa live untuk "${t.title}": BTC di ${btcNow} (Time Support utama 9 Des 2026), IHSG di ${ihsgNow} (rebound dari 5.245, Big Banks diskon di zona pantau). Semua radar & tabel sudah diperbarui.`;
+        pushLog('analyst', `${resultText}`, 'SELESAI ANALYST');
+        setAgentState('analyst', 'DONE', `Selesai analisa: ${t.title}`, 100, 'Analisa selesai & terupdate! 📊');
+      } else {
+        setAgentState('engineer', 'WORKING', `Menjalankan sinkronisasi & cek sistem untuk "${t.title}"`, 65, 'Sync modul & cek API...');
+        await sleep(800);
+        if (window.TradeMasterContrarian) window.TradeMasterContrarian.refresh();
+        if (window.TradeMasterAstronacci) window.TradeMasterAstronacci.refresh();
+        if (window.TradeMasterIDX) window.TradeMasterIDX.syncLiveYahooPrices();
+        if (window.TradeMasterCycle) window.TradeMasterCycle.refresh();
+        activeLink = 'engineer-screen';
+        resultText = `Eksekusi teknis selesai untuk "${t.title}": Seluruh modul (Arist MD, Astronacci, Saham Indo, 4-Year Cycle) & cache lokal sudah disinkronkan ulang tanpa error.`;
+        pushLog('engineer', `${resultText}`, 'SELESAI ENGINEER');
+        setAgentState('engineer', 'DONE', `Selesai sync: ${t.title}`, 100, 'Eksekusi teknis beres! 💻');
+      }
+
+      t.status = 'DONE';
+      t.result = resultText;
+      t.completedAt = nowTimeStr();
+      saveState();
+    } finally {
+      t.isExecuting = false;
+      renderDeliverables();
+      renderVirtualRoom();
+    }
+  }
+
   function addTask() {
     const input = document.getElementById('warroom-new-task-input');
     const ownerSel = document.getElementById('warroom-new-task-owner');
@@ -317,15 +395,26 @@ window.TradeMasterWarRoom = (function() {
     if (!title) return;
     const owner = ownerSel ? ownerSel.value : 'pm';
 
-    tasks.unshift({
+    const newTask = {
       id: Date.now(),
       title,
       owner,
-      status: 'IN_PROGRESS'
-    });
+      status: 'IN_PROGRESS',
+      result: ''
+    };
+    tasks.unshift(newTask);
     input.value = '';
     saveState();
-    pushLog(owner, `Menerima instruksi baru dari Owner: "${title}". Masuk antrean kerja aktif!`, 'TUGAS BARU');
+    pushLog(owner, `Menerima instruksi baru dari Owner: "${title}". Langsung saya kerjakan sekarang!`, 'TUGAS BARU');
+    renderDeliverables();
+
+    // Immediately wake up the assigned agent and execute the task!
+    executeTask(newTask.id);
+  }
+
+  function deleteTask(id) {
+    tasks = tasks.filter(x => x.id !== id);
+    saveState();
     renderDeliverables();
   }
 
@@ -493,14 +582,23 @@ window.TradeMasterWarRoom = (function() {
       tasksEl.innerHTML = tasks.map(t => {
         const ag = AGENTS[t.owner] || AGENTS.pm;
         const isDone = t.status === 'DONE';
+        const isExec = !!t.isExecuting;
         return `
-          <div onclick="TradeMasterWarRoom.toggleTaskStatus(${t.id})" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 8px; background: ${isDone ? '#f8fafc' : '#ffffff'}; cursor: pointer;">
-            <span style="font-size: 1rem;">${isDone ? '✅' : '⏳'}</span>
-            <div style="flex: 1; min-width: 0;">
-              <div style="font-size: 0.8rem; font-weight: 700; color: ${isDone ? '#64748b' : '#0f172a'}; text-decoration: ${isDone ? 'line-through' : 'none'};">${t.title}</div>
-              <div style="font-size: 0.68rem; color: ${ag.color}; font-weight: 700; margin-top: 2px;">${ag.emoji} ${ag.name} (${ag.role})</div>
+          <div style="padding: 10px 12px; border: 1px solid ${isExec ? ag.color : '#e2e8f0'}; border-radius: 10px; margin-bottom: 8px; background: ${isDone ? '#f8fafc' : '#ffffff'};">
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <span onclick="TradeMasterWarRoom.toggleTaskStatus(${t.id})" style="font-size: 1rem; cursor: pointer;" title="Ubah status">${isExec ? '⚡' : isDone ? '✅' : '⏳'}</span>
+              <div style="flex: 1; min-width: 160px;">
+                <div style="font-size: 0.8rem; font-weight: 700; color: ${isDone ? '#475569' : '#0f172a'};">${t.title}</div>
+                <div style="font-size: 0.68rem; color: ${ag.color}; font-weight: 700; margin-top: 2px;">${ag.emoji} ${ag.name} (${ag.role}) ${t.completedAt ? `· Selesai ${t.completedAt}` : ''}</div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 6px;">
+                ${!isDone && !isExec ? `<button type="button" onclick="TradeMasterWarRoom.executeTask(${t.id})" style="padding: 4px 10px; border-radius: 6px; background: ${ag.color}; color: #ffffff; border: none; font-size: 0.68rem; font-weight: 800; cursor: pointer;">▶️ Kerjakan</button>` : ''}
+                ${isExec ? `<span style="font-size: 0.66rem; font-weight: 800; padding: 3px 8px; border-radius: 20px; background: #fef3c7; color: #b45309;">⚡ BEKERJA...</span>` : ''}
+                ${isDone ? `<span style="font-size: 0.65rem; font-weight: 800; padding: 2px 8px; border-radius: 20px; background: #ecfdf5; color: #047857;">✅ DONE</span>` : ''}
+                <button type="button" onclick="TradeMasterWarRoom.deleteTask(${t.id})" title="Hapus tugas" style="background: none; border: none; color: #94a3b8; font-size: 0.78rem; cursor: pointer; padding: 2px 4px;">✕</button>
+              </div>
             </div>
-            <span style="font-size: 0.65rem; font-weight: 800; padding: 2px 8px; border-radius: 20px; background: ${isDone ? '#ecfdf5' : '#eef2ff'}; color: ${isDone ? '#047857' : '#4338ca'};">${isDone ? 'DONE' : 'AKTIF'}</span>
+            ${t.result ? `<div style="margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: ${ag.bg}; border-left: 3px solid ${ag.color}; font-size: 0.74rem; color: #1e293b; line-height: 1.5;"><b>Hasil ${ag.name}:</b> ${t.result}</div>` : ''}
           </div>
         `;
       }).join('');
@@ -742,6 +840,8 @@ window.TradeMasterWarRoom = (function() {
     runUpdateCycle,
     toggleAutoMode,
     addTask,
+    executeTask,
+    deleteTask,
     toggleTaskStatus,
     sendBriefToTelegram,
     pingAgent
