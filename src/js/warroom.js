@@ -1861,10 +1861,32 @@ window.TradeMasterWarRoom = (function() {
       resetIdeationAndProposal();
       return {
         tag: 'TOPIK BARU',
-        html: `Siap Bos, topik sebelumnya sudah saya lepas 👌. Mau ngobrolin ide fitur baru atau cek backlog yang terbuka?`,
+        html: `Siap Bos, topik sebelumnya sudah saya lepas 👌. Mau ngobrolin ide fitur baru atau mau saya kasih rekomendasi pengembangan TradeMaster dari sudut pandang Head of Product?`,
         actions: [
-          { label: '💡 Brainstorm Ide Baru', type: 'send_prompt', payload: 'Saya punya ide fitur baru, ayo kita bahas bareng dulu' },
+          { label: '💡 Ide Proaktif VegaPM', type: 'send_prompt', payload: 'Menurut kamu apa yang kurang dan perlu dikembangkan di TradeMaster?' },
           { label: '📋 Cek Backlog Terbuka', type: 'send_prompt', payload: 'Lihat daftar backlog aktif sekarang' }
+        ]
+      };
+    }
+
+    // Proactive independent Head of Product Trading thinking!
+    if (/\b(apa yang kurang|kurang apa|ada ide|ide apa|rekomendasi|saran fitur|roadmap|kembangin|kembangkan|pikirin sendiri|inisiatif|next step|improvisasi|improve apa)\b/i.test(q)) {
+      const topPickTitle = 'Price Alert Otomatis (BTC, HYPE, TAO, Gold) ke Telegram saat sentuh PRZ/SL';
+      pendingProposals.pm = createProposalObj(topPickTitle, 'Telegram & Alerts', '1', [
+        'Proactive pitch oleh VegaPM: User tidak perlu pelototin chart seharian — sistem otomatis bunyi ke Telegram tepat saat harga menyentuh zona beli PRZ atau Stop Loss.'
+      ]);
+      return {
+        tag: 'IDE PROAKTIF PM',
+        html: `Jujur kalau saya lihat TradeMaster sekarang dari kacamata <b>Head of Product Trading</b>, datanya sudah kuat banget — yang masih kurang itu <b>eksekusi &amp; personalisasi buat Anda sendiri</b>.<br><br>` +
+          `Kalau saya boleh usul 3 pengembangan paling berdampak selanjutnya:<br>` +
+          `1. <b>🔔 Price Alert Otomatis (BTC, HYPE, TAO, Gold → Telegram):</b> Begitu harga nyentuh area beli PRZ atau SL, Telegram langsung bunyi — Anda nggak perlu mantengin layar seharian. <i>(Ini rekomendasi #1 saya)</i>.<br>` +
+          `2. <b>📒 Trading Journal &amp; Win-Rate Tracker:</b> Biar setiap posisi Anda (entry, SL, TP, alasan masuk) tercatat rapi dan kita bisa evaluasi apakah strategi Arist MD + Astronacci benar-benar cuan konsisten.<br>` +
+          `3. <b>💼 Watchlist &amp; Portfolio PnL Pribadi:</b> Satu kartu ringkas khusus aset yang benar-benar Anda pegang saja (Crypto + Saham Indo) lengkap dengan total untung/rugi harian.<br><br>` +
+          `Menurut Anda pribadi, dari 3 ini mana yang paling bikin hidup trading Anda jauh lebih enak duluan? Kalau setuju sama nomor 1, tinggal bilang <b>"gas"</b> biar saya langsung dorong ke <b>@NovaDev</b>!`,
+        actions: [
+          { label: '🚀 Gas #1: Price Alert Otomatis', type: 'execute_proposal', primary: true },
+          { label: '📒 Bahas #2: Trading Journal', type: 'send_prompt', payload: 'Ayo kita rancang fitur Trading Journal & Win-Rate Tracker yang simpel dan enak dipakai di HP' },
+          { label: '💼 Bahas #3: Portfolio PnL', type: 'send_prompt', payload: 'Ayo kita buat Watchlist & Portfolio PnL Pribadi untuk BTC, HYPE, TAO, Gold dan Saham Indo' }
         ]
       };
     }
@@ -2220,26 +2242,42 @@ window.TradeMasterWarRoom = (function() {
         ? '🟢 Terhubung via GitHub Cloud Queue (HP → PC)'
         : '⚪ Mode Browser Lokal (GitHub PAT belum diisi)';
 
+    // Proactive independent Principal Full-Stack Engineer thinking!
+    if (/\b(apa yang kurang|kurang apa|ada ide|ide apa|rekomendasi|saran|audit|kembangin|kembangkan|pikirin sendiri|inisiatif|optimasi|improve|arsitektur|performa)\b/i.test(q)) {
+      return {
+        tag: 'IDE PROAKTIF DEV',
+        html: `Kalau dari sudut pandang saya sebagai <b>Principal Full-Stack Engineer</b>, ada 3 hal teknis yang menurut saya paling layak kita beresin supaya TradeMaster naik kelas:<br><br>` +
+          `1. <b>⚡ Background Price Watcher di PC (24/7):</b> Daripada alert cuma jalan pas browser kebuka, saya bisa pasang watcher ringan di <code>antigravity-bridge.py</code> yang pantau BTC, HYPE, TAO, &amp; Gold tiap 30 detik dan langsung nembak Telegram kalau harga nyentuh PRZ/SL.<br>` +
+          `2. <b>🔄 1-Klik Sync Pengaturan (PC ↔ HP Android):</b> Biar Bot Token Telegram, Watchlist, dan Chat nggak perlu di-setup dua kali antara <code>localhost:8787</code> dan HP (<code>github.io</code>) — cukup export/import 1 kode singkat.<br>` +
+          `3. <b>🧹 Bersihkan Legacy <code>app.js</code> (6.000+ baris):</b> Masih ada banyak kode lama peninggalan versi awal yang bikin bundle agak berat di HP; kalau dipangkas, loading awal bisa makin instan.<br><br>` +
+          `Menurut Anda yang paling urgen buat kenyamanan pakai sehari-hari yang mana nih? Pilih aja salah satu, langsung saya kerjain dan push!`,
+        actions: [
+          { label: '⚡ Eksekusi #1: Price Watcher 24/7', type: 'execute_custom_dev', payload: 'Tambahkan background Price Watcher 24/7 di antigravity-bridge.py untuk BTC, HYPE, TAO, dan Gold yang otomatis kirim alert Telegram saat menyentuh support/resistance', primary: true },
+          { label: '🔄 Eksekusi #2: Sync Setting PC↔HP', type: 'execute_custom_dev', payload: 'Buat fitur Export & Import 1-klik untuk menyamakan konfigurasi Telegram, GitHub PAT, dan Watchlist antara PC dan HP Android' },
+          { label: '🔄 Sync Modul Live Sekarang', type: 'sync_modules' }
+        ]
+      };
+    }
+
     if (/\b(sync|refresh|segarkan|sinkron)\b/i.test(q)) {
       setTimeout(() => runUpdateCycle('manual'), 200);
       return {
         tag: 'SYNC DIMULAI',
-        html: `Siap Bos! 💻 Saya langsung jalankan <b>Sync Live</b> semua modul (Crypto, Astronacci, IDX, Whale, News) dan cek ulang latensi API Non-Binance.`
+        html: `Oke, langsung saya tarik ulang semua feed live (OKX, Hyperliquid, IDX, Ephemeris) dan cek latensinya sekarang 💻.`
       };
     }
 
     if (/\b(status|latensi|latency|api|sehat|bridge|github|cache|pwa|versi)\b/i.test(q)) {
       return {
         tag: 'TELEMETRY DEV',
-        html: `Laporan kondisi sistem saat ini ya Bos:<br><br>` +
-          `• <b>Stack Market:</b> 100% Non-Binance (OKX, Hyperliquid, Yahoo/IDX)<br>` +
-          `• <b>Latensi API:</b> ${devTelemetry.apiLatencyMs || 165}ms (${devTelemetry.tickerCount || 13}+ aset aktif)<br>` +
-          `• <b>Status Modul:</b> ${escapeHtml(devTelemetry.modulesHealthy)} · PWA <b>${escapeHtml(devTelemetry.pwaVersion)}</b><br>` +
-          `• <b>Koneksi Eksekusi:</b> ${bridgeStatus}<br><br>` +
-          `Ada modul atau bug teknis yang mau saya cek lebih dalam?`,
+        html: `Kondisi mesin TradeMaster sekarang cukup sehat kok Bos:<br><br>` +
+          `• <b>Data Market:</b> 100% Non-Binance (OKX, Hyperliquid, Yahoo/IDX) · latensi ~<b>${devTelemetry.apiLatencyMs || 165}ms</b><br>` +
+          `• <b>Modul Inti:</b> ${escapeHtml(devTelemetry.modulesHealthy)} · PWA <b>${escapeHtml(devTelemetry.pwaVersion)}</b><br>` +
+          `• <b>Jalur Deploy:</b> ${bridgeStatus}<br><br>` +
+          `Kalau ada bagian yang terasa lambat atau agak ganggu di HP, bilang aja — langsung saya bongkar kodenya.`,
         actions: [
-          { label: '🔄 Sync Semua Modul', type: 'sync_modules' },
-          { label: '🔗 Cek Bridge PC', type: 'check_bridge' }
+          { label: '💡 Minta Ide Teknis NovaDev', type: 'send_prompt', payload: 'Menurut kamu apa yang perlu di-improve secara teknis di TradeMaster?' },
+          { label: '🔄 Sync Semua Modul', type: 'sync_modules' }
         ]
       };
     }
@@ -2261,17 +2299,18 @@ window.TradeMasterWarRoom = (function() {
       setTimeout(() => executeTask(newTask.id, { fromChat: true }), 250);
       return {
         tag: 'EKSEKUSI DEV',
-        html: `Siap Bos! 💻 Tugas teknis <b>"${escapeHtml(truncText(userText, 64))}"</b> sudah masuk antrean dan langsung saya jalankan (target: <code>${escapeHtml(targetFiles.join(', '))}</code>)...`
+        html: `Siap, saya pegang ya! 💻 Saya langsung proses <b>"${escapeHtml(truncText(userText, 64))}"</b> (area kode: <code>${escapeHtml(targetFiles.join(', '))}</code>) dan dorong ke repo...`
       };
     }
 
+    const estFiles = detectTargetFiles(userText);
     return {
       tag: 'DISKUSI TEKNIS',
-      html: `Oke Bos, saya catat dari sisi teknis 👍<br><br>` +
-        `• <b>Estimasi file terkait:</b> <code>${escapeHtml(detectTargetFiles(userText).join(', '))}</code><br>` +
-        `• <b>Jalur eksekusi:</b> ${bridgeStatus}<br><br>` +
-        `Mau kita diskusikan dulu detail teknisnya di sini, atau langsung saya eksekusi jadi tiket ke Antigravity/GitHub?`,
+      html: `Menarik nih secara teknis 👍. Kalau ini kita bangun, paling kena di <code>${escapeHtml(estFiles.join(', '))}</code>.<br><br>` +
+        `Saran saya dari sisi engineering: kita bikin modular dan ringan dulu biar nggak nambah beban loading di HP Android, baru dipoles detailnya setelah jalan mulus.<br><br>` +
+        `Anda mau kita bedah dulu arsitekturnya di sini, atau langsung saya eksekusi &amp; push sekarang?`,
       actions: [
+        { label: '💡 Ide Proaktif NovaDev', type: 'send_prompt', payload: 'Menurut kamu apa yang perlu di-improve secara teknis di TradeMaster?' },
         { label: '📌 Simpan ke Backlog', type: 'save_backlog_custom', payload: userText, owner: 'engineer' },
         { label: '🚀 Eksekusi Langsung', type: 'execute_custom_dev', payload: userText, primary: true }
       ]
