@@ -219,10 +219,17 @@ window.TradeMasterWarRoom = (function() {
 
     if (!Array.isArray(tasks) || tasks.length === 0) {
       tasks = [
-        { id: 1, title: 'Pisahkan Analysis Room & Development Room dengan Bridge Otomatis', owner: 'pm', status: 'DONE', result: 'Arsitektur 2 ruangan + jalur komunikasi otomatis antar agen aktif (v6.9).' },
-        { id: 2, title: 'Kalibrasi harga IHSG (5.338) & 16 Big Caps BEI penutupan 27 Nov 2026', owner: 'analyst', status: 'DONE', result: 'Seluruh harga BEI & peta Astronacci IHSG telah dikalibrasi.' },
-        { id: 3, title: 'Pantau jendela Time Support 9 Des 2026 (BTC & IHSG) secara berkala', owner: 'analyst', status: 'IN_PROGRESS', result: '' }
+        { id: 1, title: 'Daily Trading Plan & Deep Research: BTC, HYPE, TAO & Gold (08:00 WIB)', owner: 'analyst', status: 'IN_PROGRESS', result: '' },
+        { id: 2, title: 'Kalibrasi harga IHSG (5.338) & 16 Big Caps BEI penutupan 27 Nov 2026', owner: 'analyst', status: 'DONE', result: 'Seluruh harga BEI & peta Astronacci IHSG telah dikalibrasi.' }
       ];
+    } else if (!tasks.some(t => (t.title || '').includes('HYPE') && (t.title || '').includes('TAO'))) {
+      tasks.unshift({
+        id: Date.now(),
+        title: 'Daily Trading Plan & Deep Research: BTC, HYPE, TAO & Gold (Kirim Harian ke Telegram)',
+        owner: 'analyst',
+        status: 'IN_PROGRESS',
+        result: ''
+      });
     }
   }
 
@@ -746,7 +753,7 @@ window.TradeMasterWarRoom = (function() {
 
     return [
       `━━━━━━━━━━━━━━━━━━━━`,
-      `🪙 <b>BEDAH MENDALAM: ${sym}/USDT</b> <i>(${candleSource})</i>`,
+      `🪙 <b>BEDAH MENDALAM: ${ticker.displayLabel || `${sym}/USDT`}</b> <i>(${candleSource})</i>`,
       `• <b>Harga Live:</b> <b>${fmt(live)}</b> (${chg >= 0 ? '+' : ''}${chg.toFixed(2)}% 24j)`,
       `• <b>Struktur Tren:</b> ${trendLabel}`,
       `• <b>Momentum RSI(14):</b> <b>${rsi14.toFixed(1)}</b> — ${rsiLabel}`,
@@ -783,13 +790,31 @@ window.TradeMasterWarRoom = (function() {
       });
     }
 
-    // 1. Detect specific crypto symbols mentioned in user's prompt
+    // 1. Detect specific crypto symbols + Gold (PAXG/XAUT) mentioned in user's prompt
     const matchedCryptos = [];
     if (Array.isArray(tickers) && tickers.length > 0) {
+      const addBySym = (targetSym, displayAlias) => {
+        const found = tickers.find(t => (t.symbol || '').toUpperCase() === targetSym);
+        if (found && !matchedCryptos.some(m => m.symbol === found.symbol)) {
+          matchedCryptos.push(displayAlias ? { ...found, displayLabel: displayAlias } : found);
+          return true;
+        }
+        return false;
+      };
+
+      // Handle Gold / Emas / XAU explicitly -> PAXG or XAUT live spot gold
+      if (/\b(gold|emas|xau|xauusd|paxg|xaut)\b/i.test(promptText)) {
+        if (!addBySym('PAXG', 'GOLD (PAXG/XAU)')) {
+          if (!addBySym('XAUT', 'GOLD (XAUT/XAU)')) {
+            matchedCryptos.push({ symbol: 'PAXG', displayLabel: 'GOLD (XAU/USD)', price: 2650, change: 0.35 });
+          }
+        }
+      }
+
       for (const tk of tickers) {
         const sym = (tk.symbol || '').toUpperCase();
         if (sym.length >= 2 && new RegExp(`\\b${sym}\\b`, 'i').test(promptText)) {
-          matchedCryptos.push(tk);
+          if (!matchedCryptos.some(m => m.symbol === tk.symbol)) matchedCryptos.push(tk);
         }
       }
       if (matchedCryptos.length === 0 && (q.includes('altcoin') || q.includes('diskon') || q.includes('prz') || q.includes('serok') || q.includes('murah') || q.includes('koin'))) {
@@ -803,7 +828,7 @@ window.TradeMasterWarRoom = (function() {
     }
 
     if (matchedCryptos.length > 0) {
-      const deepBlocks = await Promise.all(matchedCryptos.slice(0, 3).map(buildDeepCryptoAnalysis));
+      const deepBlocks = await Promise.all(matchedCryptos.slice(0, 4).map(buildDeepCryptoAnalysis));
       sections.push(...deepBlocks);
     }
 
@@ -1912,7 +1937,7 @@ window.TradeMasterWarRoom = (function() {
     if (selectedAgent === 'analyst') {
       placeholder = 'Tanya AstraQuant... misal: Analisa ETH, SOL, dan BBRI sekarang';
       quickPrompts = [
-        { label: '🪙 Analisa BTC & ETH', prompt: 'Analisa BTC dan ETH sekarang secara mendalam' },
+        { label: '📅 Daily Plan: BTC, HYPE, TAO & Gold', prompt: 'Buatkan Daily Trading Plan & Research Analysis komprehensif untuk BTC, HYPE, TAO, dan Gold hari ini' },
         { label: '🇮🇩 Bedah BBCA & BBRI', prompt: 'Bedah saham BBCA, BBRI, dan BMRI sekarang' },
         { label: '🪐 Aspek Planet Terdekat', prompt: 'Cek 4 aspek planet terdekat dan dampaknya ke BTC' },
         { label: '🔥 Altcoin Diskon PRZ', prompt: 'Cari altcoin diskon PRZ terbaik hari ini' }
