@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=6.9">
+  <link rel="stylesheet" href="src/styles/main.css?v=7.0">
 </head>
 <body>
   <div class="app-container">
@@ -177,7 +177,7 @@
                       <i data-lucide="plus-circle" style="width: 14px; height: 14px; color: var(--primary);"></i>
                       + Tambah Wallet Whale
                     </button>
-                    <button class="btn btn-secondary" onclick="TradeMasterApp.renderDashboardWhaleTracker()" title="Refresh Whale Tracker" style="padding: 6px 10px; border-radius: 6px; background: #f8fafc; border: 1px solid var(--card-border); color: var(--text-muted); cursor: pointer;">
+                    <button class="btn btn-secondary" onclick="TradeMasterWhaleRadar.refresh()" title="Refresh Whale Tracker" style="padding: 6px 10px; border-radius: 6px; background: #f8fafc; border: 1px solid var(--card-border); color: var(--text-muted); cursor: pointer;">
                       <i data-lucide="refresh-cw" style="width: 14px; height: 14px;"></i>
                     </button>
                   </div>
@@ -210,11 +210,11 @@
                 <!-- Filter Tabs -->
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
                   <div style="display: flex; gap: 6px; flex-wrap: wrap;" id="whale-filter-tabs">
-                    <button class="whale-filter-tab active" onclick="TradeMasterApp.filterWhales('ALL')">Semua (8)</button>
-                    <button class="whale-filter-tab" onclick="TradeMasterApp.filterWhales('BTC')">BTC Whales</button>
-                    <button class="whale-filter-tab" onclick="TradeMasterApp.filterWhales('ETH')">ETH Whales</button>
-                    <button class="whale-filter-tab" onclick="TradeMasterApp.filterWhales('SOL')">Solana Whales</button>
-                    <button class="whale-filter-tab" onclick="TradeMasterApp.filterWhales('ALT')">Alt & Meme</button>
+                    <button class="whale-filter-tab active" onclick="TradeMasterWhaleRadar.filterWhales('ALL')">Semua (8)</button>
+                    <button class="whale-filter-tab" onclick="TradeMasterWhaleRadar.filterWhales('BTC')">BTC Whales</button>
+                    <button class="whale-filter-tab" onclick="TradeMasterWhaleRadar.filterWhales('ETH')">ETH Whales</button>
+                    <button class="whale-filter-tab" onclick="TradeMasterWhaleRadar.filterWhales('SOL')">Solana Whales</button>
+                    <button class="whale-filter-tab" onclick="TradeMasterWhaleRadar.filterWhales('ALT')">Alt & Meme</button>
                   </div>
                   <div style="font-size: 0.72rem; color: var(--text-muted);">
                     Data On-Chain terverifikasi dari Arkham, Hyperliquid & Solscan
@@ -254,16 +254,16 @@
                     🌡️ Suhu & Psikologi Pasar Kripto
                   </span>
                 </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                   <!-- Crypto Fear & Greed Index -->
-                  <div style="background: rgba(0, 0, 0, 0.2); border: 1px solid var(--card-border); border-radius: 8px; padding: 12px; text-align: center;">
+                  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; text-align: center;">
                     <div style="font-size: 0.65rem; color: var(--text-muted); font-weight: bold; text-transform: uppercase; margin-bottom: 4px;">Crypto Fear & Greed</div>
                     <div id="crypto-fear-greed-val" style="font-size: 1.8rem; font-weight: 800; color: var(--warning);">55</div>
                     <div id="crypto-fear-greed-label" class="badge badge-warning" style="font-size: 0.65rem; margin-top: 4px;">NEUTRAL</div>
-                    <div style="font-size: 0.65rem; color: var(--text-muted); margin-top: 6px;">DCA: Hold/Akumulasi Lemah</div>
+                    <div style="font-size: 0.65rem; color: var(--text-muted); margin-top: 6px;">DCA: Hold/Akumulasi Bertahap</div>
                   </div>
-                  <!-- Whale Accumulation Index (Replaces old IDX temperature) -->
-                  <div style="background: rgba(0, 0, 0, 0.2); border: 1px solid var(--card-border); border-radius: 8px; padding: 12px; text-align: center;">
+                  <!-- Whale Accumulation Index -->
+                  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; text-align: center;">
                     <div style="font-size: 0.65rem; color: var(--text-muted); font-weight: bold; text-transform: uppercase; margin-bottom: 4px;">Whale Accumulation Meter</div>
                     <div id="whale-acc-val" style="font-size: 1.8rem; font-weight: 800; color: var(--success);">88 / 100</div>
                     <div id="whale-acc-label" class="badge badge-success" style="font-size: 0.65rem; margin-top: 4px;">EXTREME INFLOW</div>
@@ -2169,18 +2169,19 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=6.9"></script>
-  <script src="src/js/api.js?v=6.9"></script>
-  <script src="src/js/ta.js?v=6.9"></script>
-  <script src="src/js/impact.js?v=6.9"></script>
-  <script src="src/js/macro.js?v=6.9"></script>
-  <script src="src/js/contrarian.js?v=6.9"></script>
-  <script src="src/js/ephemeris.js?v=6.9"></script>
-  <script src="src/js/astronacci.js?v=6.9"></script>
-  <script src="src/js/idx-astronacci.js?v=6.9"></script>
-  <script src="src/js/warroom.js?v=6.9"></script>
-  <script src="src/js/cycle.js?v=6.9"></script>
-  <script src="src/js/app.js?v=6.9"></script>
+  <script src="src/js/auth.js?v=7.0"></script>
+  <script src="src/js/api.js?v=7.0"></script>
+  <script src="src/js/ta.js?v=7.0"></script>
+  <script src="src/js/impact.js?v=7.0"></script>
+  <script src="src/js/macro.js?v=7.0"></script>
+  <script src="src/js/contrarian.js?v=7.0"></script>
+  <script src="src/js/ephemeris.js?v=7.0"></script>
+  <script src="src/js/astronacci.js?v=7.0"></script>
+  <script src="src/js/idx-astronacci.js?v=7.0"></script>
+  <script src="src/js/warroom.js?v=7.0"></script>
+  <script src="src/js/whale-radar.js?v=7.0"></script>
+  <script src="src/js/cycle.js?v=7.0"></script>
+  <script src="src/js/app.js?v=7.0"></script>
 
   <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
   <script>
@@ -2257,6 +2258,11 @@
         // 4c. Refresh BTC 4-Year Cycle & Bottom Estimator page
         if (pageId === 'cycle' && window.TradeMasterCycle) {
           window.TradeMasterCycle.refresh();
+        }
+
+        // 4d. Refresh Whale Radar (Smart Money) page
+        if (pageId === 'dashboard' && window.TradeMasterWhaleRadar) {
+          window.TradeMasterWhaleRadar.refresh();
         }
 
         // 5. Delegate to original TradeMasterApp.navigateTo (no recursion!)
@@ -2602,6 +2608,7 @@
         if (window.TradeMasterAstronacci) window.TradeMasterAstronacci.refresh();
         if (window.TradeMasterIDX) window.TradeMasterIDX.refresh();
         if (window.TradeMasterWarRoom) window.TradeMasterWarRoom.refresh();
+        if (window.TradeMasterWhaleRadar) window.TradeMasterWhaleRadar.refresh();
         if (window.TradeMasterCycle) window.TradeMasterCycle.refresh();
 
         // Connect Real-Time WebSocket Push Stream (Zero-Lag Second-by-Second Ticks!)
