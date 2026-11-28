@@ -1631,6 +1631,44 @@ table tbody tr:hover {
   flex-wrap: wrap;
 }
 
+/* War Room Live Info Freshness Audit Grid (Clean White Theme, Zero-Scroll Mobile) */
+.warroom-audit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.warroom-audit-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  padding: 10px 12px;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.warroom-audit-item.is-ok {
+  border-left: 3px solid #10b981;
+}
+
+.warroom-audit-item.is-warn {
+  border-left: 3px solid #f59e0b;
+}
+
+@media (max-width: 900px) {
+  .warroom-audit-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+@media (max-width: 520px) {
+  .warroom-audit-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
+
 /* Header & Typography */
 .page-header {
   margin-bottom: 24px;

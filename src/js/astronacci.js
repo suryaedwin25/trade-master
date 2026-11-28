@@ -1007,7 +1007,7 @@ window.TradeMasterAstronacci = (function() {
     const fibClusters = getUpcomingFibTimeClusters(now);
 
     // Render BTC Time Support Calendar, Planetary Ephemeris & astronomical cards immediately (0ms!)
-    renderBtcTimeSupportRoadmap(60200, now);
+    renderBtcTimeSupportRoadmap(59295, now);
     renderAstroHeader(lunar, mercury, fibClusters);
     renderPlanetaryEphemeris(now);
 

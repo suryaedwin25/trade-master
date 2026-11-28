@@ -59,7 +59,7 @@ window.TradeMasterAPI = (function() {
   return {
     // 1. Crypto API - 100% Non-Binance Ultra-Fast Parallel Race (OKX ~160ms + Hyperliquid + CoinGecko)
     async getCryptoTickers(forceFresh = true) {
-      const targetSymbols = ['BTC', 'ETH', 'SOL', 'BNB', 'ADA', 'XRP', 'DOGE', 'DOT', 'SUI', 'PAXG', 'HYPE', 'TAO'];
+      const targetSymbols = ['BTC', 'ETH', 'SOL', 'BNB', 'ADA', 'XRP', 'DOGE', 'DOT', 'SUI', 'PAXG', 'HYPE', 'TAO', 'PEPE'];
 
       const fetchOKX = async () => {
         const url = 'https://www.okx.com/api/v5/market/tickers?instType=SPOT';
@@ -148,7 +148,8 @@ window.TradeMasterAPI = (function() {
           sui: 'SUI',
           'pax-gold': 'PAXG',
           hyperliquid: 'HYPE',
-          bittensor: 'TAO'
+          bittensor: 'TAO',
+          pepe: 'PEPE'
         };
         const ids = Object.keys(cgMap).join(',');
         const url = `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`;
@@ -177,7 +178,7 @@ window.TradeMasterAPI = (function() {
         return await Promise.any([fetchOKX(), fetchHyperliquid(), fetchCoinGecko()]);
       } catch (raceErr) {
         console.warn('All parallel non-Binance feeds failed, using offline fallback:', raceErr);
-        const fallbackMap = { BTC: 59312, ETH: 1790, SOL: 142, BNB: 580, ADA: 0.45, XRP: 1.85, DOGE: 0.16, DOT: 5.2, SUI: 2.1, PAXG: 3649, HYPE: 62.82, TAO: 183.56 };
+        const fallbackMap = { BTC: 59295, ETH: 1650, SOL: 70.93, BNB: 580, ADA: 0.45, XRP: 0.94, DOGE: 0.16, DOT: 5.2, SUI: 0.66, PAXG: 3650, HYPE: 63.01, TAO: 183.55, PEPE: 0.0000075 };
         return targetSymbols.map(s => {
           const p = fallbackMap[s] || 10;
           return {
@@ -488,7 +489,7 @@ window.TradeMasterAPI = (function() {
       console.warn(`All crypto APIs failed/blocked for ${symbol}. Generating synthetic candle dataset.`);
       const nowSec = Math.floor(Date.now() / 1000);
       const step = interval === '1d' ? 86400 : 3600;
-      let basePrice = symbol === 'BTC' ? 59312 : (cleanSym === 'PAXG' || symbol === 'GOLD' || symbol === 'XAU') ? 3649 : symbol === 'ETH' ? 1790 : symbol === 'SOL' ? 142 : symbol === 'HYPE' ? 62.82 : symbol === 'TAO' ? 183.56 : symbol === 'BNB' ? 580 : 2.5;
+      let basePrice = symbol === 'BTC' ? 59295 : (cleanSym === 'PAXG' || symbol === 'GOLD' || symbol === 'XAU') ? 3650 : symbol === 'ETH' ? 1650 : symbol === 'SOL' ? 70.93 : symbol === 'HYPE' ? 63.01 : symbol === 'TAO' ? 183.55 : symbol === 'BNB' ? 580 : 2.5;
       const synth = [];
       for (let i = limit; i >= 0; i--) {
         const time = nowSec - (i * step);
@@ -504,24 +505,27 @@ window.TradeMasterAPI = (function() {
       return synth;
     },
 
-    // 3b. Crypto API - Fetch single live ticker price with failover
-    async getCryptoLiveTicker(symbol, exchange = 'Binance') {
+    // 3b. Crypto API - Fetch single live ticker price with 100% Non-Binance failover
+    async getCryptoLiveTicker(symbol, exchange = 'OKX') {
       const cleanSym = (symbol.toUpperCase() === 'GOLD' || symbol.toUpperCase() === 'XAU') ? 'PAXG' : symbol.toUpperCase();
       const pair = cleanSym + 'USDT';
-      
-      const tryBinance = async () => {
-        const url = `https://api.binance.com/api/v3/ticker/24hr?symbol=${pair}`;
-        const data = await fetchJSON(url);
-        if (!data || !data.lastPrice) return null;
+
+      const tryOKX = async () => {
+        const url = `https://www.okx.com/api/v5/market/ticker?instId=${cleanSym}-USDT`;
+        const res = await fetchJSON(url, false, true, 3000);
+        const item = res?.data?.[0];
+        if (!item || !item.last) return null;
+        const last = parseFloat(item.last);
+        const open24 = parseFloat(item.open24h) || last;
         return {
-          price: parseFloat(data.lastPrice),
-          change: parseFloat(data.priceChangePercent)
+          price: last,
+          change: open24 > 0 ? ((last - open24) / open24) * 100 : 0
         };
       };
 
       const tryBybit = async () => {
         const url = `https://api.bybit.com/v5/market/tickers?category=spot&symbol=${pair}`;
-        const data = await fetchJSON(url);
+        const data = await fetchJSON(url, false, true, 3000);
         const item = data?.result?.list?.[0];
         if (!item || !item.lastPrice) return null;
         return {
@@ -531,8 +535,8 @@ window.TradeMasterAPI = (function() {
       };
 
       const tryGate = async () => {
-        const url = `https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${symbol.toUpperCase()}_USDT`;
-        const data = await fetchJSON(url);
+        const url = `https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${cleanSym}_USDT`;
+        const data = await fetchJSON(url, false, true, 3000);
         const item = data?.[0];
         if (!item || !item.last) return null;
         return {
@@ -542,12 +546,12 @@ window.TradeMasterAPI = (function() {
       };
 
       try {
-        if (exchange === 'Bybit') return (await tryBybit()) || (await tryBinance()) || (await tryGate());
-        if (exchange === 'Gate.io') return (await tryGate()) || (await tryBinance()) || (await tryBybit());
-        return (await tryBinance()) || (await tryBybit()) || (await tryGate());
+        if (exchange === 'Bybit') return (await tryBybit()) || (await tryOKX()) || (await tryGate());
+        if (exchange === 'Gate.io') return (await tryGate()) || (await tryOKX()) || (await tryBybit());
+        return (await tryOKX()) || (await tryBybit()) || (await tryGate());
       } catch (e) {
         try {
-          return (await tryBybit()) || (await tryGate());
+          return (await tryOKX()) || (await tryGate());
         } catch (err) {
           return null;
         }
@@ -637,12 +641,12 @@ window.TradeMasterAPI = (function() {
       }
     },
 
-    // 5. Global News API - Multi-Source Live Crypto & Market News WITH Images (CryptoCompare + Cointelegraph + CoinDesk + Blockchain.News)
-    async getGlobalNews() {
-      return await this.getCryptoNews();
+    // 5. Global News API - Multi-Source Live Crypto & Market News WITH Images (Blockchain.News + Cointelegraph + CoinDesk + Decrypt)
+    async getGlobalNews(forceFresh = false) {
+      return await this.getCryptoNews(forceFresh);
     },
 
-    async getCryptoNews() {
+    async getCryptoNews(forceFresh = false) {
       const stripHtml = (raw) => {
         if (!raw) return '';
         return String(raw)
@@ -706,35 +710,17 @@ window.TradeMasterAPI = (function() {
         });
       };
 
-      const fetchCryptoCompareNews = async () => {
-        const data = await fetchJSON('https://min-api.cryptocompare.com/data/v2/news/?lang=EN', false, false, 3800);
-        const list = data?.Data || [];
-        if (!Array.isArray(list)) return;
-        list.slice(0, 18).forEach((item) => {
-          const ts = (item.published_on ? item.published_on * 1000 : Date.now());
-          pushArticle({
-            title: item.title,
-            link: item.url || item.guid || '#',
-            source: item.source_info?.name || item.source || 'CryptoCompare',
-            timestamp: ts,
-            snippet: item.body || '',
-            image: extractImageUrl(item),
-            categories: item.categories || ''
-          });
-        });
-      };
-
       const rssFeeds = [
         { url: 'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fblockchain.news%2Frss', name: 'Blockchain.News' },
         { url: 'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fcointelegraph.com%2Frss', name: 'Cointelegraph' },
-        { url: 'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.coindesk.com%2Farc%2Foutboundfeeds%2Frss%2F', name: 'CoinDesk' }
+        { url: 'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.coindesk.com%2Farc%2Foutboundfeeds%2Frss%2F', name: 'CoinDesk' },
+        { url: 'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fdecrypt.co%2Ffeed', name: 'Decrypt' }
       ];
 
-      await Promise.allSettled([
-        fetchCryptoCompareNews().catch((err) => console.warn('CryptoCompare news failover:', err)),
-        ...rssFeeds.map(async (feed) => {
+      await Promise.allSettled(
+        rssFeeds.map(async (feed) => {
           try {
-            const data = await fetchJSON(feed.url, false, false, 3800);
+            const data = await fetchJSON(feed.url, false, forceFresh, 4200);
             if (data && data.status === 'ok' && Array.isArray(data.items) && data.items.length > 0) {
               data.items.slice(0, 10).forEach((item) => {
                 const rawDate = item.pubDate ? item.pubDate.replace(' ', 'T') + 'Z' : null;
@@ -754,7 +740,7 @@ window.TradeMasterAPI = (function() {
             console.warn('News feed failover:', feed.url, err);
           }
         })
-      ]);
+      );
 
       if (collected.length > 0) {
         collected.sort((a, b) => {

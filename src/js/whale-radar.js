@@ -337,7 +337,21 @@ window.TradeMasterWhaleRadar = (function() {
     if (fg && fgValEl && fgLblEl) {
       fgValEl.textContent = fg.value;
       fgLblEl.textContent = (fg.classification || 'NEUTRAL').toUpperCase();
-      fgValEl.style.color = fg.value <= 30 ? '#059669' : fg.value >= 70 ? '#dc2626' : '#d97706';
+      fgValEl.style.color = fg.value <= 30 ? '#dc2626' : fg.value >= 70 ? '#059669' : '#d97706';
+      fgLblEl.className = 'badge ' + (fg.value <= 24 ? 'badge-danger' : fg.value >= 56 ? 'badge-success' : 'badge-warning');
+    }
+
+    const qualified = whales.filter(w => (w.profitUsd || 0) >= 500000 && (w.winRate || 0) >= 90.0);
+    const longWhales = qualified.filter(w => !(w.side || '').toUpperCase().includes('SHORT')).length;
+    const shortWhales = qualified.length - longWhales;
+    const accValEl = document.getElementById('whale-acc-val');
+    const accLblEl = document.getElementById('whale-acc-label');
+    if (accValEl && qualified.length > 0) {
+      const accScore = Math.round((longWhales / qualified.length) * 100);
+      accValEl.textContent = `${accScore} / 100`;
+      if (accLblEl) {
+        accLblEl.textContent = accScore >= 70 ? 'EXTREME INFLOW' : accScore >= 50 ? 'NET ACCUMULATION' : 'DEFENSIVE HEDGE';
+      }
     }
 
     const geoEl = document.getElementById('dashboard-geopolitical-summary');
@@ -348,10 +362,10 @@ window.TradeMasterWhaleRadar = (function() {
         </div>
         <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.78rem; color: #334155; line-height: 1.5;">
           <div style="padding: 8px 10px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px;">
-            <b>🟢 Dominasi LONG / SPOT (6 dari 8 Whale):</b> Mayoritas smart money WR ≥ 90% sedang mengakumulasi BTC, ETH, SOL & SUI menjelang Time Support 9 Des.
+            <b>🟢 Dominasi LONG / SPOT (${longWhales} dari ${qualified.length} Whale):</b> Mayoritas smart money WR ≥ 90% sedang mengakumulasi BTC, ETH, SOL & SUI menjelang Time Support 9 Des.
           </div>
           <div style="padding: 8px 10px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px;">
-            <b>🔴 SHORT Hedging (2 dari 8 Whale):</b> Institusi memasang short proteksi jangka pendek dari area resistensi — waspada volatilitas sebelum breakout bersih.
+            <b>🔴 SHORT Hedging (${shortWhales} dari ${qualified.length} Whale):</b> Institusi memasang short proteksi jangka pendek dari area resistensi — waspada volatilitas sebelum breakout bersih.
           </div>
         </div>
       `;

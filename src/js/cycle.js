@@ -14,7 +14,7 @@ window.TradeMasterCycle = (function() {
   const POWER_LAW_FLOOR_EST = 46500;  // Giovanni Santostasi Power Law Support (Q4 2026)
   const MINER_COST_EST = 51500;       // Post-2024 Halving average miner electrical/production floor
 
-  let liveBtcPrice = 60200;
+  let liveBtcPrice = 59295;
   let simDrawdownPct = 62;
   let liveTech = {
     ma200w: 68315,
@@ -120,18 +120,25 @@ window.TradeMasterCycle = (function() {
       const ma200d = avg(dCloses, 200);
       const mayerMultiple = ma200d > 0 ? spot / ma200d : 0.85;
 
-      // Weekly RSI(14)
-      let gains = 0, losses = 0;
-      const startIdx = Math.max(1, wCloses.length - 14);
-      const count = wCloses.length - startIdx;
-      for (let i = startIdx; i < wCloses.length; i++) {
-        const diff = wCloses[i] - wCloses[i - 1];
-        if (diff > 0) gains += diff;
-        else losses += Math.abs(diff);
+      // Weekly Wilder RSI(14)
+      let weeklyRsi14 = 30.0;
+      if (wCloses.length >= 15) {
+        const period = 14;
+        let gainSum = 0, lossSum = 0;
+        for (let i = 1; i <= period; i++) {
+          const diff = wCloses[i] - wCloses[i - 1];
+          if (diff >= 0) gainSum += diff;
+          else lossSum += Math.abs(diff);
+        }
+        let avgG = gainSum / period;
+        let avgL = lossSum / period;
+        for (let i = period + 1; i < wCloses.length; i++) {
+          const diff = wCloses[i] - wCloses[i - 1];
+          avgG = ((avgG * (period - 1)) + (diff >= 0 ? diff : 0)) / period;
+          avgL = ((avgL * (period - 1)) + (diff < 0 ? Math.abs(diff) : 0)) / period;
+        }
+        weeklyRsi14 = avgL === 0 ? 100 : 100 - (100 / (1 + (avgG / avgL)));
       }
-      const avgG = gains / count;
-      const avgL = losses / count;
-      const weeklyRsi14 = avgL === 0 ? 100 : 100 - (100 / (1 + (avgG / avgL)));
 
       liveBtcPrice = spot;
       liveTech = {

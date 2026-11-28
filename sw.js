@@ -1,5 +1,5 @@
 /* TradeMaster PWA Service Worker (Network-First for Always-Fresh Live Data) */
-const CACHE_NAME = 'trademaster-pwa-v9.3';
+const CACHE_NAME = 'trademaster-pwa-v9.4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -41,7 +41,8 @@ self.addEventListener('fetch', (event) => {
     url.includes('allorigins.win') ||
     url.includes('rss2json.com') ||
     url.includes('cryptocompare.com') ||
-    url.includes('blockchain.news')
+    url.includes('blockchain.news') ||
+    url.includes('decrypt.co')
   ) {
     return;
   }

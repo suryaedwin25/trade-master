@@ -5,22 +5,22 @@ window.TradeMasterMacroNews = (function() {
   let activeFilter = 'ALL';
   let cachedNews = [];
   let state = {
-    btcPrice: 84250,
-    btcChange: 1.42,
-    ethPrice: 2740,
-    ethChange: 0.95,
-    solPrice: 148,
-    solChange: 2.15,
-    btcDom: 57.4,
+    btcPrice: 59295,
+    btcChange: -3.65,
+    ethPrice: 1650,
+    ethChange: -4.11,
+    solPrice: 70.93,
+    solChange: -2.97,
+    btcDom: 58.4,
     priceSource: 'Syncing...',
-    fngValue: 48,
-    fngRaw: 'Neutral',
+    fngValue: 10,
+    fngRaw: 'Extreme Fear',
     fngLive: false,
     fedRate: '4.25%–4.50%',
     dxyEst: '~103.5',
     us10yEst: '~4.28%',
-    regimeLabel: 'TRANSISI → RISK-ON',
-    regimeBadgeClass: 'tm-badge-info'
+    regimeLabel: 'WASPADA / EXTREME FEAR',
+    regimeBadgeClass: 'tm-badge-warn'
   };
 
   const CURATED_FALLBACK_NEWS = [
@@ -715,9 +715,9 @@ window.TradeMasterMacroNews = (function() {
           ? window.TradeMasterAPI.getFearAndGreed()
           : Promise.resolve(null),
         typeof window.TradeMasterAPI.getCryptoNews === 'function'
-          ? window.TradeMasterAPI.getCryptoNews()
+          ? window.TradeMasterAPI.getCryptoNews(true)
           : (typeof window.TradeMasterAPI.getGlobalNews === 'function'
-              ? window.TradeMasterAPI.getGlobalNews()
+              ? window.TradeMasterAPI.getGlobalNews(true)
               : Promise.resolve([]))
       ]);
 

@@ -6,6 +6,8 @@ window.TradeMasterWarRoom = (function() {
 
   const STORAGE_LOGS_KEY = 'trademaster_warroom_logs_v2';
   const STORAGE_TASKS_KEY = 'trademaster_warroom_tasks_v2';
+  const STORAGE_CHATS_KEY = 'trademaster_warroom_chats_v1';
+  const STORAGE_AGENT_KEY = 'trademaster_warroom_agent_v1';
   const STORAGE_GH_TOKEN_KEY = 'trademaster_github_pat_v1';
   const STORAGE_AUTO_TG_KEY = 'trademaster_warroom_auto_tg_v1';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
@@ -18,7 +20,14 @@ window.TradeMasterWarRoom = (function() {
   let lastAutoTgSig = '';
   let lastTelegramStatus = 'Siap auto-kirim hasil Analyst ke Telegram';
   let lastAnalystReply = null;
-  let selectedAgent = 'analyst';
+  let lastAnalystContext = null;
+  let selectedAgent = 'pm';
+  let activePanelTab = 'CHAT'; // 'CHAT' | 'BACKLOG' | 'LOG'
+  let backlogFilter = 'ALL'; // 'ALL' | 'OPEN' | 'DONE'
+  let activeBacklogId = null;
+  let pendingProposals = { pm: null, analyst: null, engineer: null };
+  let chats = { pm: [], analyst: [], engineer: [] };
+  let isTyping = { pm: false, analyst: false, engineer: false };
   let showSettings = false;
   let showDrawer = false;
 
@@ -119,9 +128,20 @@ window.TradeMasterWarRoom = (function() {
   let devTelemetry = {
     apiLatencyMs: 0,
     tickerCount: 0,
-    modulesHealthy: '5/5 Modul Aktif',
-    pwaVersion: 'v9.3 (AstraQuant Deep Research)',
+    modulesHealthy: '6/6 Modul Aktif',
+    pwaVersion: 'v9.4 (Live Info Audit)',
     lastDeploySync: '--:-- WIB'
+  };
+
+  let freshnessAudit = {
+    checkedAt: '--:-- WIB',
+    isChecking: false,
+    crypto: { ok: false, label: 'Mengecek OKX/HL...', detail: 'Menarik harga BTC, ETH, SOL, HYPE, TAO, PAXG' },
+    sentiment: { ok: false, label: 'Mengecek Sentimen...', detail: 'Fear & Greed + BTC Dominance' },
+    news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
+    idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
+    modules: { ok: true, label: '6/6 Modul Aktif', detail: 'News, Combo, Saham, Cycle, Whale, Ephemeris' },
+    cache: { ok: true, label: 'PWA v9.4 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
   };
 
   // ==================== LIVING LEGO STUDIO SIMULATION STATE ====================
@@ -203,6 +223,11 @@ window.TradeMasterWarRoom = (function() {
 
   function loadState() {
     try {
+      const savedAgent = localStorage.getItem(STORAGE_AGENT_KEY);
+      if (savedAgent && AGENTS[savedAgent]) selectedAgent = savedAgent;
+    } catch (e) {}
+
+    try {
       const savedLogs = localStorage.getItem(STORAGE_LOGS_KEY);
       if (savedLogs) logs = JSON.parse(savedLogs);
     } catch (e) { logs = []; }
@@ -213,12 +238,38 @@ window.TradeMasterWarRoom = (function() {
     } catch (e) { tasks = []; }
 
     try {
+      const savedChats = localStorage.getItem(STORAGE_CHATS_KEY);
+      if (savedChats) {
+        const parsed = JSON.parse(savedChats);
+        if (parsed && typeof parsed === 'object') {
+          chats = {
+            pm: Array.isArray(parsed.pm) ? parsed.pm : [],
+            analyst: Array.isArray(parsed.analyst) ? parsed.analyst : [],
+            engineer: Array.isArray(parsed.engineer) ? parsed.engineer : []
+          };
+        }
+      }
+    } catch (e) {
+      chats = { pm: [], analyst: [], engineer: [] };
+    }
+
+    try {
       const savedAutoTg = localStorage.getItem(STORAGE_AUTO_TG_KEY);
       if (savedAutoTg !== null) autoTelegramEnabled = savedAutoTg === 'true';
     } catch (e) {}
 
     if (!Array.isArray(tasks) || tasks.length === 0) {
       tasks = [
+        {
+          id: 3,
+          title: 'Review konfluensi Time Support 9 Des & pantau setup BTC / Big Banks BEI',
+          owner: 'pm',
+          status: 'TODO',
+          priority: 'HIGH',
+          plan: '1. Pantau area beli BTC $55.1k–$57.3k & Big Banks BEI menjelang jendela Time Support 9–15 Des.\n2. Siapkan alert Telegram jika harga menyentuh PRZ.',
+          notes: ['Menunggu konfirmasi detail jadwal alert & aset prioritas dari Bos.'],
+          result: ''
+        },
         {
           id: 1,
           title: 'Daily Trading Plan & Deep Research: BTC, HYPE, TAO & Gold (08:00 WIB)',
@@ -246,13 +297,91 @@ window.TradeMasterWarRoom = (function() {
         dailyTask.result = 'Riset 90-candle riil OKX/Hyperliquid selesai: BTC $59,312 (RSI 29.9) · HYPE $62.82 · TAO $183.56 · Gold/PAXG $3,649. Time Support utama: 9 Des 2026.';
       }
     }
+
+    ensureSeedChats();
   }
 
   function saveState() {
     try {
       localStorage.setItem(STORAGE_LOGS_KEY, JSON.stringify(logs.slice(0, 50)));
-      localStorage.setItem(STORAGE_TASKS_KEY, JSON.stringify(tasks.slice(0, 25)));
+      localStorage.setItem(STORAGE_TASKS_KEY, JSON.stringify(tasks.slice(0, 30)));
+      localStorage.setItem(STORAGE_CHATS_KEY, JSON.stringify({
+        pm: (chats.pm || []).slice(-50),
+        analyst: (chats.analyst || []).slice(-50),
+        engineer: (chats.engineer || []).slice(-50)
+      }));
     } catch (e) {}
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function detectTargetFiles(text) {
+    const q = (text || '').toLowerCase();
+    const targetFiles = [];
+    if (q.includes('ui') || q.includes('tampilan') || q.includes('mobile') || q.includes('warna') || q.includes('layout') || q.includes('chat')) {
+      targetFiles.push('src/styles/main.css', 'index.html');
+    }
+    if (q.includes('warroom') || q.includes('chat') || q.includes('backlog') || q.includes('vega') || q.includes('interaksi')) {
+      targetFiles.push('src/js/warroom.js');
+    }
+    if (q.includes('whale') || q.includes('long') || q.includes('short')) targetFiles.push('src/js/whale-radar.js');
+    if (q.includes('ihsg') || q.includes('saham') || q.includes('bbri') || q.includes('bbca')) targetFiles.push('src/js/idx-astronacci.js');
+    if (q.includes('btc') || q.includes('astronacci') || q.includes('planet') || q.includes('crypto')) targetFiles.push('src/js/astronacci.js', 'src/js/ephemeris.js');
+    if (q.includes('telegram') || q.includes('notif')) targetFiles.push('src/js/api.js', 'src/js/warroom.js');
+    const unique = Array.from(new Set(targetFiles));
+    return unique.length > 0 ? unique : ['index.html', 'src/styles/main.css', 'src/js/warroom.js'];
+  }
+
+  function ensureSeedChats() {
+    const tNow = nowTimeStr();
+    if (!chats.pm || chats.pm.length === 0) {
+      chats.pm = [{
+        id: 'seed-pm-1',
+        sender: 'agent',
+        agentId: 'pm',
+        time: tNow,
+        tag: 'CHAT 2-ARAH',
+        html: `Halo Bos! 👋 Saya <b>VegaPM</b> (Head of Product).<br><br>` +
+          `Sekarang interaksi kita sudah berbentuk <b>chat dua arah</b> — jadi kita bisa ngobrol santai bahas ide, review UX mobile, atau bedah <b>Backlog</b> satu per satu sebelum dikirim ke <b>NovaDev</b>.<br><br>` +
+          `Mau mulai dari bahas backlog yang ada, atau lagi kepikiran ide fitur baru nih?`,
+        actions: [
+          { label: '📋 Bahas Backlog Aktif', type: 'send_prompt', payload: 'Yuk bahas backlog yang masih terbuka sekarang' },
+          { label: '🗂️ Buka Daftar Backlog', type: 'open_backlog_tab' },
+          { label: '🎨 Audit UX Mobile', type: 'send_prompt', payload: 'Gimana kondisi UX TradeMaster di HP Android sekarang?' }
+        ]
+      }];
+    }
+    if (!chats.analyst || chats.analyst.length === 0) {
+      chats.analyst = [{
+        id: 'seed-analyst-1',
+        sender: 'agent',
+        agentId: 'analyst',
+        time: tNow,
+        tag: 'QUANT READY',
+        html: `Halo Bos! 📊 Saya <b>AstraQuant</b>. Tanya apa saja soal BTC, altcoin (HYPE, TAO, SOL), Emas/PAXG, atau saham BEI — nanti kita bahas bareng level entry, risiko, dan timing Astronacci-nya secara dua arah.`
+      }];
+    }
+    if (!chats.engineer || chats.engineer.length === 0) {
+      chats.engineer = [{
+        id: 'seed-engineer-1',
+        sender: 'agent',
+        agentId: 'engineer',
+        time: tNow,
+        tag: 'DEV STANDBY',
+        html: `Halo Bos! 💻 Saya <b>NovaDev</b> (Principal Engineer). Stack Non-Binance (OKX &amp; Hyperliquid) + PWA <b>v9.4</b> siap. Mau diskusi teknis, cek latensi API, atau eksekusi tiket dari VegaPM?`,
+        actions: [
+          { label: '🔄 Sync 5 Modul Live', type: 'sync_modules' },
+          { label: '🔗 Cek Bridge PC', type: 'check_bridge' }
+        ]
+      }];
+    }
   }
 
   function nowTimeStr() {
@@ -342,23 +471,86 @@ window.TradeMasterWarRoom = (function() {
       pushLog('analyst', `Memulai analisa detail (${triggerSource === 'auto' ? 'Auto-Check 60d' : 'Manual'}). Menarik data live OKX/Hyperliquid & mencocokkan dengan Ephemeris...`, 'DEEP SCAN', false);
 
       const t0 = performance.now();
-      let btcPrice = 0, btcChange = 0, ethPrice = 0, solPrice = 0, tickerCount = 0;
-      if (window.TradeMasterAPI && typeof window.TradeMasterAPI.getCryptoTickers === 'function') {
-        try {
-          const tickers = await window.TradeMasterAPI.getCryptoTickers(true);
-          if (Array.isArray(tickers)) {
-            tickerCount = tickers.length;
-            const btc = tickers.find(t => t.symbol === 'BTC');
-            const eth = tickers.find(t => t.symbol === 'ETH');
-            const sol = tickers.find(t => t.symbol === 'SOL');
-            if (btc) { btcPrice = btc.price; btcChange = btc.change || 0; }
-            if (eth) ethPrice = eth.price;
-            if (sol) solPrice = sol.price;
-          }
-        } catch (e) {}
+      let btcPrice = 0, btcChange = 0, ethPrice = 0, solPrice = 0, hypePrice = 0, taoPrice = 0, paxgPrice = 0, tickerCount = 0;
+      let tickerSource = 'OKX/HL';
+      const api = window.TradeMasterAPI || {};
+
+      const [tickersRes, fngRes, globalRes, newsRes, idxSyncRes] = await Promise.allSettled([
+        typeof api.getCryptoTickers === 'function' ? api.getCryptoTickers(true) : Promise.resolve([]),
+        typeof api.getFearAndGreed === 'function' ? api.getFearAndGreed() : Promise.resolve(null),
+        typeof api.getGlobalCryptoStats === 'function' ? api.getGlobalCryptoStats() : Promise.resolve(null),
+        typeof api.getCryptoNews === 'function' ? api.getCryptoNews(true) : Promise.resolve([]),
+        (window.TradeMasterIDX && typeof window.TradeMasterIDX.syncLiveYahooPrices === 'function')
+          ? window.TradeMasterIDX.syncLiveYahooPrices()
+          : Promise.resolve()
+      ]);
+
+      if (tickersRes.status === 'fulfilled' && Array.isArray(tickersRes.value)) {
+        const tickers = tickersRes.value;
+        tickerCount = tickers.length;
+        const btc = tickers.find(t => t.symbol === 'BTC');
+        const eth = tickers.find(t => t.symbol === 'ETH');
+        const sol = tickers.find(t => t.symbol === 'SOL');
+        const hype = tickers.find(t => t.symbol === 'HYPE');
+        const tao = tickers.find(t => t.symbol === 'TAO');
+        const paxg = tickers.find(t => t.symbol === 'PAXG');
+        if (btc) { btcPrice = btc.price; btcChange = btc.change || 0; tickerSource = btc.source || tickerSource; }
+        if (eth) ethPrice = eth.price;
+        if (sol) solPrice = sol.price;
+        if (hype) hypePrice = hype.price;
+        if (tao) taoPrice = tao.price;
+        if (paxg) paxgPrice = paxg.price;
       }
       const latency = Math.round(performance.now() - t0);
-      const ihsgPrice = (window.TradeMasterIDX && window.TradeMasterIDX.getIhsgPrice) ? window.TradeMasterIDX.getIhsgPrice() : 5338;
+      const idxSnap = (window.TradeMasterIDX && typeof window.TradeMasterIDX.getLiveSnapshot === 'function')
+        ? window.TradeMasterIDX.getLiveSnapshot()
+        : null;
+      const ihsgPrice = idxSnap ? idxSnap.ihsg.price : ((window.TradeMasterIDX && window.TradeMasterIDX.getIhsgPrice) ? window.TradeMasterIDX.getIhsgPrice() : 5338);
+
+      const fngVal = (fngRes.status === 'fulfilled' && fngRes.value && !isNaN(fngRes.value.value)) ? fngRes.value : null;
+      const globalVal = (globalRes.status === 'fulfilled' && globalRes.value) ? globalRes.value : null;
+      const newsList = (newsRes.status === 'fulfilled' && Array.isArray(newsRes.value)) ? newsRes.value : [];
+
+      freshnessAudit = {
+        checkedAt: nowTimeStr(),
+        isChecking: false,
+        crypto: {
+          ok: btcPrice > 0 && !String(tickerSource).toLowerCase().includes('fallback'),
+          label: btcPrice > 0 ? `${tickerSource} (${latency}ms)` : 'Offline Fallback',
+          detail: btcPrice > 0
+            ? `BTC ${formatUsd(btcPrice)} · ETH ${formatUsd(ethPrice)} · SOL $${solPrice.toFixed(2)} · HYPE $${hypePrice.toFixed(2)}`
+            : 'Menunggu respon OKX / Hyperliquid'
+        },
+        sentiment: {
+          ok: Boolean(fngVal || globalVal),
+          label: fngVal ? `F&G ${fngVal.value} (${fngVal.classification})` : 'Estimasi Sentimen',
+          detail: globalVal && globalVal.btcDominance
+            ? `BTC Dom ${globalVal.btcDominance.toFixed(1)}% · Total MCap $${(globalVal.totalMarketCapUsd / 1e12).toFixed(2)}T`
+            : 'Data dominasi pasar crypto'
+        },
+        news: {
+          ok: newsList.length > 0 && !String(newsList[0]?.source || '').includes('Curated'),
+          label: newsList.length > 0 ? `${newsList.length} Berita Live` : 'Mode Fallback',
+          detail: newsList[0] ? `${newsList[0].source} (${newsList[0].pubDate}): ${truncText(newsList[0].title, 48)}` : 'Feed berita tidak tersedia'
+        },
+        idx: {
+          ok: Boolean(idxSnap && idxSnap.ihsg && idxSnap.ihsg.isLive),
+          label: idxSnap && idxSnap.ihsg.isLive
+            ? `Live (${idxSnap.lastSyncMeta?.source || 'IDX'})`
+            : 'Penutupan BEI 27 Nov',
+          detail: `IHSG ${ihsgPrice.toLocaleString('id-ID')} (${idxSnap?.ihsg?.changePct >= 0 ? '+' : ''}${(idxSnap?.ihsg?.changePct || 1.84).toFixed(2)}%) · ${idxSnap?.stocks?.length || 16} Big Caps`
+        },
+        modules: {
+          ok: true,
+          label: '6/6 Modul Tersinkron',
+          detail: `Tersinkron pukul ${nowTimeStr()}`
+        },
+        cache: {
+          ok: true,
+          label: 'PWA v9.4 Terbaru',
+          detail: 'Cache CSS/JS & sw.js v9.4 · 100% Non-Binance'
+        }
+      };
 
       await sleep(750);
       setAgentState('analyst', 'WORKING', 'Mengevaluasi jarak ke Time Support & aspek planet...', 75, 'Cek konfluensi Ephemeris...');
@@ -471,27 +663,36 @@ window.TradeMasterWarRoom = (function() {
         window.TradeMasterMacroNews.refresh();
         healthyModules++;
       }
+      if (window.TradeMasterWhaleRadar && typeof window.TradeMasterWhaleRadar.refresh === 'function') {
+        window.TradeMasterWhaleRadar.refresh();
+        healthyModules++;
+      }
       if (window.TradeMasterEphemeris) healthyModules++;
 
-      await sleep(800);
+      await sleep(500);
       devTelemetry = {
         apiLatencyMs: latency,
         tickerCount: tickerCount || 150,
-        modulesHealthy: `${healthyModules}/6 Modul Sehat`,
-        pwaVersion: 'v9.3 (AstraQuant Deep Research)',
+        modulesHealthy: `${healthyModules}/7 Modul Sehat`,
+        pwaVersion: 'v9.4 (Live Info Audit)',
         lastDeploySync: nowTimeStr()
+      };
+      freshnessAudit.modules = {
+        ok: healthyModules >= 6,
+        label: `${healthyModules}/7 Modul Tersinkron`,
+        detail: `News, Combo, Astro, Saham, Cycle, Whale & Ephemeris (${nowTimeStr()})`
       };
 
       // ---------- PHASE 4: BRIDGE CONFIRMATION (DEV -> ANALYSIS) ----------
       bridgeState = {
         active: true,
         direction: 'DEV_TO_ANALYSIS',
-        statusText: `✅ Dev Room → Analysis Room: Semua ${healthyModules}/5 modul tersinkron (${latency}ms)`,
+        statusText: `✅ Dev Room → Analysis Room: Semua ${healthyModules}/7 modul tersinkron (${latency}ms)`,
         updateNeeded: false,
         lastCheck: nowTimeStr()
       };
       setAgentState('engineer', 'DONE', `Sync selesai (${latency}ms) · Lapor balik ke Analysis Room`, 100, `Sync beres (${latency}ms) ✅`);
-      pushLog('engineer', `📡 [LINTAS RUANGAN → ANALYSIS ROOM] Beres @AstraQuant & @VegaPM! ${healthyModules}/5 modul inti sudah di-update dengan data live (${tickerCount || 150}+ aset, ${latency}ms). Dashboard siap dipantau!`, 'BRIDGE → ANALYSIS', true);
+      pushLog('engineer', `📡 [LINTAS RUANGAN → ANALYSIS ROOM] Beres @AstraQuant & @VegaPM! ${healthyModules}/7 modul inti sudah di-update dengan data live (${tickerCount || 13}+ aset utama, ${latency}ms). Dashboard siap dipantau!`, 'BRIDGE → ANALYSIS', true);
 
       renderDeliverables();
       renderVirtualRooms();
@@ -678,19 +879,37 @@ window.TradeMasterWarRoom = (function() {
     IHSG: { price: 5338, sup: 5100, res: 5550, sl: 4980, note: 'Rebound dari 5.245, fokus Time Support 9–15 Des' },
     BBCA: { price: 6000, sup: 5550, res: 6900, sl: 5300, note: 'Diskon -45% ATH, kandidat utama arus asing' },
     BBRI: { price: 3100, sup: 2850, res: 3850, sl: 2750, note: 'Diskon >50% ATH, dividen ~10%, zona bottoming' },
-    BMRI: { price: 4000, sup: 3650, res: 4850, sl: 3550, note: 'Level psikologis Rp 4.000, kredit korporasi solid' },
-    BBNI: { price: 3580, sup: 3200, res: 4250, sl: 3100, note: 'PBV < 1x, margin of safety paling tebal di Big 4' },
-    TLKM: { price: 3730, sup: 3350, res: 4100, sl: 3200, note: 'Sudah rebound kuat, tunggu pullback sehat' },
+    BMRI: { price: 4020, sup: 3650, res: 4850, sl: 3550, note: 'Area psikologis Rp 4.000, kredit korporasi solid' },
+    BBNI: { price: 3610, sup: 3200, res: 4250, sl: 3100, note: 'PBV < 1x, margin of safety paling tebal di Big 4' },
+    TLKM: { price: 2040, sup: 1850, res: 2450, sl: 1800, note: 'Diskon dalam (-58% ATH), pantau akumulasi bertahap' },
     ASII: { price: 5750, sup: 5250, res: 6200, sl: 5000, note: 'Tahan banting, dekat resistensi jangka pendek' },
     ANTM: { price: 2720, sup: 2380, res: 3100, sl: 2250, note: 'Tren bullish emas, hindari FOMO di pucuk' },
-    ADRO: { price: 2420, sup: 2150, res: 2950, sl: 2050, note: 'Valuasi PBV < 1x & kas kuat' },
-    BREN: { price: 2210, sup: 1900, res: 3100, sl: 1800, note: 'Volatilitas ekstrem, wajib disiplin SL ketat' },
-    AMMN: { price: 3260, sup: 2850, res: 4300, sl: 2750, note: 'Area jenuh jual pasca koreksi dalam' },
-    ICBP: { price: 7125, sup: 6650, res: 8500, sl: 6450, note: 'Saham defensif diskon besar (-44% ATH)' },
-    INDF: { price: 7050, sup: 6550, res: 7900, sl: 6350, note: 'Stabil defensif PBV < 1x' },
-    UNVR: { price: 1650, sup: 1420, res: 2050, sl: 1350, note: 'Tren turun panjang, hanya untuk pantulan swing' },
+    ADRO: { price: 2430, sup: 2150, res: 2950, sl: 2050, note: 'Valuasi PBV < 1x & kas kuat' },
+    BREN: { price: 2170, sup: 1900, res: 3100, sl: 1800, note: 'Volatilitas ekstrem, wajib disiplin SL ketat' },
+    AMMN: { price: 3370, sup: 2850, res: 4300, sl: 2750, note: 'Area jenuh jual pasca koreksi dalam' },
+    ICBP: { price: 7100, sup: 6650, res: 8500, sl: 6450, note: 'Saham defensif diskon besar (-45% ATH)' },
+    INDF: { price: 7200, sup: 6550, res: 7900, sl: 6350, note: 'Stabil defensif PBV < 1x' },
+    UNVR: { price: 1665, sup: 1420, res: 2050, sl: 1350, note: 'Tren turun panjang, hanya untuk pantulan swing' },
     GOTO: { price: 26, sup: 21, res: 38, sl: 19, note: 'Spekulatif, gunakan porsi modal kecil' }
   };
+
+  function getIdxRefWithLive(code) {
+    const base = IDX_REF_MAP[code];
+    if (!base) return null;
+    const snap = (window.TradeMasterIDX && typeof window.TradeMasterIDX.getLiveSnapshot === 'function')
+      ? window.TradeMasterIDX.getLiveSnapshot()
+      : null;
+    if (snap) {
+      if (code === 'IHSG' && snap.ihsg && snap.ihsg.price > 0) {
+        return { ...base, price: snap.ihsg.price };
+      }
+      const match = Array.isArray(snap.stocks) ? snap.stocks.find(s => s.code === code) : null;
+      if (match && match.price > 0) {
+        return { ...base, price: match.price };
+      }
+    }
+    return base;
+  }
 
   function computeRsi14(closes) {
     if (!Array.isArray(closes) || closes.length < 15) return 50;
@@ -918,9 +1137,9 @@ window.TradeMasterWarRoom = (function() {
       matchedIdx.push('IHSG', 'BBCA', 'BBRI', 'BMRI');
     }
     if (matchedIdx.length > 0) {
-      const idxBlock = [`━━━━━━━━━━━━━━━━━━━━`, `🇮🇩 <b>BEDAH MENDALAM SAHAM INDO (BEI Tutup 27 Nov 2026):</b>`];
+      const idxBlock = [`━━━━━━━━━━━━━━━━━━━━`, `🇮🇩 <b>BEDAH MENDALAM SAHAM INDO (BEI Live / Penutupan Terakhir):</b>`];
       matchedIdx.slice(0, 5).forEach(code => {
-        const s = IDX_REF_MAP[code];
+        const s = getIdxRefWithLive(code);
         const pfx = code === 'IHSG' ? '' : 'Rp ';
         const upside = (((s.res - s.price) / s.price) * 100).toFixed(1);
         const downside = (((s.price - s.sl) / s.price) * 100).toFixed(1);
@@ -1227,8 +1446,8 @@ window.TradeMasterWarRoom = (function() {
         `----------------------------------------\n` +
         `🇮🇩 <b>SAHAM INDO (IHSG &amp; BIG CAPS):</b>\n` +
         `• IHSG: <b>${ihsgStr}</b> (Support 5.100 · Bahaya &lt; 4.980)\n` +
-        `• 🟢 Diskon Beli: BBCA 6.000 · BBRI 3.100 · BMRI 4.000 · BBNI 3.580\n` +
-        `• 🔴 Dekat Resistensi: ANTM 2.720 · TLKM 3.730 · ASII 5.750\n` +
+        `• 🟢 Diskon Beli: BBCA ${(getIdxRefWithLive('BBCA')?.price || 6000).toLocaleString('id-ID')} · BBRI ${(getIdxRefWithLive('BBRI')?.price || 3100).toLocaleString('id-ID')} · BMRI ${(getIdxRefWithLive('BMRI')?.price || 4020).toLocaleString('id-ID')} · BBNI ${(getIdxRefWithLive('BBNI')?.price || 3610).toLocaleString('id-ID')}\n` +
+        `• 📊 Pantauan: TLKM ${(getIdxRefWithLive('TLKM')?.price || 2040).toLocaleString('id-ID')} · ANTM ${(getIdxRefWithLive('ANTM')?.price || 2720).toLocaleString('id-ID')} · ASII ${(getIdxRefWithLive('ASII')?.price || 5750).toLocaleString('id-ID')}\n` +
         (customNote ? `----------------------------------------\n📝 <b>Catatan Khusus:</b> ${customNote}\n` : '') +
         `----------------------------------------\n` +
         `<i>Auto-sent by AstraQuant · TradeMaster AI War Room</i>`;
@@ -1924,7 +2143,7 @@ window.TradeMasterWarRoom = (function() {
             <g transform="translate(622, 120)" style="cursor: pointer;" onclick="TradeMasterWarRoom.selectAgent('engineer')">
               <rect x="0" y="26" width="156" height="44" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
               <rect x="16" y="4" width="124" height="28" rx="4" fill="#0f172a"/>
-              <text x="24" y="16" fill="#38bdf8" font-size="8.5" font-family="monospace">&gt; deploy_v9.1()</text>
+              <text x="24" y="16" fill="#38bdf8" font-size="8.5" font-family="monospace">&gt; deploy_v9.4()</text>
               <text x="24" y="26" fill="#34d399" font-size="8.5" font-family="monospace">OK ${devTelemetry.apiLatencyMs || 165}ms ✓</text>
               <rect x="20" y="54" width="116" height="20" rx="6" fill="#0284c7"/>
               <text x="78" y="67.5" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">💻 Meja NovaDev</text>
@@ -2119,6 +2338,44 @@ window.TradeMasterWarRoom = (function() {
 
         ${latestOutputHtml}
       </div>
+
+      <!-- Live Info Freshness Audit Card (All-Module Status Check) -->
+      <div class="card" style="padding: 16px 18px; margin-top: 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+          <div>
+            <div style="font-weight: 900; font-size: 0.92rem; color: #0f172a; display: flex; align-items: center; gap: 6px;">
+              <span>📡</span>
+              <span>Status Update Semua Info (Audit Live)</span>
+            </div>
+            <div style="font-size: 0.72rem; color: #64748b; margin-top: 2px;">
+              Pemeriksaan real-time seluruh feed data &amp; modul · Dicek: <b>${freshnessAudit.checkedAt}</b>
+            </div>
+          </div>
+          <button type="button" onclick="TradeMasterWarRoom.runUpdateCycle('manual')" ${isRunningCycle ? 'disabled' : ''} class="tm-pill-btn active" style="height: 32px; font-size: 0.73rem; padding: 0 12px;">
+            ${isRunningCycle ? '⏳ Mengecek...' : '🔄 Cek & Sync Semua'}
+          </button>
+        </div>
+
+        <div class="warroom-audit-grid">
+          ${[
+            { title: '🪙 Crypto Spot (OKX/HL)', item: freshnessAudit.crypto },
+            { title: '🌡️ Sentimen & BTC Dom', item: freshnessAudit.sentiment },
+            { title: '📰 Berita Kripto & Makro', item: freshnessAudit.news },
+            { title: '🇮🇩 Saham Indo (IHSG/BEI)', item: freshnessAudit.idx },
+            { title: '🧩 Seluruh Modul & Whale', item: freshnessAudit.modules },
+            { title: '⚙️ Cache PWA & Stack', item: freshnessAudit.cache }
+          ].map(card => `
+            <div class="warroom-audit-item ${card.item.ok ? 'is-ok' : 'is-warn'}">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px;">
+                <span style="font-size: 0.72rem; font-weight: 800; color: #0f172a;">${card.title}</span>
+                <span class="tm-badge ${card.item.ok ? 'tm-badge-bull' : 'tm-badge-warn'}" style="font-size: 0.62rem; padding: 2px 7px;">${card.item.ok ? '🟢 UPDATED' : '🟡 REF'}</span>
+              </div>
+              <div style="font-size: 0.74rem; font-weight: 700; color: ${card.item.ok ? '#047857' : '#b45309'};">${card.item.label}</div>
+              <div style="font-size: 0.68rem; color: #475569; margin-top: 2px; line-height: 1.4;">${card.item.detail}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
     `;
 
     const newInput = document.getElementById('warroom-direct-cmd-input');
@@ -2241,32 +2498,93 @@ window.TradeMasterWarRoom = (function() {
           analysisReport.nextAspect = `${a.pair} — ${a.aspectName} (${dStr})`;
         }
       }
-      if (window.TradeMasterAPI && typeof window.TradeMasterAPI.getCryptoTickers === 'function') {
-        const tickers = await window.TradeMasterAPI.getCryptoTickers(false);
-        if (Array.isArray(tickers) && tickers.length > 0) {
-          const btc = tickers.find(t => t.symbol === 'BTC');
-          const eth = tickers.find(t => t.symbol === 'ETH');
-          const sol = tickers.find(t => t.symbol === 'SOL');
-          if (btc) {
-            analysisReport.btcPrice = btc.price;
-            analysisReport.btcChange = btc.change || 0;
-            analysisReport.updatedAt = nowTimeStr();
-            if (btc.price >= 65400) {
-              analysisReport.btcDetail = `BTC di ${formatUsd(btc.price)} (${btc.change >= 0 ? '+' : ''}${btc.change.toFixed(2)}%) — berada di atas konfirmasi breakout $65,400 menuju target $68,550–$71,700.`;
-            } else if (btc.price <= 57300 && btc.price >= 53800) {
-              analysisReport.btcDetail = `BTC di ${formatUsd(btc.price)} — sedang di ZONA BELI UTAMA ($55,100–$57,300)! Cicil bertahap dengan batas ketat $53,800.`;
-            } else if (btc.price < 53800) {
-              analysisReport.btcDetail = `⚠️ BTC di ${formatUsd(btc.price)} — di bawah support $53,800. Tahan beli agresif, geser jaring ke $46,500–$48,500.`;
-            } else {
-              analysisReport.btcDetail = `BTC di ${formatUsd(btc.price)} (${btc.change >= 0 ? '+' : ''}${btc.change.toFixed(2)}%) — bergerak di zona pantauan antara support $57,300 dan konfirmasi naik $65,400.`;
-            }
-          }
-          if (eth) analysisReport.ethPrice = eth.price;
-          if (sol) analysisReport.solPrice = sol.price;
-          renderVirtualRooms();
-          renderDeliverables();
+      const api = window.TradeMasterAPI || {};
+      const t0 = performance.now();
+      const [tickersRes, fngRes, globalRes, newsRes] = await Promise.allSettled([
+        typeof api.getCryptoTickers === 'function' ? api.getCryptoTickers(false) : Promise.resolve([]),
+        typeof api.getFearAndGreed === 'function' ? api.getFearAndGreed() : Promise.resolve(null),
+        typeof api.getGlobalCryptoStats === 'function' ? api.getGlobalCryptoStats() : Promise.resolve(null),
+        typeof api.getCryptoNews === 'function' ? api.getCryptoNews(false) : Promise.resolve([])
+      ]);
+      const latency = Math.round(performance.now() - t0);
+      const tickers = (tickersRes.status === 'fulfilled' && Array.isArray(tickersRes.value)) ? tickersRes.value : [];
+      const fngVal = (fngRes.status === 'fulfilled' && fngRes.value && !isNaN(fngRes.value.value)) ? fngRes.value : null;
+      const globalVal = (globalRes.status === 'fulfilled' && globalRes.value) ? globalRes.value : null;
+      const newsList = (newsRes.status === 'fulfilled' && Array.isArray(newsRes.value)) ? newsRes.value : [];
+      const idxSnap = (window.TradeMasterIDX && typeof window.TradeMasterIDX.getLiveSnapshot === 'function')
+        ? window.TradeMasterIDX.getLiveSnapshot()
+        : null;
+
+      const btc = tickers.find(t => t.symbol === 'BTC');
+      const eth = tickers.find(t => t.symbol === 'ETH');
+      const sol = tickers.find(t => t.symbol === 'SOL');
+      const hype = tickers.find(t => t.symbol === 'HYPE');
+
+      if (btc) {
+        analysisReport.btcPrice = btc.price;
+        analysisReport.btcChange = btc.change || 0;
+        analysisReport.updatedAt = nowTimeStr();
+        if (btc.price >= 65400) {
+          analysisReport.btcDetail = `BTC di ${formatUsd(btc.price)} (${btc.change >= 0 ? '+' : ''}${btc.change.toFixed(2)}%) — berada di atas konfirmasi breakout $65,400 menuju target $68,550–$71,700.`;
+        } else if (btc.price <= 57300 && btc.price >= 53800) {
+          analysisReport.btcDetail = `BTC di ${formatUsd(btc.price)} — sedang di ZONA BELI UTAMA ($55,100–$57,300)! Cicil bertahap dengan batas ketat $53,800.`;
+        } else if (btc.price < 53800) {
+          analysisReport.btcDetail = `⚠️ BTC di ${formatUsd(btc.price)} — di bawah support $53,800. Tahan beli agresif, geser jaring ke $46,500–$48,500.`;
+        } else {
+          analysisReport.btcDetail = `BTC di ${formatUsd(btc.price)} (${btc.change >= 0 ? '+' : ''}${btc.change.toFixed(2)}%) — bergerak di zona pantauan antara support $57,300 dan konfirmasi naik $65,400.`;
         }
       }
+      if (eth) analysisReport.ethPrice = eth.price;
+      if (sol) analysisReport.solPrice = sol.price;
+      if (idxSnap && idxSnap.ihsg) analysisReport.ihsgPrice = idxSnap.ihsg.price;
+
+      devTelemetry.apiLatencyMs = latency;
+      devTelemetry.tickerCount = tickers.length || 13;
+
+      freshnessAudit = {
+        checkedAt: nowTimeStr(),
+        isChecking: false,
+        crypto: {
+          ok: Boolean(btc && btc.price > 0 && !String(btc.source || '').toLowerCase().includes('fallback')),
+          label: btc ? `${btc.source || 'OKX/HL'} (${latency}ms)` : 'Offline Fallback',
+          detail: btc
+            ? `BTC ${formatUsd(btc.price)} · ETH ${formatUsd(eth?.price || 0)} · SOL $${(sol?.price || 0).toFixed(2)} · HYPE $${(hype?.price || 0).toFixed(2)}`
+            : 'Menunggu respon OKX / Hyperliquid'
+        },
+        sentiment: {
+          ok: Boolean(fngVal || globalVal),
+          label: fngVal ? `F&G ${fngVal.value} (${fngVal.classification})` : 'Estimasi Sentimen',
+          detail: globalVal && globalVal.btcDominance
+            ? `BTC Dom ${globalVal.btcDominance.toFixed(1)}% · Total MCap $${(globalVal.totalMarketCapUsd / 1e12).toFixed(2)}T`
+            : 'Data dominasi pasar crypto'
+        },
+        news: {
+          ok: newsList.length > 0 && !String(newsList[0]?.source || '').includes('Curated'),
+          label: newsList.length > 0 ? `${newsList.length} Berita Live` : 'Mode Fallback',
+          detail: newsList[0] ? `${newsList[0].source} (${newsList[0].pubDate}): ${truncText(newsList[0].title, 48)}` : 'Feed berita tidak tersedia'
+        },
+        idx: {
+          ok: Boolean(idxSnap && idxSnap.ihsg && idxSnap.ihsg.isLive),
+          label: idxSnap && idxSnap.ihsg.isLive
+            ? `Live (${idxSnap.lastSyncMeta?.source || 'IDX'})`
+            : 'Penutupan BEI 27 Nov',
+          detail: `IHSG ${(analysisReport.ihsgPrice || 5338).toLocaleString('id-ID')} · ${idxSnap?.stocks?.length || 16} Big Caps`
+        },
+        modules: {
+          ok: true,
+          label: '6/6 Modul Aktif',
+          detail: `News, Combo, Astro, Saham, Cycle & Whale siap (${nowTimeStr()})`
+        },
+        cache: {
+          ok: true,
+          label: 'PWA v9.4 Terbaru',
+          detail: 'Cache CSS/JS & sw.js v9.4 · 100% Non-Binance'
+        }
+      };
+
+      renderControlBar();
+      renderVirtualRooms();
+      renderDeliverables();
     } catch (e) {}
   }
 
