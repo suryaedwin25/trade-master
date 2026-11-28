@@ -9,6 +9,7 @@ window.TradeMasterWarRoom = (function() {
   const STORAGE_CHATS_KEY = 'trademaster_warroom_chats_v1';
   const STORAGE_AGENT_KEY = 'trademaster_warroom_agent_v1';
   const STORAGE_GH_TOKEN_KEY = 'trademaster_github_pat_v1';
+  const STORAGE_GEMINI_KEY = 'trademaster_gemini_api_key_v1';
   const STORAGE_AUTO_TG_KEY = 'trademaster_warroom_auto_tg_v1';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let activeBridgeUrl = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
@@ -708,6 +709,135 @@ window.TradeMasterWarRoom = (function() {
 
   function getGitHubToken() {
     try { return localStorage.getItem(STORAGE_GH_TOKEN_KEY) || ''; } catch (e) { return ''; }
+  }
+
+  function getGeminiKey() {
+    try { return (localStorage.getItem(STORAGE_GEMINI_KEY) || '').trim(); } catch (e) { return ''; }
+  }
+
+  async function configureGeminiKey() {
+    const current = getGeminiKey();
+    const key = prompt(
+      '🧠 Hubungkan Otak AI Asli (Google Gemini — Gratis!)\n\n' +
+      'Biar AstraQuant, VegaPM, dan NovaDev benar-benar mikir sendiri & nyambung diajak diskusi 2 arah (bukan template!), masukkan Gemini API Key Anda.\n' +
+      'Ambil gratis di: https://aistudio.google.com/apikey\n' +
+      '(Key hanya disimpan lokal di browser HP/PC Anda).\n\n' +
+      'Kosongkan & klik OK untuk menonaktifkan:',
+      current
+    );
+    if (key === null) return;
+    const clean = key.replace(/\s+/g, '');
+    try {
+      if (clean) {
+        localStorage.setItem(STORAGE_GEMINI_KEY, clean);
+        const testRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(clean)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Balas singkat: OK' }] }] })
+        });
+        if (testRes.ok) {
+          alert('✅ Gemini AI TERHUBUNG! Sekarang AstraQuant, VegaPM, dan NovaDev pakai otak AI asli untuk diskusi 2 arah.');
+          pushLog('pm', '🧠 Otak AI Gemini 2.5 Flash aktif untuk seluruh tim (Astra, Vega, Nova)!', 'GEMINI AI ON', true);
+        } else {
+          let err = `HTTP ${testRes.status}`;
+          try { const j = await testRes.json(); if (j.error && j.error.message) err += `: ${j.error.message}`; } catch (e) {}
+          alert(`❌ Gemini API Key ditolak (${err}). Pastikan key dari aistudio.google.com/apikey benar.`);
+        }
+      } else {
+        localStorage.removeItem(STORAGE_GEMINI_KEY);
+        pushLog('pm', 'Gemini AI Key dihapus (kembali ke mode lokal).', 'GEMINI OFF', false);
+      }
+    } catch (e) {
+      alert('Gagal tes Gemini Key: ' + e.message);
+    }
+    renderControlBar();
+    renderFocusPanel();
+  }
+
+  async function callRealGeminiEmployee(agentId, userText) {
+    const apiKey = getGeminiKey();
+    if (!apiKey) return null;
+
+    // Gather live TradeMaster snapshot so all 3 employees have real-time awareness
+    let liveMarketStr = `BTC ${analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'live'}, IHSG ${(analysisReport.ihsgPrice || 5338).toLocaleString('id-ID')}`;
+    try {
+      if (window.TradeMasterAPI && typeof window.TradeMasterAPI.getCryptoTickers === 'function') {
+        const tickers = await window.TradeMasterAPI.getCryptoTickers(false);
+        if (Array.isArray(tickers) && tickers.length > 0) {
+          const watch = ['BTC', 'ETH', 'SOL', 'HYPE', 'TAO', 'PAXG', 'SUI', 'VVV'];
+          const parts = watch.map(sym => {
+            const t = tickers.find(x => (x.symbol || '').toUpperCase() === sym);
+            if (!t || !t.price) return null;
+            const pStr = t.price >= 100 ? `$${Math.round(t.price).toLocaleString('en-US')}` : `$${t.price.toFixed(2)}`;
+            return `${sym === 'PAXG' ? 'GOLD(PAXG)' : sym}: ${pStr} (${(t.change || 0) >= 0 ? '+' : ''}${(t.change || 0).toFixed(1)}%)`;
+          }).filter(Boolean);
+          if (parts.length > 0) liveMarketStr = parts.join(' | ');
+        }
+      }
+    } catch (e) {}
+
+    const openBacklog = tasks.filter(t => t.status !== 'DONE').slice(0, 5).map(t => `- [${t.owner}] ${t.title}`).join('\n') || '- (kosong)';
+
+    const personas = {
+      analyst: `Kamu adalah AstraQuant, Senior Quant & Astronacci Trader di TradeMaster. Bicaralah seperti rekan kerja trader sungguhan dalam Bahasa Indonesia yang santai, tajam, lugas, dan punya pendirian sendiri (JANGAN kaku seperti bot/template AI). Selalu jawab tepat sesuai pertanyaan/aset yang ditanyakan user. Berani menahan user kalau FOMO/all-in, berikan level harga konkret (entry, SL, TP, RRR) dan timing Astronacci jika relevan, lalu ajak diskusi 2 arah secara natural.`,
+      pm: `Kamu adalah VegaPM, Head of Product Trading di TradeMaster (platform PWA tema putih bersih untuk Crypto Arist MD/Astronacci, Macro & News, Saham Indo IHSG/Big Caps, Whale Radar, dan AI Studio). Bicaralah seperti rekan kerja Head of Product manusia sungguhan dalam Bahasa Indonesia yang santai-profesional, kritis, punya inisiatif & ide sendiri untuk mengembangkan produk, dan selalu nyambung dengan pertanyaan user (JANGAN pakai template kaku).`,
+      engineer: `Kamu adalah NovaDev, Principal Full-Stack Engineer di TradeMaster (HTML/CSS/Vanilla JS, PWA Android, API 100% Non-Binance OKX/Hyperliquid/CoinGecko, GitHub Pages, Local Bridge localhost:8787). Bicaralah seperti engineer senior sungguhan dalam Bahasa Indonesia yang lugas, pragmatis, punya opini arsitektur sendiri, dan selalu menjawab tepat sesuai pertanyaan teknis user.`
+    };
+
+    const sysPrompt = `${personas[agentId] || personas.pm}\n\n` +
+      `KONTEKS LIVE TRADEMASTER SAAT INI (${nowTimeStr()}):\n` +
+      `• Harga Crypto Live: ${liveMarketStr}\n` +
+      `• IHSG BEI (Tutup 27 Nov 2026): ${(analysisReport.ihsgPrice || 5338).toLocaleString('id-ID')} (+1,84%) | BBCA 6.000, BBRI 3.100, BMRI 4.000, BBNI 3.580, ANTM 2.720, TLKM 3.730\n` +
+      `• Aspek Planet Terdekat (Ephemeris): ${analysisReport.nextAspect}\n` +
+      `• Backlog Terbuka:\n${openBacklog}\n\n` +
+      `ATURAN FORMAT: Jawab ringkas tapi berbobot (maks 2-4 paragraf pendek atau poin rapi bila perlu), pakai <b>bold</b> untuk penekanan penting, jangan pernah keluar dari peranmu, dan JANGAN menyapa berulang-ulang jika sedang di tengah percakapan.`;
+
+    // Build real multi-turn conversation history (last 8 messages)
+    const history = (chats[agentId] || []).slice(-9, -1).map(m => ({
+      role: m.sender === 'user' ? 'user' : 'model',
+      parts: [{ text: (m.html || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').slice(0, 1200) }]
+    })).filter(x => x.parts[0].text.trim().length > 0);
+
+    history.push({ role: 'user', parts: [{ text: userText }] });
+
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: sysPrompt }] },
+          contents: history,
+          generationConfig: { temperature: 0.75, maxOutputTokens: 900 }
+        })
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      const rawText = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
+        ? data.candidates[0].content.parts.map(p => p.text || '').join('')
+        : '';
+      if (!rawText.trim()) return null;
+
+      // Convert basic markdown bold & newlines cleanly to safe HTML
+      const formattedHtml = rawText
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/&lt;b&gt;(.*?)&lt;\/b&gt;/gi, '<b>$1</b>')
+        .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\n/g, '<br>');
+
+      const actions = agentId === 'analyst'
+        ? [{ label: '✈️ Kirim ke Telegram', type: 'send_telegram' }]
+        : [{ label: '🚀 Eksekusi ke Kode & GitHub', type: 'execute_custom_dev', payload: userText, primary: true }];
+
+      if (agentId === 'analyst') {
+        lastAnalystReply = { prompt: userText, time: nowTimeStr(), html: formattedHtml };
+        lastAnalystContext = { topic: truncText(userText, 50), plain: rawText };
+      }
+
+      return { tag: '🧠 GEMINI LIVE', html: formattedHtml, actions };
+    } catch (e) {
+      return null;
+    }
   }
 
   async function checkLocalBridge() {
@@ -2351,14 +2481,21 @@ window.TradeMasterWarRoom = (function() {
     scrollChatToBottom();
 
     try {
-      await sleep(agentId === 'analyst' ? 280 : 420);
-      let reply;
-      if (agentId === 'pm') {
-        reply = buildVegaPMReply(text);
-      } else if (agentId === 'analyst') {
-        reply = await buildAstraQuantReply(text);
-      } else {
-        reply = buildNovaDevReply(text);
+      await sleep(agentId === 'analyst' ? 220 : 280);
+      // 1. Try REAL Gemini 2.5 Flash AI Employee brain first (true 2-way human intelligence!)
+      let reply = await callRealGeminiEmployee(agentId, text);
+      // 2. Fallback to local engine if Gemini API Key is not configured yet
+      if (!reply) {
+        if (agentId === 'pm') {
+          reply = buildVegaPMReply(text);
+        } else if (agentId === 'analyst') {
+          reply = await buildAstraQuantReply(text);
+        } else {
+          reply = buildNovaDevReply(text);
+        }
+        if (!getGeminiKey()) {
+          reply.html += `<div style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed #e2e8f0; font-size: 0.68rem; color: #64748b;">💡 <i>Mode lokal (rule-based). Mau saya mikir bebas 100% pakai AI asli? Klik <b>⚙️ Pengaturan → 🧠 Connect Gemini AI</b> (gratis).</i></div>`;
+        }
       }
       isTyping[agentId] = false;
       appendChatMsg(agentId, {
@@ -2611,10 +2748,15 @@ window.TradeMasterWarRoom = (function() {
       ? `<span class="tm-badge tm-badge-info">✈️ Auto-TG: ON</span>`
       : `<span class="tm-badge tm-badge-warn">⚠️ TG Belum Setup</span>`;
 
+    const aiBadge = getGeminiKey()
+      ? `<span class="tm-badge tm-badge-bull">🧠 Gemini AI: ON</span>`
+      : `<button type="button" onclick="TradeMasterWarRoom.configureGeminiKey()" class="tm-badge tm-badge-warn" style="cursor: pointer;">🧠 Aktifkan Otak AI (Gratis)</button>`;
+
     el.innerHTML = `
       <div class="card" style="padding: 12px 16px;">
         <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            ${aiBadge}
             ${bridgeBadge}
             ${tgBadge}
             <span style="font-size: 0.74rem; color: #64748b; font-weight: 600;">${isRunningCycle ? '⚡ Tim sedang sinkronisasi...' : `Update ${analysisReport.updatedAt}`}</span>
@@ -2634,6 +2776,9 @@ window.TradeMasterWarRoom = (function() {
 
         ${showSettings ? `
           <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #f1f5f9; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+            <button type="button" onclick="TradeMasterWarRoom.configureGeminiKey()" class="tm-pill-btn ${getGeminiKey() ? 'active' : ''}" style="font-size: 0.74rem;">
+              ${getGeminiKey() ? '🧠 Gemini AI: Terhubung' : '🧠 Connect Gemini AI (Gratis)'}
+            </button>
             <button type="button" onclick="TradeMasterWarRoom.toggleAutoMode()" class="tm-pill-btn ${autoEnabled ? 'active' : ''}" style="font-size: 0.74rem;">
               ${autoEnabled ? '🔄 Auto-Check 60d: ON' : '⏸️ Auto-Check 60d: OFF'}
             </button>
@@ -3882,6 +4027,7 @@ window.TradeMasterWarRoom = (function() {
     sendDirectAgentCommand,
     askAnalystDirect,
     configureGitHubToken,
+    configureGeminiKey,
     copyAntigravityPrompt,
     checkLocalBridge
   };
