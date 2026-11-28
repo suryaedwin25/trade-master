@@ -6,6 +6,8 @@ window.TradeMasterWarRoom = (function() {
 
   const STORAGE_LOGS_KEY = 'trademaster_warroom_logs_v2';
   const STORAGE_TASKS_KEY = 'trademaster_warroom_tasks_v2';
+  const STORAGE_GH_TOKEN_KEY = 'trademaster_github_pat_v1';
+  const GITHUB_REPO = 'suryaedwin25/trade-master';
 
   const AGENTS = {
     analyst: {
@@ -13,18 +15,18 @@ window.TradeMasterWarRoom = (function() {
       room: 'analysis',
       roomLabel: '📊 Analysis Room',
       name: 'AstraQuant',
-      role: 'Senior Analyst / Trader',
+      role: 'Elite Quant & Astronacci Analyst (98% Filter)',
       emoji: '📊',
       color: '#059669',
       bg: '#ecfdf5',
       border: '#a7f3d0',
       responsibilities: [
-        'Analisa mendalam BTC/Crypto live (OKX & Hyperliquid) + siklus Astronacci s/d Des 2027.',
-        'Memantau IHSG (5.338) & 16 Big Caps BEI, mencari zona beli aman & batas bahaya.',
-        'Mengirim sinyal otomatis ke Development Room setiap kali ada perubahan pasar/data yang perlu di-update.'
+        'Hanya meloloskan setup konfluensi tinggi (Time Support + Ephemeris + PRZ + RRR 1:10).',
+        'Memantau harga live BTC/Crypto (OKX & Hyperliquid) + IHSG (5.338) & 16 Big Caps BEI.',
+        'Mengirim sinyal update otomatis ke Dev Room saat harga menyentuh zona beli / batas bahaya.'
       ],
       status: 'STANDBY',
-      currentTask: 'Siap memindai BTC, Ephemeris & IHSG...',
+      currentTask: 'Siap memindai setup konfluensi tinggi BTC & IHSG...',
       progress: 100
     },
     pm: {
@@ -32,18 +34,18 @@ window.TradeMasterWarRoom = (function() {
       room: 'dev',
       roomLabel: '💻 Dev Room',
       name: 'VegaPM',
-      role: 'Product Manager',
+      role: 'Head of Product Trading',
       emoji: '📋',
       color: '#4f46e5',
       bg: '#eef2ff',
       border: '#c7d2fe',
       responsibilities: [
-        'Menerima laporan otomatis dari Analysis Room & memutuskan apakah dashboard perlu diperbarui.',
-        'Menjaga kejelasan bahasa Indonesia (sebab-akibat) & UX mobile tanpa geser layar.',
-        'Mengatur prioritas Sprint Backlog & menugaskan eksekusi teknis ke Full-Stack Engineer.'
+        'Menyusun Product Plan (PRD), arsitektur UI/UX Trading, & target file kode dari setiap permintaan.',
+        'Memastikan bahasa Indonesia jernih (sebab-akibat) & tampilan zero-scroll di HP Android.',
+        'Meneruskan spesifikasi teknis & tiket GitHub ke Principal Full-Stack Engineer.'
       ],
       status: 'STANDBY',
-      currentTask: 'Menunggu sinyal update dari Analysis Room...',
+      currentTask: 'Siap menyusun Product Plan & review UI Trading...',
       progress: 100
     },
     engineer: {
@@ -51,18 +53,18 @@ window.TradeMasterWarRoom = (function() {
       room: 'dev',
       roomLabel: '💻 Dev Room',
       name: 'NovaDev',
-      role: 'Full-Stack Engineer',
+      role: 'Principal Full-Stack Engineer',
       emoji: '💻',
       color: '#0284c7',
       bg: '#f0f9ff',
       border: '#bae6fd',
       responsibilities: [
-        'Mengeksekusi pembaruan data live ke seluruh modul (Arist MD, Astronacci, Saham Indo, 4Y Cycle).',
-        'Menjaga kesehatan API 100% Non-Binance (OKX, Hyperliquid, Coinbase WS, Multi-Proxy BEI).',
-        'Memastikan PWA Android, Service Worker, & performa mobile tetap cepat tanpa error.'
+        'Mengeksekusi pembaruan modul live, cek API Non-Binance, & sinkronisasi PWA Service Worker.',
+        'Mengirim tiket perubahan kode langsung ke GitHub repo (suryaedwin25/trade-master) via GitHub API.',
+        'Menjaga performa, keamanan, dan stabilitas seluruh fitur desktop & Android PWA.'
       ],
       status: 'STANDBY',
-      currentTask: 'Memantau latensi API & kesiapan sinkronisasi...',
+      currentTask: 'Siap eksekusi sinkronisasi & push tiket ke GitHub...',
       progress: 100
     }
   };
@@ -368,7 +370,69 @@ window.TradeMasterWarRoom = (function() {
     }
   }
 
-  // Execute a specific user-assigned task immediately
+  function getGitHubToken() {
+    try { return localStorage.getItem(STORAGE_GH_TOKEN_KEY) || ''; } catch (e) { return ''; }
+  }
+
+  function configureGitHubToken() {
+    const current = getGitHubToken();
+    const token = prompt(
+      '🔗 Hubungkan GitHub Repo (suryaedwin25/trade-master)\n\n' +
+      'Masukkan GitHub Personal Access Token (PAT dengan izin repo/issues) agar Dev Room bisa langsung membuat tiket/commit ke repo GitHub Anda.\n' +
+      '(Token hanya disimpan lokal di browser HP/PC Anda, tidak pernah di-upload ke repo).\n\n' +
+      'Kosongkan & klik OK untuk memutus koneksi:',
+      current
+    );
+    if (token === null) return;
+    try {
+      if (token.trim()) {
+        localStorage.setItem(STORAGE_GH_TOKEN_KEY, token.trim());
+        pushLog('engineer', '🔗 GitHub Repo Bridge TERHUBUNG ke suryaedwin25/trade-master! Sekarang setiap rencana dari Head of Product bisa langsung dikirim ke repo GitHub.', 'GITHUB CONNECTED', true);
+      } else {
+        localStorage.removeItem(STORAGE_GH_TOKEN_KEY);
+        pushLog('engineer', 'Koneksi GitHub PAT diputus. Anda tetap bisa salin Plan eksekusi ke Antigravity.', 'GITHUB DISCONNECTED', false);
+      }
+    } catch (e) {}
+    renderControlBar();
+  }
+
+  async function pushTaskToGitHub(task) {
+    const token = getGitHubToken();
+    if (!token) return { pushed: false, url: '' };
+    try {
+      const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/issues`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          title: `[AI War Room] ${task.title}`,
+          body: `### Product Plan (VegaPM — Head of Product Trading)\n${task.plan || task.result}\n\n---\n*Auto-dispatched from TradeMaster AI War Room*`,
+          labels: ['ai-warroom', task.owner || 'pm']
+        })
+      });
+      if (!res.ok) return { pushed: false, url: '' };
+      const data = await res.json();
+      return { pushed: true, url: data.html_url || '' };
+    } catch (e) {
+      return { pushed: false, url: '' };
+    }
+  }
+
+  function copyAntigravityPrompt(taskId) {
+    const t = tasks.find(x => x.id === taskId);
+    if (!t) return;
+    const promptText = `Tolong jalankan tim agent (head-of-product-trading & principal-fullstack-dev) untuk mengeksekusi tugas ini ke kode TradeMaster lalu git commit & push ke GitHub:\n\nTugas: ${t.title}\nPlan PM:\n${t.plan || t.result || 'Susun plan UI/UX lalu implementasikan langsung ke kode dan push ke origin/main.'}`;
+    navigator.clipboard.writeText(promptText).then(() => {
+      alert('📋 Plan eksekusi sudah disalin! Paste langsung di chat Antigravity agar kode langsung diubah & di-push ke GitHub.');
+    }).catch(() => {
+      prompt('Salin teks ini lalu paste ke chat Antigravity:', promptText);
+    });
+  }
+
+  // Execute a specific user-assigned task immediately with REAL structured Product Plan + Dev Handoff
   async function executeTask(taskId) {
     const t = tasks.find(x => x.id === taskId);
     if (!t || t.isExecuting) return;
@@ -380,8 +444,8 @@ window.TradeMasterWarRoom = (function() {
     const q = t.title.toLowerCase();
 
     try {
-      setAgentState(owner, 'WORKING', `Mengerjakan tugas: "${t.title}"`, 35, `Kerjakan: ${t.title}`);
-      pushLog(owner, `Siap Bos! Langsung saya kerjakan tugas: "${t.title}"...`, 'KERJAKAN TUGAS', false);
+      setAgentState(owner, 'WORKING', `Menyusun rencana & eksekusi: "${t.title}"`, 30, `Susun plan: ${t.title}`);
+      pushLog(owner, `Siap Bos! Saya langsung proses tugas: "${t.title}". Menyusun Product Plan & langkah eksekusi teknis...`, 'KERJAKAN TUGAS', false);
       await sleep(750);
 
       const btcNow = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'live spot';
@@ -389,35 +453,68 @@ window.TradeMasterWarRoom = (function() {
         ? window.TradeMasterIDX.getIhsgPrice().toLocaleString('id-ID')
         : '5.338';
 
+      // Smart target file detection for concrete engineering plan
+      const targetFiles = [];
+      if (q.includes('ui') || q.includes('tampilan') || q.includes('mobile') || q.includes('warna') || q.includes('layout')) targetFiles.push('src/styles/main.css', 'index.html');
+      if (q.includes('whale') || q.includes('long') || q.includes('short')) targetFiles.push('src/js/whale-radar.js');
+      if (q.includes('ihsg') || q.includes('saham') || q.includes('bbri') || q.includes('bbca')) targetFiles.push('src/js/idx-astronacci.js');
+      if (q.includes('btc') || q.includes('astronacci') || q.includes('planet') || q.includes('crypto')) targetFiles.push('src/js/astronacci.js', 'src/js/ephemeris.js');
+      if (targetFiles.length === 0) targetFiles.push('index.html', 'src/styles/main.css', 'src/js/warroom.js');
+
+      let planText = '';
       let resultText = '';
-      if (owner === 'analyst') {
-        bridgeState = { active: true, direction: 'ANALYSIS_TO_DEV', statusText: `📡 Analysis Room mengirim hasil tugas ke Dev Room`, updateNeeded: true, lastCheck: nowTimeStr() };
+
+      if (owner === 'pm') {
+        planText = `1. Audit UX & Tujuan: "${t.title}" (prioritas keterbacaan instan di Desktop & HP Android tanpa geser layar).\n` +
+          `2. File Target Kode: ${targetFiles.join(', ')} + bump cache sw.js.\n` +
+          `3. Kriteria Lolos (QA): Tema putih bersih, data live valid, tombol responsif, & langsung di-push ke branch main.`;
+        setAgentState('pm', 'WORKING', 'Meneruskan Product Plan (PRD) ke Principal Full-Stack Engineer...', 75, 'Kirim PRD ke NovaDev!');
+        pushLog('pm', `📋 [PRODUCT PLAN SELESAI] untuk "${t.title}":\n• File Target: ${targetFiles.join(', ')}\n• Standar UX: Mobile zero-scroll + bahasa jelas.\n@NovaDev silakan jalankan sinkronisasi & kirim tiket ke GitHub!`, 'PRD READY', true);
+        await sleep(700);
+        setAgentState('pm', 'DONE', `PRD Selesai: ${t.title}`, 100, 'PRD beres! Diserahkan ke Dev ✅');
+
+        // Auto-handoff to Principal Full-Stack Engineer!
+        setAgentState('engineer', 'WORKING', `Menerima PRD dari Head of Product & menyinkronkan modul...`, 60, 'Proses PRD & cek GitHub...');
+        if (window.TradeMasterContrarian) window.TradeMasterContrarian.refresh();
         if (window.TradeMasterAstronacci) window.TradeMasterAstronacci.refresh();
         if (window.TradeMasterIDX) window.TradeMasterIDX.refresh();
-        resultText = `Analisa selesai untuk "${t.title}": BTC ${btcNow} (Time Support 9 Des), IHSG ${ihsgNow} (Big Banks diskon). Hasil telah dikirim ke Dev Room untuk sinkronisasi.`;
-        pushLog('analyst', resultText, 'SELESAI ANALYST', true);
-        setAgentState('analyst', 'DONE', `Selesai: ${t.title}`, 100, 'Analisa selesai! 📊');
-      } else if (owner === 'pm') {
-        bridgeState = { active: true, direction: 'DEV_TO_ANALYSIS', statusText: `📋 PM mengoordinasikan tugas lintas ruangan`, updateNeeded: false, lastCheck: nowTimeStr() };
-        if (q.includes('ihsg') || q.includes('saham') || q.includes('bbri') || q.includes('bbca')) {
-          if (window.TradeMasterIDX) window.TradeMasterIDX.syncLiveYahooPrices();
-          resultText = `Brief produk PM selesai: Sinkronisasi Saham Indo (IHSG ${ihsgNow} & 16 Big Caps) dijalankan bersama Analysis Room & Engineer.`;
+        if (window.TradeMasterWhaleRadar) window.TradeMasterWhaleRadar.refresh();
+        await sleep(650);
+
+        t.plan = planText;
+        const ghRes = await pushTaskToGitHub(t);
+        if (ghRes.pushed) {
+          resultText = `PRD Head of Product selesai & otomatis dibuatkan GitHub Issue di repo (${ghRes.url}). Modul live browser juga sudah disegarkan.`;
+          pushLog('engineer', `🚀 [GITHUB PUSHED] Tiket kode untuk "${t.title}" berhasil masuk ke repo suryaedwin25/trade-master!`, 'GITHUB ISSUE OK', true);
         } else {
-          if (window.TradeMasterAstronacci) window.TradeMasterAstronacci.refresh();
-          if (window.TradeMasterIDX) window.TradeMasterIDX.refresh();
-          resultText = `Review PM selesai untuk "${t.title}": Spesifikasi bahasa sederhana & layout mobile diverifikasi, dan seluruh modul data sudah disegarkan bersama Engineer.`;
+          resultText = `PRD Head of Product selesai (File target: ${targetFiles.join(', ')}). Data live browser sudah disegarkan. Klik "📋 Kirim ke Antigravity" di bawah agar Principal Dev langsung mengubah kode & git push, atau hubungkan GitHub PAT di atas.`;
+          pushLog('engineer', `✅ PRD diterima & modul live disegarkan. Catatan keamanan browser: untuk edit file & git push permanen ke repo, klik "📋 Kirim ke Antigravity" atau hubungkan GitHub PAT.`, 'SIAP PUSH KODE', true);
         }
-        pushLog('pm', resultText, 'SELESAI PM', true);
-        setAgentState('pm', 'DONE', `Selesai: ${t.title}`, 100, 'Tugas PM beres! ✅');
+        setAgentState('engineer', 'DONE', `Siap implementasi: ${targetFiles[0]}`, 100, 'PRD & sync siap! 💻');
+      } else if (owner === 'analyst') {
+        bridgeState = { active: true, direction: 'ANALYSIS_TO_DEV', statusText: `📡 Analysis Room mengirim hasil riset ke Dev Room`, updateNeeded: true, lastCheck: nowTimeStr() };
+        if (window.TradeMasterAstronacci) window.TradeMasterAstronacci.refresh();
+        if (window.TradeMasterIDX) window.TradeMasterIDX.refresh();
+        planText = `Analisa Konfluensi Tinggi (98% Filter) untuk "${t.title}": BTC ${btcNow} (Time Support 9 Des, PRZ $55.1k–$57.3k), IHSG ${ihsgNow} (Support 5.100, Big Banks diskon).`;
+        resultText = planText;
+        t.plan = planText;
+        pushLog('analyst', resultText, 'SELESAI ANALYST', true);
+        setAgentState('analyst', 'DONE', `Selesai riset: ${t.title}`, 100, 'Riset konfluensi beres! 📊');
       } else {
-        bridgeState = { active: true, direction: 'DEV_TO_ANALYSIS', statusText: `💻 Engineer selesai sync sistem`, updateNeeded: false, lastCheck: nowTimeStr() };
+        setAgentState('engineer', 'WORKING', `Cek modul, API Non-Binance & GitHub Bridge untuk "${t.title}"...`, 65, 'Sync modul & cek GitHub...');
         if (window.TradeMasterContrarian) window.TradeMasterContrarian.refresh();
         if (window.TradeMasterAstronacci) window.TradeMasterAstronacci.refresh();
         if (window.TradeMasterIDX) window.TradeMasterIDX.syncLiveYahooPrices();
+        if (window.TradeMasterWhaleRadar) window.TradeMasterWhaleRadar.refresh();
         if (window.TradeMasterCycle) window.TradeMasterCycle.refresh();
-        resultText = `Eksekusi teknis Engineer selesai untuk "${t.title}": Semua modul dashboard & API Non-Binance tersinkron ulang tanpa error.`;
+        planText = `Target file: ${targetFiles.join(', ')} + bump sw.js.`;
+        t.plan = planText;
+        const ghRes = await pushTaskToGitHub(t);
+        resultText = ghRes.pushed
+          ? `Eksekusi teknis selesai & tiket otomatis masuk GitHub (${ghRes.url}). Semua 5 modul live tersinkron.`
+          : `Semua 5 modul live tersinkron. Target file kode: ${targetFiles.join(', ')}. Klik "📋 Kirim ke Antigravity" untuk eksekusi edit kode + git push permanen.`;
         pushLog('engineer', resultText, 'SELESAI ENGINEER', true);
-        setAgentState('engineer', 'DONE', `Selesai: ${t.title}`, 100, 'Sync teknis beres! 💻');
+        setAgentState('engineer', 'DONE', `Sync selesai: ${t.title}`, 100, 'Eksekusi teknis beres! 💻');
       }
 
       t.status = 'DONE';
@@ -537,6 +634,9 @@ window.TradeMasterWarRoom = (function() {
             </button>
             <button type="button" onclick="TradeMasterWarRoom.toggleAutoMode()" style="padding: 8px 12px; border-radius: 8px; background: ${autoEnabled ? '#ecfdf5' : '#f8fafc'}; color: ${autoEnabled ? '#047857' : '#334155'}; border: 1px solid ${autoEnabled ? '#6ee7b7' : '#cbd5e1'}; font-size: 0.76rem; font-weight: 700; cursor: pointer;">
               ${autoEnabled ? '🔄 Auto-Check: ON (60d)' : '⏸️ Auto-Check: OFF'}
+            </button>
+            <button type="button" onclick="TradeMasterWarRoom.configureGitHubToken()" style="padding: 8px 12px; border-radius: 8px; background: ${getGitHubToken() ? '#ecfdf5' : '#f8fafc'}; color: ${getGitHubToken() ? '#047857' : '#0f172a'}; border: 1px solid ${getGitHubToken() ? '#6ee7b7' : '#cbd5e1'}; font-size: 0.76rem; font-weight: 700; cursor: pointer;">
+              ${getGitHubToken() ? '🔗 GitHub: Terhubung' : '⚙️ Connect GitHub'}
             </button>
             <button type="button" onclick="TradeMasterWarRoom.sendBriefToTelegram()" style="padding: 8px 12px; border-radius: 8px; background: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd; font-size: 0.76rem; font-weight: 700; cursor: pointer;">
               ✈️ Telegram
@@ -864,7 +964,11 @@ window.TradeMasterWarRoom = (function() {
                 <button type="button" onclick="TradeMasterWarRoom.deleteTask(${t.id})" title="Hapus tugas" style="background: none; border: none; color: #94a3b8; font-size: 0.78rem; cursor: pointer; padding: 2px 4px;">✕</button>
               </div>
             </div>
-            ${t.result ? `<div style="margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: ${ag.bg}; border-left: 3px solid ${ag.color}; font-size: 0.74rem; color: #1e293b; line-height: 1.5;"><b>Hasil ${ag.name}:</b> ${t.result}</div>` : ''}
+            ${t.result ? `<div style="margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: ${ag.bg}; border-left: 3px solid ${ag.color}; font-size: 0.74rem; color: #1e293b; line-height: 1.5;">
+              <div><b>Hasil ${ag.name} (${ag.role}):</b> ${t.result}</div>
+              ${t.plan ? `<pre style="margin: 6px 0 0 0; white-space: pre-wrap; font-family: inherit; font-size: 0.72rem; color: #334155; background: #ffffff; padding: 6px 8px; border-radius: 6px; border: 1px solid #e2e8f0;">${t.plan}</pre>` : ''}
+              <div style="margin-top: 6px;"><button type="button" onclick="TradeMasterWarRoom.copyAntigravityPrompt(${t.id})" style="padding: 4px 9px; border-radius: 6px; background: #4f46e5; color: #ffffff; border: none; font-size: 0.68rem; font-weight: 800; cursor: pointer;">📋 Kirim Plan ke Antigravity (Edit Kode & Push)</button></div>
+            </div>` : ''}
           </div>
         `;
       }).join('');
@@ -940,6 +1044,8 @@ window.TradeMasterWarRoom = (function() {
     deleteTask,
     toggleTaskStatus,
     sendBriefToTelegram,
-    pingAgent
+    pingAgent,
+    configureGitHubToken,
+    copyAntigravityPrompt
   };
 })();
