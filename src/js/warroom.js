@@ -116,7 +116,7 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '5/5 Modul Aktif',
-    pwaVersion: 'v8.0 (Clean White & Live IDX)',
+    pwaVersion: 'v8.1 (News Media Hub + Gambar)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -361,14 +361,18 @@ window.TradeMasterWarRoom = (function() {
         window.TradeMasterCycle.refresh();
         healthyModules++;
       }
+      if (window.TradeMasterMacroNews && typeof window.TradeMasterMacroNews.refresh === 'function') {
+        window.TradeMasterMacroNews.refresh();
+        healthyModules++;
+      }
       if (window.TradeMasterEphemeris) healthyModules++;
 
       await sleep(800);
       devTelemetry = {
         apiLatencyMs: latency,
         tickerCount: tickerCount || 150,
-        modulesHealthy: `${healthyModules}/5 Modul Sehat`,
-        pwaVersion: 'v8.0 (Clean White & Live IDX)',
+        modulesHealthy: `${healthyModules}/6 Modul Sehat`,
+        pwaVersion: 'v8.1 (News Media Hub + Gambar)',
         lastDeploySync: nowTimeStr()
       };
 

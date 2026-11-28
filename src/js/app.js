@@ -5922,9 +5922,9 @@ window.TradeMasterApp = (function() {
     // Auth gateway disabled
     // if (window.TradeMasterAuth) { TradeMasterAuth.init(); }
     
-    // 1. Default landing page: Arist MD Contrarian & PRZ (Simplified v5.0)
+    // 1. Default landing page: Blockchain.news-style Visual News & Market Dashboard
     if (typeof window.navigateTo === 'function') {
-      window.navigateTo('contrarian');
+      window.navigateTo('macro-news');
     }
 
     // 2. Crypto selector handler

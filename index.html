@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=8.0">
+  <link rel="stylesheet" href="src/styles/main.css?v=8.1">
 </head>
 <body>
   <div class="app-container">
@@ -35,13 +35,13 @@
       </div>
       
       <nav class="nav-menu">
-        <div class="nav-item active" onclick="navigateTo('contrarian')">
+        <div class="nav-item active" onclick="navigateTo('macro-news')">
+          <i data-lucide="newspaper"></i>
+          <span>News & Market Hub</span>
+        </div>
+        <div class="nav-item" onclick="navigateTo('contrarian')">
           <i data-lucide="crosshair"></i>
           <span>Crypto Combo (Arist + Astro)</span>
-        </div>
-        <div class="nav-item" onclick="navigateTo('macro-news')">
-          <i data-lucide="globe-2"></i>
-          <span>Macro & Crypto News</span>
         </div>
         <div class="nav-item" onclick="navigateTo('idx-astronacci')">
           <i data-lucide="landmark"></i>
@@ -1170,7 +1170,7 @@
         </div>
 
         <!-- 7. UNIFIED CRYPTO COMBO: ARIST MD (HARGA & RRR 1:10) + ASTRONACCI (WAKTU & PLANET) -->
-        <div id="page-contrarian" class="page-section active">
+        <div id="page-contrarian" class="page-section">
           <!-- Unified Combo Banner & Quick Sub-Tab Switcher -->
           <div style="background: #ffffff; border: 1px solid #cbd5e1; border-left: 5px solid #4f46e5; border-radius: 14px; padding: 14px 16px; margin-bottom: 18px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
@@ -1854,12 +1854,12 @@
           </div>
         </div>
 
-        <!-- ================= PAGE: GLOBAL MACRO & LIVE CRYPTO NEWS ================= -->
-        <div id="page-macro-news" class="page-section">
-          <div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px;">
+        <!-- ================= PAGE: BLOCKCHAIN.NEWS-STYLE VISUAL NEWS & MACRO DASHBOARD ================= -->
+        <div id="page-macro-news" class="page-section active">
+          <div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; margin-bottom: 18px;">
             <div>
-              <h1 class="page-title">🌐 Global Macro & Live Crypto News</h1>
-              <p class="page-subtitle">Pantau suhu makroekonomi global (The Fed, DXY, Likuiditas M2, Spot ETF) dan berita kripto terbaru lengkap dengan terjemahan dampak ke harga BTC & Altcoin.</p>
+              <h1 class="page-title">📰 Crypto News &amp; Market Dashboard</h1>
+              <p class="page-subtitle">Berita kripto &amp; makro global terbaru lengkap dengan gambar visual, sentimen pasar real-time, dan dampak langsung ke harga Bitcoin &amp; Altcoin.</p>
             </div>
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
               <span id="macro-news-updated" style="font-size: 0.76rem; color: var(--text-muted); font-weight: 600;">Update: --:-- WIB</span>
@@ -1870,39 +1870,45 @@
             </div>
           </div>
 
-          <!-- Section A: 4 Macro KPI Cards -->
-          <div id="macro-news-kpis" class="grid-layout grid-cols-4" style="margin-bottom: 24px;">
+          <!-- Section A: Compact Market Pulse KPI Strip (4 Col Desktop / 2x2 Mobile) -->
+          <div id="macro-news-kpis" class="news-kpi-strip" style="margin-bottom: 20px;">
             <!-- Hydrated by src/js/macro-news.js -->
           </div>
 
-          <!-- Section B: 4 Global Macro Impact Cards -->
-          <div style="margin-bottom: 26px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
-              <div>
-                <h2 style="font-size: 1.12rem; font-weight: 800; color: var(--text-main); margin: 0;">🧭 Penggerak Makro Global → Dampak ke Crypto</h2>
-                <p style="font-size: 0.8rem; color: var(--text-muted); margin: 3px 0 0 0;">Ringkasan sebab-akibat 4 faktor makro utama yang menggerakkan Bitcoin & pasar kripto.</p>
-              </div>
+          <!-- Filter Bar -->
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <h2 style="font-size: 1.08rem; font-weight: 800; color: var(--text-main); margin: 0;">🔥 Sorotan Berita &amp; Visual Feed</h2>
+              <span class="tm-badge tm-badge-bull">LIVE MULTI-SOURCE</span>
             </div>
-            <div id="macro-news-drivers" class="grid-2-responsive">
-              <!-- Hydrated by src/js/macro-news.js -->
+            <div id="macro-news-filters" class="tm-pill-group">
+              <button type="button" class="tm-pill-btn active" data-filter="ALL" onclick="TradeMasterMacroNews.setFilter('ALL')">Semua Berita</button>
+              <button type="button" class="tm-pill-btn" data-filter="HIGH" onclick="TradeMasterMacroNews.setFilter('HIGH')">⚡ High Impact</button>
+              <button type="button" class="tm-pill-btn" data-filter="BTC_ETF" onclick="TradeMasterMacroNews.setFilter('BTC_ETF')">₿ BTC &amp; ETF</button>
+              <button type="button" class="tm-pill-btn" data-filter="MACRO" onclick="TradeMasterMacroNews.setFilter('MACRO')">🌐 Makro &amp; Fed</button>
+              <button type="button" class="tm-pill-btn" data-filter="ALT_DEFI" onclick="TradeMasterMacroNews.setFilter('ALT_DEFI')">🔥 Altcoin &amp; DeFi</button>
             </div>
           </div>
 
-          <!-- Section C: Live Filterable Crypto & Macro News Feed -->
+          <!-- Section B: Blockchain.news-style Hero Lead Story + Top Headlines Sidebar -->
+          <div id="macro-news-hero" style="margin-bottom: 22px;">
+            <!-- Hydrated by src/js/macro-news.js -->
+          </div>
+
+          <!-- Section C: 3-Column Visual News Card Grid -->
+          <div id="macro-news-feed" class="news-media-grid" style="margin-bottom: 28px;">
+            <!-- Hydrated by src/js/macro-news.js -->
+          </div>
+
+          <!-- Section D: 4 Global Macro Impact Cards -->
           <div>
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
               <div>
-                <h2 style="font-size: 1.12rem; font-weight: 800; color: var(--text-main); margin: 0;">📰 Live Crypto & Macro News Feed</h2>
-                <p style="font-size: 0.8rem; color: var(--text-muted); margin: 3px 0 0 0;">Headline real-time Cointelegraph & CoinDesk dengan klasifikasi sentimen otomatis.</p>
-              </div>
-              <div id="macro-news-filters" class="tm-pill-group">
-                <button type="button" class="tm-pill-btn active" data-filter="ALL" onclick="TradeMasterMacroNews.setFilter('ALL')">Semua Berita</button>
-                <button type="button" class="tm-pill-btn" data-filter="HIGH" onclick="TradeMasterMacroNews.setFilter('HIGH')">⚡ High Impact</button>
-                <button type="button" class="tm-pill-btn" data-filter="BTC_ETF" onclick="TradeMasterMacroNews.setFilter('BTC_ETF')">₿ BTC & ETF</button>
-                <button type="button" class="tm-pill-btn" data-filter="MACRO" onclick="TradeMasterMacroNews.setFilter('MACRO')">🌐 Makro & Fed</button>
+                <h2 style="font-size: 1.12rem; font-weight: 800; color: var(--text-main); margin: 0;">🧭 Penggerak Makro Global → Dampak ke Crypto</h2>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin: 3px 0 0 0;">Ringkasan sebab-akibat 4 faktor makro utama yang menggerakkan Bitcoin &amp; pasar kripto.</p>
               </div>
             </div>
-            <div id="macro-news-feed" style="display: flex; flex-direction: column; gap: 14px;">
+            <div id="macro-news-drivers" class="grid-2-responsive">
               <!-- Hydrated by src/js/macro-news.js -->
             </div>
           </div>
@@ -2221,15 +2227,15 @@
     </div>
   </div>
 
-  <!-- Native Android-Style Mobile Bottom Navigation Bar (5 Spacious Tabs v8.0) -->
+  <!-- Native Android-Style Mobile Bottom Navigation Bar (5 Spacious Tabs v8.1) -->
   <nav class="mobile-bottom-nav" aria-label="Navigasi Aplikasi">
-    <button type="button" class="mobile-nav-btn active" data-page="contrarian" onclick="navigateTo('contrarian')">
+    <button type="button" class="mobile-nav-btn active" data-page="macro-news" onclick="navigateTo('macro-news')">
+      <span class="m-icon">📰</span>
+      <span>News</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-page="contrarian" onclick="navigateTo('contrarian')">
       <span class="m-icon">🎯</span>
       <span>Crypto</span>
-    </button>
-    <button type="button" class="mobile-nav-btn" data-page="macro-news" onclick="navigateTo('macro-news')">
-      <span class="m-icon">🌐</span>
-      <span>Macro</span>
     </button>
     <button type="button" class="mobile-nav-btn" data-page="idx-astronacci" onclick="navigateTo('idx-astronacci')">
       <span class="m-icon">🇮🇩</span>
@@ -2250,20 +2256,20 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=8.0"></script>
-  <script src="src/js/api.js?v=8.0"></script>
-  <script src="src/js/ta.js?v=8.0"></script>
-  <script src="src/js/impact.js?v=8.0"></script>
-  <script src="src/js/macro.js?v=8.0"></script>
-  <script src="src/js/macro-news.js?v=8.0"></script>
-  <script src="src/js/contrarian.js?v=8.0"></script>
-  <script src="src/js/ephemeris.js?v=8.0"></script>
-  <script src="src/js/astronacci.js?v=8.0"></script>
-  <script src="src/js/idx-astronacci.js?v=8.0"></script>
-  <script src="src/js/warroom.js?v=8.0"></script>
-  <script src="src/js/whale-radar.js?v=8.0"></script>
-  <script src="src/js/cycle.js?v=8.0"></script>
-  <script src="src/js/app.js?v=8.0"></script>
+  <script src="src/js/auth.js?v=8.1"></script>
+  <script src="src/js/api.js?v=8.1"></script>
+  <script src="src/js/ta.js?v=8.1"></script>
+  <script src="src/js/impact.js?v=8.1"></script>
+  <script src="src/js/macro.js?v=8.1"></script>
+  <script src="src/js/macro-news.js?v=8.1"></script>
+  <script src="src/js/contrarian.js?v=8.1"></script>
+  <script src="src/js/ephemeris.js?v=8.1"></script>
+  <script src="src/js/astronacci.js?v=8.1"></script>
+  <script src="src/js/idx-astronacci.js?v=8.1"></script>
+  <script src="src/js/warroom.js?v=8.1"></script>
+  <script src="src/js/whale-radar.js?v=8.1"></script>
+  <script src="src/js/cycle.js?v=8.1"></script>
+  <script src="src/js/app.js?v=8.1"></script>
 
   <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
   <script>

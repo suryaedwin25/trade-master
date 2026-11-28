@@ -635,7 +635,7 @@ window.TradeMasterAPI = (function() {
       }
     },
 
-    // 5. Global News API - Fast Live Crypto & Market News (RSS2JSON Cointelegraph + CoinDesk, full CORS)
+    // 5. Global News API - Multi-Source Live Crypto & Market News WITH Images (CryptoCompare + Cointelegraph + CoinDesk + Blockchain.News)
     async getGlobalNews() {
       return await this.getCryptoNews();
     },
@@ -658,33 +658,93 @@ window.TradeMasterAPI = (function() {
           .slice(0, 180);
       };
 
-      const feedUrls = [
-        { url: 'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fcointelegraph.com%2Frss', name: 'Cointelegraph' },
-        { url: 'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.coindesk.com%2Farc%2Foutboundfeeds%2Frss%2F', name: 'CoinDesk' }
-      ];
+      const extractImageUrl = (item) => {
+        const candidates = [
+          item.imageurl,
+          item.thumbnail,
+          item.enclosure && item.enclosure.link,
+          item.enclosure && item.enclosure.thumbnail
+        ];
+        for (const c of candidates) {
+          if (typeof c === 'string' && /^https?:\/\/.+\.(jpg|jpeg|png|webp|gif|avif)/i.test(c)) {
+            return c;
+          }
+          if (typeof c === 'string' && /^https?:\/\//i.test(c) && !/avatar|icon|logo-small/i.test(c) && (c.includes('images.') || c.includes('img') || c.includes('media') || c.includes('cdn') || c.includes('cloudfront') || c.includes('cryptocompare'))) {
+            return c;
+          }
+        }
+        const html = String(item.description || item.content || '');
+        const imgMatch = html.match(/<img[^>]+src=["'](https?:\/\/[^"']+)["']/i);
+        if (imgMatch && imgMatch[1]) return imgMatch[1];
+        return '';
+      };
+
+      const formatPubDate = (ms) => {
+        const d = new Date(ms || Date.now());
+        return d.toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB';
+      };
 
       const collected = [];
       const seenTitles = new Set();
 
-      await Promise.allSettled(
-        feedUrls.map(async (feed) => {
+      const pushArticle = (article) => {
+        const cleanTitle = stripHtml(article.title || '');
+        const key = cleanTitle.toLowerCase().slice(0, 72);
+        if (!cleanTitle || seenTitles.has(key)) return;
+        seenTitles.add(key);
+        collected.push({
+          title: cleanTitle,
+          link: article.link || '#',
+          source: article.source || 'Crypto News',
+          pubDate: formatPubDate(article.timestamp),
+          timestamp: article.timestamp || Date.now(),
+          snippet: stripHtml(article.snippet || ''),
+          image: article.image || '',
+          categories: article.categories || ''
+        });
+      };
+
+      const fetchCryptoCompareNews = async () => {
+        const data = await fetchJSON('https://min-api.cryptocompare.com/data/v2/news/?lang=EN', false, false, 3800);
+        const list = data?.Data || [];
+        if (!Array.isArray(list)) return;
+        list.slice(0, 18).forEach((item) => {
+          const ts = (item.published_on ? item.published_on * 1000 : Date.now());
+          pushArticle({
+            title: item.title,
+            link: item.url || item.guid || '#',
+            source: item.source_info?.name || item.source || 'CryptoCompare',
+            timestamp: ts,
+            snippet: item.body || '',
+            image: extractImageUrl(item),
+            categories: item.categories || ''
+          });
+        });
+      };
+
+      const rssFeeds = [
+        { url: 'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fblockchain.news%2Frss', name: 'Blockchain.News' },
+        { url: 'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fcointelegraph.com%2Frss', name: 'Cointelegraph' },
+        { url: 'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.coindesk.com%2Farc%2Foutboundfeeds%2Frss%2F', name: 'CoinDesk' }
+      ];
+
+      await Promise.allSettled([
+        fetchCryptoCompareNews().catch((err) => console.warn('CryptoCompare news failover:', err)),
+        ...rssFeeds.map(async (feed) => {
           try {
             const data = await fetchJSON(feed.url, false, false, 3800);
             if (data && data.status === 'ok' && Array.isArray(data.items) && data.items.length > 0) {
-              data.items.slice(0, 12).forEach((item) => {
-                const title = stripHtml(item.title || '');
-                const key = title.toLowerCase();
-                if (!title || seenTitles.has(key)) return;
-                seenTitles.add(key);
+              data.items.slice(0, 10).forEach((item) => {
                 const rawDate = item.pubDate ? item.pubDate.replace(' ', 'T') + 'Z' : null;
-                const parsedDate = rawDate && !isNaN(Date.parse(rawDate)) ? new Date(rawDate) : new Date();
-                collected.push({
-                  title,
+                const parsedMs = rawDate && !isNaN(Date.parse(rawDate)) ? Date.parse(rawDate) : Date.now();
+                pushArticle({
+                  title: item.title,
                   link: item.link || '#',
                   source: feed.name || data.feed?.title || 'Crypto Live News',
-                  pubDate: parsedDate.toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB',
-                  timestamp: parsedDate.getTime(),
-                  snippet: stripHtml(item.description || item.content || '')
+                  timestamp: parsedMs,
+                  snippet: item.description || item.content || '',
+                  image: extractImageUrl(item),
+                  categories: Array.isArray(item.categories) ? item.categories.join(',') : ''
                 });
               });
             }
@@ -692,11 +752,18 @@ window.TradeMasterAPI = (function() {
             console.warn('News feed failover:', feed.url, err);
           }
         })
-      );
+      ]);
 
       if (collected.length > 0) {
-        collected.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-        return collected.slice(0, 20);
+        collected.sort((a, b) => {
+          const imgScoreA = a.image ? 1 : 0;
+          const imgScoreB = b.image ? 1 : 0;
+          if ((b.timestamp || 0) !== (a.timestamp || 0)) {
+            return (b.timestamp || 0) - (a.timestamp || 0);
+          }
+          return imgScoreB - imgScoreA;
+        });
+        return collected.slice(0, 24);
       }
 
       const nowStr = new Date().toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB';
@@ -706,6 +773,7 @@ window.TradeMasterAPI = (function() {
           link: 'https://cointelegraph.com',
           source: 'Cointelegraph (Curated)',
           pubDate: nowStr,
+          image: '',
           snippet: 'BlackRock IBIT and Fidelity FBTC lead institutional Bitcoin accumulation as global M2 liquidity stabilizes and corporate treasuries add BTC exposure.'
         },
         {
@@ -713,13 +781,15 @@ window.TradeMasterAPI = (function() {
           link: 'https://www.coindesk.com',
           source: 'CoinDesk (Curated)',
           pubDate: nowStr,
+          image: '',
           snippet: 'Fed officials emphasize monitoring core PCE inflation and labor market cooling before adjusting the 4.25%–4.50% benchmark policy rate.'
         },
         {
           title: 'US Dollar Index (DXY) Pulls Back Near 103.5 While 10-Year Treasury Yield Eases, Lifting Risk Assets',
-          link: 'https://cointelegraph.com',
-          source: 'Macro Desk (Curated)',
+          link: 'https://blockchain.news',
+          source: 'Blockchain.News (Curated)',
           pubDate: nowStr,
+          image: '',
           snippet: 'A softer DXY and retreating US10Y yields reduce financial tightening pressure, historically supporting upside momentum in Bitcoin and major altcoins.'
         },
         {
@@ -727,6 +797,7 @@ window.TradeMasterAPI = (function() {
           link: 'https://www.coindesk.com',
           source: 'CoinDesk (Curated)',
           pubDate: nowStr,
+          image: '',
           snippet: 'Base, Arbitrum, and institutional ETH ETF staking proposals drive renewed developer activity and on-chain fee growth across the Ethereum ecosystem.'
         },
         {
@@ -734,6 +805,7 @@ window.TradeMasterAPI = (function() {
           link: 'https://cointelegraph.com',
           source: 'Macro Desk (Curated)',
           pubDate: nowStr,
+          image: '',
           snippet: 'Synchronized liquidity injections from PBoC, ECB easing, and steady US Treasury operations correlate strongly with BTC 10-week lag rallies.'
         },
         {
@@ -741,13 +813,15 @@ window.TradeMasterAPI = (function() {
           link: 'https://www.coindesk.com',
           source: 'CoinDesk (Curated)',
           pubDate: nowStr,
+          image: '',
           snippet: 'Funding rates and perpetual open interest rise sharply, increasing the probability of leveraged long/short liquidation wicks around macro data releases.'
         },
         {
           title: 'SEC & US Congress Advance Clearer Digital Asset Market Structure and Stablecoin Framework',
-          link: 'https://cointelegraph.com',
-          source: 'Cointelegraph (Curated)',
+          link: 'https://blockchain.news',
+          source: 'Blockchain.News (Curated)',
           pubDate: nowStr,
+          image: '',
           snippet: 'Bipartisan stablecoin legislation and clearer custody guidelines open the door for traditional US banks and pension funds to allocate to crypto.'
         },
         {
@@ -755,6 +829,7 @@ window.TradeMasterAPI = (function() {
           link: 'https://www.coindesk.com',
           source: 'Macro Desk (Curated)',
           pubDate: nowStr,
+          image: '',
           snippet: 'Investors increasingly pair physical gold with Bitcoin as a liquid non-sovereign hedge against fiscal deficits and currency debasement risks.'
         }
       ];
