@@ -130,11 +130,47 @@ window.TradeMasterEphemeris = (function() {
   }
 
   const MAJOR_ASPECTS = [
-    { name: 'Conjunction', angle: 0, symbol: '☌', impact: 'Titik Balik Energi Baru (Reversal Kuat)', color: '#4f46e5', bg: '#eef2ff' },
-    { name: 'Square', angle: 90, symbol: '□', impact: 'Tekanan & Volatilitas Tajam (Waspada Swing)', color: '#dc2626', bg: '#fef2f2' },
-    { name: 'Trine', angle: 120, symbol: '△', impact: 'Harmoni & Kelanjutan Tren Sehat (Bullish Flow)', color: '#059669', bg: '#ecfdf5' },
-    { name: 'Opposition', angle: 180, symbol: '☍', impact: 'Puncak Ketegangan Pasar (Major Top/Bottom)', color: '#d97706', bg: '#fffbeb' }
+    { name: 'Conjunction', angle: 0, symbol: '☌', bias: 'REVERSAL', impact: 'Titik Balik Energi Baru', color: '#4f46e5', bg: '#eef2ff' },
+    { name: 'Square', angle: 90, symbol: '□', bias: 'VOLATILE', impact: 'Tekanan & Volatilitas Tajam', color: '#dc2626', bg: '#fef2f2' },
+    { name: 'Trine', angle: 120, symbol: '△', bias: 'BULLISH', impact: 'Harmoni & Aliran Tren Naik', color: '#059669', bg: '#ecfdf5' },
+    { name: 'Opposition', angle: 180, symbol: '☍', bias: 'REVERSAL', impact: 'Puncak Ketegangan (Top/Bottom)', color: '#d97706', bg: '#fffbeb' }
   ];
+
+  // Translate planet pair + aspect into actionable crypto/BTC price impact analysis
+  function getPriceActionAnalysis(p1Name, p2Name, asp) {
+    const pairSet = new Set([p1Name, p2Name]);
+    const hasSaturn = pairSet.has('Saturn');
+    const hasJupiter = pairSet.has('Jupiter');
+    const hasMars = pairSet.has('Mars');
+    const hasVenus = pairSet.has('Venus');
+
+    if (asp.name === 'Trine') {
+      if (hasJupiter || hasVenus) {
+        return '🟢 Dampak Harga: Sentimen optimis & likuiditas mengalir masuk. Cocok untuk HOLD posisi long atau ikuti breakout naik.';
+      }
+      return '🟢 Dampak Harga: Pergerakan tren cenderung mulus tanpa banyak jebakan (minim whipsaw).';
+    }
+    if (asp.name === 'Square') {
+      if (hasSaturn) {
+        return '🔴 Dampak Harga: Tekanan jual / tertahan resistensi kuat (efek rem Saturnus). Rawan koreksi atau retest support — jangan FOMO beli di pucuk!';
+      }
+      if (hasMars) {
+        return '🔴 Dampak Harga: Lonjakan volatilitas agresif & rawan stop-hunt (sapu likuidasi long/short). Pakai leverage rendah atau tunggu candle close.';
+      }
+      return '🔴 Dampak Harga: Tarik-menarik kuat pembeli vs penjual. Biasanya memicu ayunan harga tajam (swing) di sekitar tanggal ini.';
+    }
+    if (asp.name === 'Opposition') {
+      return '🟠 Dampak Harga: Puncak ketegangan pasar! Sering menandai akhir sebuah dorongan (puncak reli / dasar koreksi) — siapkan aksi reversal atau Take Profit.';
+    }
+    // Conjunction
+    if (hasJupiter || hasVenus) {
+      return '🟣 Dampak Harga: Awal siklus baru bernuansa positif — perhatikan sinyal pantulan naik (Time Support) tepat di tanggal ini.';
+    }
+    if (hasSaturn || hasMars) {
+      return '🟣 Dampak Harga: Energi pemicu tren besar! Jika harga sedang di bawah (oversold), sering menjadi pemicu pembalikan tajam; waspada spike volatilitas.';
+    }
+    return '🟣 Dampak Harga: Titik temu siklus — potensi perubahan arah tren dalam ±2 hari dari tanggal ini.';
+  }
 
   // Scan active aspects today & upcoming exact planetary aspects in next 35 days
   function getUpcomingAspects(startDate = new Date(), daysAhead = 35) {
@@ -149,7 +185,6 @@ window.TradeMasterEphemeris = (function() {
         for (let j = i + 1; j < pos.length; j++) {
           const p1 = pos[i];
           const p2 = pos[j];
-          // Focus on high-impact pairs (at least one fast/personal planet Sun/Venus/Mars + major planet)
           const diff = angleDiff(p1.lon, p2.lon);
 
           for (const asp of MAJOR_ASPECTS) {
@@ -163,8 +198,10 @@ window.TradeMasterEphemeris = (function() {
                   daysAway: offset,
                   pair: `${p1.emoji} ${p1.name} ${asp.symbol} ${p2.emoji} ${p2.name}`,
                   aspectName: `${asp.name} (${asp.angle}°)`,
+                  bias: asp.bias,
                   orb: orb.toFixed(1),
                   impact: asp.impact,
+                  priceAnalysis: getPriceActionAnalysis(p1.name, p2.name, asp),
                   color: asp.color,
                   bg: asp.bg
                 });

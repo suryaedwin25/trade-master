@@ -611,10 +611,36 @@ window.TradeMasterAstronacci = (function() {
   function renderPlanetaryEphemeris(now = new Date()) {
     const posEl = document.getElementById('astro-ephemeris-positions');
     const aspEl = document.getElementById('astro-ephemeris-aspects');
+    const summaryEl = document.getElementById('astro-ephemeris-summary');
     if (!window.TradeMasterEphemeris) return;
 
     const positions = window.TradeMasterEphemeris.getAllPositions(now);
     const aspects = window.TradeMasterEphemeris.getUpcomingAspects(now, 35);
+
+    if (summaryEl) {
+      const bullCount = aspects.filter(a => a.bias === 'BULLISH').length;
+      const volCount = aspects.filter(a => a.bias === 'VOLATILE').length;
+      const revCount = aspects.filter(a => a.bias === 'REVERSAL').length;
+      const nextEvt = aspects[0];
+
+      let verdict = 'Pasar cenderung seimbang — ikuti level Support & Konfirmasi Breakout BTC.';
+      if (volCount > bullCount) {
+        verdict = `Dominan aspek <b>Square / Volatil (${volCount}x)</b> dalam 35 hari ke depan → harga crypto rawan ayunan tajam & <i>shakeout</i>. Strategi terbaik: <b>jangan kejar pucuk (FOMO), pasang jaring beli saat harga dibanting turun di area Support!</b>`;
+      } else if (bullCount >= volCount && bullCount > 0) {
+        verdict = `Aspek <b>Harmoni / Bullish Trine (${bullCount}x)</b> cukup kuat → mendukung pemulihan tren & reli akhir tahun menuju Natal / Januari.`;
+      }
+
+      summaryEl.innerHTML = `
+        <div style="font-weight: 800; color: #0f172a; margin-bottom: 4px;">📡 Analisa &amp; Kesimpulan Ephemeris 35 Hari ke Depan:</div>
+        <div style="line-height: 1.5; color: #334155;">
+          ${verdict}
+          ${nextEvt ? `<br><b>⚡ Pemicu Terdekat:</b> <span style="color: ${nextEvt.color}; font-weight: 800;">${nextEvt.pair} (${nextEvt.aspectName})</span> pada <b>${formatDateID(nextEvt.date)}</b> (${nextEvt.daysAway === 0 ? 'HARI INI' : 'H-' + nextEvt.daysAway}).` : ''}
+        </div>
+        <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1; font-size: 0.74rem; color: #475569;">
+          <b>📘 Cara Pakai:</b> (1) Lihat tanggal aspek <b>Merah (Square)</b> / <b>Oranye (Opposition)</b> → waspada volatilitas/koreksi, siapkan jaring beli bawah. (2) Lihat tanggal <b>Hijau (Trine)</b> → aman hold / ikuti tren naik. (3) Jika tanggal aspek <b>bertabrakan dengan New Moon (9 Des) / Full Moon (24 Des)</b> → potensi reversal berlipat ganda!
+        </div>
+      `;
+    }
 
     if (posEl) {
       posEl.innerHTML = positions.map(p => `
@@ -632,12 +658,12 @@ window.TradeMasterAstronacci = (function() {
         aspEl.innerHTML = aspects.map(a => {
           const dayTag = a.daysAway === 0 ? '🔥 HARI INI' : `H-${a.daysAway} (${formatDateID(a.date)})`;
           return `
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: ${a.bg}; border: 1px solid #e2e8f0; flex-wrap: wrap;">
-              <div>
-                <div style="font-weight: 800; font-size: 0.82rem; color: ${a.color};">${a.pair} — ${a.aspectName}</div>
-                <div style="font-size: 0.72rem; color: #334155; margin-top: 2px;">${a.impact}</div>
+            <div style="padding: 12px 14px; border-radius: 10px; background: ${a.bg}; border: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 5px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <div style="font-weight: 800; font-size: 0.84rem; color: ${a.color};">${a.pair} — ${a.aspectName}</div>
+                <span style="background: #ffffff; color: ${a.color}; border: 1px solid #cbd5e1; padding: 2px 9px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; white-space: nowrap;">${dayTag}</span>
               </div>
-              <span style="background: #ffffff; color: ${a.color}; border: 1px solid #cbd5e1; padding: 3px 9px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; white-space: nowrap;">${dayTag}</span>
+              <div style="font-size: 0.76rem; color: #1e293b; line-height: 1.45;">${a.priceAnalysis || a.impact}</div>
             </div>
           `;
         }).join('');
