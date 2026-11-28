@@ -172,12 +172,15 @@ window.TradeMasterEphemeris = (function() {
     return '🟣 Dampak Harga: Titik temu siklus — potensi perubahan arah tren dalam ±2 hari dari tanggal ini.';
   }
 
-  // Scan active aspects today & upcoming exact planetary aspects in next 35 days
-  function getUpcomingAspects(startDate = new Date(), daysAhead = 35) {
+  // Scan exact planetary aspects over any date range (e.g., all the way to Dec 31, 2027!)
+  function getAspectsInRange(startDate = new Date(), endDate = new Date(2027, 11, 31), maxResults = 40) {
     const events = [];
-    const seenKeys = new Set();
+    const lastSeenDay = {};
+    const totalDays = Math.max(1, Math.ceil((endDate.getTime() - startDate.getTime()) / 86400000));
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
 
-    for (let offset = 0; offset <= daysAhead; offset++) {
+    for (let offset = 0; offset <= totalDays; offset++) {
       const checkDate = new Date(startDate.getTime() + offset * 86400000);
       const pos = getAllPositions(checkDate);
 
@@ -185,17 +188,21 @@ window.TradeMasterEphemeris = (function() {
         for (let j = i + 1; j < pos.length; j++) {
           const p1 = pos[i];
           const p2 = pos[j];
-          const diff = angleDiff(p1.lon, p2.lon);
+          // For long-range (>60 days), skip ultra-frequent Mercury-Sun/Venus noise so major market movers shine
+          if (totalDays > 60 && (p1.name === 'Mercury' || p2.name === 'Mercury')) continue;
 
+          const diff = angleDiff(p1.lon, p2.lon);
           for (const asp of MAJOR_ASPECTS) {
             const orb = Math.abs(diff - asp.angle);
-            if (orb <= 1.2) {
+            if (orb <= 1.0) {
               const key = `${p1.name}-${p2.name}-${asp.name}`;
-              if (!seenKeys.has(key)) {
-                seenKeys.add(key);
+              // Allow same aspect again only if >= 25 days apart
+              if (lastSeenDay[key] === undefined || (offset - lastSeenDay[key]) >= 25) {
+                lastSeenDay[key] = offset;
+                const daysAway = Math.round((checkDate.getTime() - todayStart.getTime()) / 86400000);
                 events.push({
                   date: checkDate,
-                  daysAway: offset,
+                  daysAway,
                   pair: `${p1.emoji} ${p1.name} ${asp.symbol} ${p2.emoji} ${p2.name}`,
                   aspectName: `${asp.name} (${asp.angle}°)`,
                   bias: asp.bias,
@@ -212,12 +219,18 @@ window.TradeMasterEphemeris = (function() {
       }
     }
 
-    events.sort((a, b) => a.daysAway - b.daysAway);
-    return events.slice(0, 8);
+    events.sort((a, b) => a.date.getTime() - b.date.getTime());
+    return events.slice(0, maxResults);
+  }
+
+  function getUpcomingAspects(startDate = new Date(), daysAhead = 35) {
+    const endDate = new Date(startDate.getTime() + daysAhead * 86400000);
+    return getAspectsInRange(startDate, endDate, 12);
   }
 
   return {
     getAllPositions,
-    getUpcomingAspects
+    getUpcomingAspects,
+    getAspectsInRange
   };
 })();

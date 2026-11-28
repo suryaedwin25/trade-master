@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=6.1">
+  <link rel="stylesheet" href="src/styles/main.css?v=6.2">
 </head>
 <body>
   <div class="app-container">
@@ -1406,8 +1406,8 @@
               </div>
             </div>
 
-            <!-- Clean Left-to-Right Reversal Date Timeline Table -->
-            <div style="font-size: 0.92rem; font-weight: 800; color: var(--text-main); margin-bottom: 10px;">📅 Jadwal Tanggal Penting BTC (Baca dari Kiri ke Kanan):</div>
+            <!-- Clean Left-to-Right Reversal Date Timeline Table (Nov 2026 – Des 2027) -->
+            <div style="font-size: 0.92rem; font-weight: 800; color: var(--text-main); margin-bottom: 10px;">📅 Jadwal Tanggal Penting BTC (Nov 2026 – Desember 2027):</div>
             <div style="overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 12px;">
               <table style="width: 100%; border-collapse: collapse; font-size: 0.84rem;">
                 <thead>
@@ -1443,13 +1443,20 @@
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
               <div>
                 <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
-                  <span>🪐</span> Planetary Ephemeris &amp; Aspek Planet Asli (35 Hari ke Depan)
+                  <span>🪐</span> Planetary Ephemeris &amp; Aspek Planet Asli (s/d Desember 2027)
                 </h3>
                 <p style="font-size: 0.76rem; color: var(--text-muted); margin-top: 2px;">
-                  Posisi zodiak geosentris &amp; sudut aspek mayor (<i>Conjunction 0°, Square 90°, Trine 120°, Opposition 180°</i>) yang dipakai di metode <b>Financial Astrology Astronacci</b>.
+                  Posisi zodiak geosentris &amp; jadwal aspek planet mayor (<i>Conjunction 0°, Square 90°, Trine 120°, Opposition 180°</i>) hingga <b>31 Desember 2027</b>.
                 </p>
               </div>
-              <span class="whale-gold-badge">Ephemeris Live</span>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <button type="button" class="ephem-horizon-btn" onclick="TradeMasterAstronacci.setEphemerisHorizon('ALL_2027', this)" style="padding: 5px 10px; border-radius: 6px; border: 1px solid var(--primary); background: var(--primary); color: #ffffff; font-size: 0.72rem; font-weight: 700; cursor: pointer;">Semua s/d Des 2027</button>
+                <button type="button" class="ephem-horizon-btn" onclick="TradeMasterAstronacci.setEphemerisHorizon('35D', this)" style="padding: 5px 10px; border-radius: 6px; border: 1px solid #e2e8f0; background: #f1f5f9; color: #475569; font-size: 0.72rem; font-weight: 700; cursor: pointer;">Des 2026</button>
+                <button type="button" class="ephem-horizon-btn" onclick="TradeMasterAstronacci.setEphemerisHorizon('Q1_2027', this)" style="padding: 5px 10px; border-radius: 6px; border: 1px solid #e2e8f0; background: #f1f5f9; color: #475569; font-size: 0.72rem; font-weight: 700; cursor: pointer;">Q1 2027</button>
+                <button type="button" class="ephem-horizon-btn" onclick="TradeMasterAstronacci.setEphemerisHorizon('Q2_2027', this)" style="padding: 5px 10px; border-radius: 6px; border: 1px solid #e2e8f0; background: #f1f5f9; color: #475569; font-size: 0.72rem; font-weight: 700; cursor: pointer;">Q2 2027</button>
+                <button type="button" class="ephem-horizon-btn" onclick="TradeMasterAstronacci.setEphemerisHorizon('Q3_2027', this)" style="padding: 5px 10px; border-radius: 6px; border: 1px solid #e2e8f0; background: #f1f5f9; color: #475569; font-size: 0.72rem; font-weight: 700; cursor: pointer;">Q3 2027</button>
+                <button type="button" class="ephem-horizon-btn" onclick="TradeMasterAstronacci.setEphemerisHorizon('Q4_2027', this)" style="padding: 5px 10px; border-radius: 6px; border: 1px solid #e2e8f0; background: #f1f5f9; color: #475569; font-size: 0.72rem; font-weight: 700; cursor: pointer;">Q4 2027</button>
+              </div>
             </div>
             <div id="astro-ephemeris-summary" style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; font-size: 0.8rem;">
               Menghitung analisa dampak aspek planet terhadap harga crypto...
@@ -1460,8 +1467,8 @@
                 <div id="astro-ephemeris-positions" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px;"></div>
               </div>
               <div>
-                <div style="font-size: 0.72rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">Aspek Planet Terdekat (Pemicu Reversal / Volatilitas)</div>
-                <div id="astro-ephemeris-aspects" style="display: flex; flex-direction: column; gap: 8px;"></div>
+                <div style="font-size: 0.72rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">Jadwal Aspek Planet &amp; Dampak Harga (Scrollable)</div>
+                <div id="astro-ephemeris-aspects" style="display: flex; flex-direction: column; gap: 8px; max-height: 440px; overflow-y: auto; padding-right: 4px;"></div>
               </div>
             </div>
           </div>
@@ -1996,16 +2003,16 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=6.1"></script>
-  <script src="src/js/api.js?v=6.1"></script>
-  <script src="src/js/ta.js?v=6.1"></script>
-  <script src="src/js/impact.js?v=6.1"></script>
-  <script src="src/js/macro.js?v=6.1"></script>
-  <script src="src/js/contrarian.js?v=6.1"></script>
-  <script src="src/js/ephemeris.js?v=6.1"></script>
-  <script src="src/js/astronacci.js?v=6.1"></script>
-  <script src="src/js/cycle.js?v=6.1"></script>
-  <script src="src/js/app.js?v=6.1"></script>
+  <script src="src/js/auth.js?v=6.2"></script>
+  <script src="src/js/api.js?v=6.2"></script>
+  <script src="src/js/ta.js?v=6.2"></script>
+  <script src="src/js/impact.js?v=6.2"></script>
+  <script src="src/js/macro.js?v=6.2"></script>
+  <script src="src/js/contrarian.js?v=6.2"></script>
+  <script src="src/js/ephemeris.js?v=6.2"></script>
+  <script src="src/js/astronacci.js?v=6.2"></script>
+  <script src="src/js/cycle.js?v=6.2"></script>
+  <script src="src/js/app.js?v=6.2"></script>
 
   <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
   <script>

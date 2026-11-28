@@ -523,6 +523,66 @@ window.TradeMasterAstronacci = (function() {
         reversalPriceShort: '$76k–$85k',
         supportPrice: '$65,400',
         plainAction: '<b>Selama bertahan di atas $65,400:</b> tren naik Januari berlanjut kuat (pola historis pasca Bear Des selalu hijau).'
+      },
+      {
+        exactDate: '9 Feb – 3 Mar 2027',
+        iso: '2027-02-09',
+        windowText: 'Mercury Retrograde Q1',
+        badge: '⚠️ Koreksi Sehat / Dip',
+        accent: '#dc2626',
+        bg: '#fef2f2',
+        reversalPrice: '$68,000 – $74,000',
+        reversalPriceShort: '$68k–$74k',
+        supportPrice: '$62,000',
+        plainAction: '<b>Mercury Retrograde aktif:</b> rawan false breakout & pullback sehat. <b>Aksi:</b> jangan kejar pucuk, cicil beli ulang di $68k–$74k.'
+      },
+      {
+        exactDate: '21 Mar – 6 Apr 2027',
+        iso: '2027-03-21',
+        windowText: 'Spring Equinox + New Moon',
+        badge: '🚀 Gelombang Naik Q2',
+        accent: '#059669',
+        bg: '#ecfdf5',
+        reversalPrice: '$88,000 – $98,000',
+        reversalPriceShort: '$88k–$98k',
+        supportPrice: '$72,000',
+        plainAction: '<b>Tren bersih pasca Retrograde:</b> dorongan lanjutan Q2 2027 menuju area psikologis $90k–$98k.'
+      },
+      {
+        exactDate: '10 Jun – 4 Jul 2027',
+        iso: '2027-06-10',
+        windowText: 'Mercury Retrograde Q2 + Solstice',
+        badge: '⚠️ Konsolidasi Tengah Tahun',
+        accent: '#d97706',
+        bg: '#fffbeb',
+        reversalPrice: '$80,000 – $88,000',
+        reversalPriceShort: '$80k–$88k',
+        supportPrice: '$74,000',
+        plainAction: '<b>Fase istirahat tengah tahun:</b> pasar cenderung sideways/koreksi wajar. Selama bertahan > $74k, struktur bullish 2027 sangat kuat.'
+      },
+      {
+        exactDate: '7 – 28 Okt 2027',
+        iso: '2027-10-07',
+        windowText: 'Mercury Retrograde Q4',
+        badge: '⭐ Golden Dip Pra-Halving',
+        accent: '#4f46e5',
+        bg: '#eef2ff',
+        reversalPrice: '$90,000 – $102,000',
+        reversalPriceShort: '$90k–$102k',
+        supportPrice: '$84,000',
+        plainAction: '<b>Guncangan terakhir 6 bulan sebelum Halving April 2028!</b> Kesempatan akumulasi besar terakhir sebelum fase akselerasi.'
+      },
+      {
+        exactDate: 'Desember 2027 🚀',
+        iso: '2027-12-21',
+        windowText: 'Winter Solstice + Pre-Halving',
+        badge: '🏆 Target Uji Ulang ATH',
+        accent: '#059669',
+        bg: '#ecfdf5',
+        reversalPrice: '$115,000 – $126,200+',
+        reversalPriceShort: '$115k–$126k+',
+        supportPrice: '$95,000',
+        plainAction: '<b>Reli Pra-Halving (4 bulan menuju Halving Apr 2028):</b> BTC diproyeksikan menguji ulang ATH $126,200 sebelum memasuki Supercycle 2028–2029!'
       }
     ];
 
@@ -608,6 +668,23 @@ window.TradeMasterAstronacci = (function() {
     }
   }
 
+  let currentEphemerisHorizon = 'ALL_2027';
+
+  function setEphemerisHorizon(horizonKey, btnEl) {
+    currentEphemerisHorizon = horizonKey;
+    document.querySelectorAll('.ephem-horizon-btn').forEach(b => {
+      b.style.background = '#f1f5f9';
+      b.style.color = '#475569';
+      b.style.borderColor = '#e2e8f0';
+    });
+    if (btnEl) {
+      btnEl.style.background = 'var(--primary)';
+      btnEl.style.color = '#ffffff';
+      btnEl.style.borderColor = 'var(--primary)';
+    }
+    renderPlanetaryEphemeris(new Date());
+  }
+
   function renderPlanetaryEphemeris(now = new Date()) {
     const posEl = document.getElementById('astro-ephemeris-positions');
     const aspEl = document.getElementById('astro-ephemeris-aspects');
@@ -615,29 +692,49 @@ window.TradeMasterAstronacci = (function() {
     if (!window.TradeMasterEphemeris) return;
 
     const positions = window.TradeMasterEphemeris.getAllPositions(now);
-    const aspects = window.TradeMasterEphemeris.getUpcomingAspects(now, 35);
+
+    let startRange = now;
+    let endRange = new Date(2027, 11, 31);
+    let rangeLabel = 'Nov 2026 – Des 2027';
+
+    if (currentEphemerisHorizon === '35D') {
+      endRange = new Date(now.getTime() + 35 * 86400000);
+      rangeLabel = '35 Hari ke Depan';
+    } else if (currentEphemerisHorizon === 'Q1_2027') {
+      startRange = new Date(2027, 0, 1); endRange = new Date(2027, 2, 31); rangeLabel = 'Q1 2027 (Jan–Mar)';
+    } else if (currentEphemerisHorizon === 'Q2_2027') {
+      startRange = new Date(2027, 3, 1); endRange = new Date(2027, 5, 30); rangeLabel = 'Q2 2027 (Apr–Jun)';
+    } else if (currentEphemerisHorizon === 'Q3_2027') {
+      startRange = new Date(2027, 6, 1); endRange = new Date(2027, 8, 30); rangeLabel = 'Q3 2027 (Jul–Sep)';
+    } else if (currentEphemerisHorizon === 'Q4_2027') {
+      startRange = new Date(2027, 9, 1); endRange = new Date(2027, 11, 31); rangeLabel = 'Q4 2027 (Okt–Des)';
+    }
+
+    const aspects = window.TradeMasterEphemeris.getAspectsInRange
+      ? window.TradeMasterEphemeris.getAspectsInRange(startRange, endRange, 36)
+      : window.TradeMasterEphemeris.getUpcomingAspects(now, 35);
 
     if (summaryEl) {
       const bullCount = aspects.filter(a => a.bias === 'BULLISH').length;
       const volCount = aspects.filter(a => a.bias === 'VOLATILE').length;
       const revCount = aspects.filter(a => a.bias === 'REVERSAL').length;
-      const nextEvt = aspects[0];
+      const nextEvt = aspects.find(a => a.daysAway >= 0) || aspects[0];
 
-      let verdict = 'Pasar cenderung seimbang — ikuti level Support & Konfirmasi Breakout BTC.';
+      let verdict = `Periode <b>${rangeLabel}</b> mencatat <b>${bullCount} aspek Bullish (Trine)</b>, <b>${volCount} aspek Volatil (Square)</b>, dan <b>${revCount} aspek Titik Balik (Conjunction/Opposition)</b>.`;
       if (volCount > bullCount) {
-        verdict = `Dominan aspek <b>Square / Volatil (${volCount}x)</b> dalam 35 hari ke depan → harga crypto rawan ayunan tajam & <i>shakeout</i>. Strategi terbaik: <b>jangan kejar pucuk (FOMO), pasang jaring beli saat harga dibanting turun di area Support!</b>`;
+        verdict += ` Dominan volatilitas tinggi → strategi terbaik: <b>hindari FOMO di puncak, cicil beli saat koreksi di area Support!</b>`;
       } else if (bullCount >= volCount && bullCount > 0) {
-        verdict = `Aspek <b>Harmoni / Bullish Trine (${bullCount}x)</b> cukup kuat → mendukung pemulihan tren & reli akhir tahun menuju Natal / Januari.`;
+        verdict += ` Aspek harmoni cukup dominan → mendukung kelanjutan tren naik jangka menengah hingga akhir 2027.`;
       }
 
       summaryEl.innerHTML = `
-        <div style="font-weight: 800; color: #0f172a; margin-bottom: 4px;">📡 Analisa &amp; Kesimpulan Ephemeris 35 Hari ke Depan:</div>
+        <div style="font-weight: 800; color: #0f172a; margin-bottom: 4px;">📡 Analisa &amp; Kesimpulan Ephemeris (${rangeLabel}):</div>
         <div style="line-height: 1.5; color: #334155;">
           ${verdict}
-          ${nextEvt ? `<br><b>⚡ Pemicu Terdekat:</b> <span style="color: ${nextEvt.color}; font-weight: 800;">${nextEvt.pair} (${nextEvt.aspectName})</span> pada <b>${formatDateID(nextEvt.date)}</b> (${nextEvt.daysAway === 0 ? 'HARI INI' : 'H-' + nextEvt.daysAway}).` : ''}
+          ${nextEvt ? `<br><b>⚡ Pemicu Terdekat:</b> <span style="color: ${nextEvt.color}; font-weight: 800;">${nextEvt.pair} (${nextEvt.aspectName})</span> pada <b>${formatDateID(nextEvt.date)}</b> (${nextEvt.daysAway === 0 ? 'HARI INI' : nextEvt.daysAway > 0 ? 'H-' + nextEvt.daysAway : 'Lewat'}).` : ''}
         </div>
         <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1; font-size: 0.74rem; color: #475569;">
-          <b>📘 Cara Pakai:</b> (1) Lihat tanggal aspek <b>Merah (Square)</b> / <b>Oranye (Opposition)</b> → waspada volatilitas/koreksi, siapkan jaring beli bawah. (2) Lihat tanggal <b>Hijau (Trine)</b> → aman hold / ikuti tren naik. (3) Jika tanggal aspek <b>bertabrakan dengan New Moon (9 Des) / Full Moon (24 Des)</b> → potensi reversal berlipat ganda!
+          <b>📘 Cara Pakai:</b> 🟢 <b>Trine</b> = aman hold / tren naik mulus • 🔴 <b>Square</b> = rawan koreksi/shakeout (siapkan jaring beli bawah) • 🟠 <b>Opposition / 🟣 Conjunction</b> = potensi titik balik tren (±2 hari).
         </div>
       `;
     }
@@ -653,17 +750,17 @@ window.TradeMasterAstronacci = (function() {
 
     if (aspEl) {
       if (aspects.length === 0) {
-        aspEl.innerHTML = `<div style="font-size: 0.8rem; color: var(--text-muted); padding: 12px;">Tidak ada aspek mayor ekstrem dalam 35 hari ke depan.</div>`;
+        aspEl.innerHTML = `<div style="font-size: 0.8rem; color: var(--text-muted); padding: 12px;">Tidak ada aspek mayor ekstrem pada periode ini.</div>`;
       } else {
         aspEl.innerHTML = aspects.map(a => {
-          const dayTag = a.daysAway === 0 ? '🔥 HARI INI' : `H-${a.daysAway} (${formatDateID(a.date)})`;
+          const dayTag = a.daysAway === 0 ? '🔥 HARI INI' : a.daysAway > 0 ? `${formatDateID(a.date)} (H-${a.daysAway})` : `${formatDateID(a.date)}`;
           return `
-            <div style="padding: 12px 14px; border-radius: 10px; background: ${a.bg}; border: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 5px;">
+            <div style="padding: 11px 14px; border-radius: 10px; background: ${a.bg}; border: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 4px;">
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-                <div style="font-weight: 800; font-size: 0.84rem; color: ${a.color};">${a.pair} — ${a.aspectName}</div>
+                <div style="font-weight: 800; font-size: 0.82rem; color: ${a.color};">${a.pair} — ${a.aspectName}</div>
                 <span style="background: #ffffff; color: ${a.color}; border: 1px solid #cbd5e1; padding: 2px 9px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; white-space: nowrap;">${dayTag}</span>
               </div>
-              <div style="font-size: 0.76rem; color: #1e293b; line-height: 1.45;">${a.priceAnalysis || a.impact}</div>
+              <div style="font-size: 0.75rem; color: #1e293b; line-height: 1.45;">${a.priceAnalysis || a.impact}</div>
             </div>
           `;
         }).join('');
@@ -799,6 +896,7 @@ window.TradeMasterAstronacci = (function() {
     sendToTelegram,
     sendBtcRoadmapToTelegram,
     openReal90DayAnalysis,
-    closeReal90DayModal
+    closeReal90DayModal,
+    setEphemerisHorizon
   };
 })();
