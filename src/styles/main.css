@@ -1480,6 +1480,157 @@ table tbody tr:hover {
   animation: vrBubblePop 0.25s ease-out forwards;
 }
 
+/* ================= LEGO MINIFIGURE STUDIO ANIMATIONS ================= */
+@keyframes legoWalkBounce {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2.5px); }
+}
+
+@keyframes legoLegLeft {
+  0%, 100% { transform: rotate(22deg); }
+  50% { transform: rotate(-22deg); }
+}
+
+@keyframes legoLegRight {
+  0%, 100% { transform: rotate(-22deg); }
+  50% { transform: rotate(22deg); }
+}
+
+@keyframes legoArmLeft {
+  0%, 100% { transform: rotate(-20deg); }
+  50% { transform: rotate(20deg); }
+}
+
+@keyframes legoArmRight {
+  0%, 100% { transform: rotate(20deg); }
+  50% { transform: rotate(-20deg); }
+}
+
+@keyframes legoWorkTypeL {
+  0%, 100% { transform: rotate(-36deg); }
+  50% { transform: rotate(-52deg); }
+}
+
+@keyframes legoWorkTypeR {
+  0%, 100% { transform: rotate(-50deg); }
+  50% { transform: rotate(-32deg); }
+}
+
+@keyframes legoRestBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-1.5px); }
+}
+
+@keyframes legoCoffeeSip {
+  0%, 100% { transform: rotate(-18deg); }
+  45%, 65% { transform: rotate(-52deg); }
+}
+
+@keyframes legoSteamRise {
+  0% { opacity: 0; transform: translateY(2px); }
+  45% { opacity: 0.75; }
+  100% { opacity: 0; transform: translateY(-7px); }
+}
+
+.lego-rig {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.lego-leg-l, .lego-leg-r {
+  transform-box: fill-box;
+  transform-origin: 50% 12%;
+  transition: transform 0.25s ease;
+}
+
+.lego-arm-l, .lego-arm-r {
+  transform-box: fill-box;
+  transform-origin: 50% 14%;
+  transition: transform 0.25s ease;
+}
+
+.lego-coffee-cup {
+  display: none;
+}
+
+.lego-face-rest {
+  display: none;
+}
+
+/* Walking State */
+.lego-state-walking .lego-rig {
+  animation: legoWalkBounce 0.36s ease-in-out infinite;
+}
+.lego-state-walking .lego-leg-l {
+  animation: legoLegLeft 0.36s ease-in-out infinite;
+}
+.lego-state-walking .lego-leg-r {
+  animation: legoLegRight 0.36s ease-in-out infinite;
+}
+.lego-state-walking .lego-arm-l {
+  animation: legoArmLeft 0.36s ease-in-out infinite;
+}
+.lego-state-walking .lego-arm-r {
+  animation: legoArmRight 0.36s ease-in-out infinite;
+}
+
+/* Working at Desk State */
+.lego-state-working .lego-rig {
+  animation: vrAgentType 0.52s ease-in-out infinite;
+}
+.lego-state-working .lego-arm-l {
+  animation: legoWorkTypeL 0.28s ease-in-out infinite;
+}
+.lego-state-working .lego-arm-r {
+  animation: legoWorkTypeR 0.28s ease-in-out infinite;
+}
+
+/* Resting / Lounge State */
+.lego-state-resting .lego-rig {
+  transform: translateY(4px);
+  animation: legoRestBob 2.6s ease-in-out infinite;
+}
+.lego-state-resting .lego-leg-l,
+.lego-state-resting .lego-leg-r {
+  transform: rotate(-68deg);
+}
+.lego-state-resting .lego-arm-r {
+  animation: legoCoffeeSip 3.6s ease-in-out infinite;
+}
+.lego-state-resting .lego-coffee-cup {
+  display: inline;
+}
+.lego-state-resting .lego-face-active {
+  display: none;
+}
+.lego-state-resting .lego-face-rest {
+  display: inline;
+}
+
+/* Idle / Chatting Standing State */
+.lego-state-idle .lego-rig {
+  animation: vrAgentIdle 2.6s ease-in-out infinite;
+}
+
+.vr-steam-1 { animation: legoSteamRise 2.1s ease-out infinite; }
+.vr-steam-2 { animation: legoSteamRise 2.1s ease-out infinite 0.9s; }
+
+/* Studio Mode Pill Bar */
+.warroom-studio-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.warroom-studio-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
 /* Header & Typography */
 .page-header {
   margin-bottom: 24px;

@@ -120,8 +120,85 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '5/5 Modul Aktif',
-    pwaVersion: 'v8.1 (News Media Hub + Gambar)',
+    pwaVersion: 'v9.1 (Living Lego Studio)',
     lastDeploySync: '--:-- WIB'
+  };
+
+  // ==================== LIVING LEGO STUDIO SIMULATION STATE ====================
+  let studioActivityMode = 'AUTO'; // 'AUTO' | 'WALK' | 'REST' | 'WORK'
+  let simAnimationFrameId = null;
+  let simLastTickMs = 0;
+
+  const STUDIO_DESK_SPOTS = {
+    analyst: { x: 150, y: 254 },
+    pm: { x: 425, y: 254 },
+    engineer: { x: 700, y: 254 }
+  };
+
+  const STUDIO_LOUNGE_SPOTS = {
+    analyst: { x: 699, y: 344 },
+    pm: { x: 749, y: 344 },
+    engineer: { x: 822, y: 348 }
+  };
+
+  const STUDIO_MEETING_SPOTS = {
+    analyst: { x: 112, y: 344 },
+    pm: { x: 162, y: 350 },
+    engineer: { x: 214, y: 344 }
+  };
+
+  const STUDIO_PATROL_SPOTS = [
+    { x: 268, y: 266 },
+    { x: 345, y: 312 },
+    { x: 465, y: 288 },
+    { x: 558, y: 332 },
+    { x: 615, y: 274 },
+    { x: 280, y: 342 }
+  ];
+
+  const REST_BUBBLES = {
+    analyst: ['Ngopi bentar ☕', 'Istirahat sejenak', 'Pantau pasar santai 👀', 'Rehat di sofa dulu'],
+    pm: ['Kopi dulu biar fokus ☕', 'Istirahat 5 menit', 'Cek ide UX baru ✨', 'Santai sejenak'],
+    engineer: ['Isi energi kopi ☕', 'Istirahat bentar', 'Mesin server aman ✅', 'Regangkan tangan dulu']
+  };
+
+  const WALK_BUBBLES = {
+    analyst: ['Jalan ke area kopi 🚶', 'Cek papan target...', 'Keliling studio dulu'],
+    pm: ['Samperin tim dulu 🚶', 'Review catatan ide', 'Jalan santai di studio'],
+    engineer: ['Cek koneksi tim 🚶', 'Ambil kopi bentar', 'Jalan peregangan']
+  };
+
+  const simAgents = {
+    analyst: {
+      id: 'analyst',
+      x: 150, y: 254,
+      targetX: 150, targetY: 254,
+      facing: 1,
+      motionState: 'WORKING', // 'WORKING' | 'WALKING' | 'RESTING' | 'IDLE'
+      targetZone: 'DESK',
+      nextDecisionAt: 0,
+      bubbleOverride: ''
+    },
+    pm: {
+      id: 'pm',
+      x: 315, y: 298,
+      targetX: 162, targetY: 350,
+      facing: -1,
+      motionState: 'WALKING',
+      targetZone: 'MEETING',
+      nextDecisionAt: 0,
+      bubbleOverride: 'Jalan santai di studio'
+    },
+    engineer: {
+      id: 'engineer',
+      x: 822, y: 348,
+      targetX: 822, targetY: 348,
+      facing: -1,
+      motionState: 'RESTING',
+      targetZone: 'LOUNGE',
+      nextDecisionAt: 0,
+      bubbleOverride: 'Ngopi bentar ☕'
+    }
   };
 
   function loadState() {
@@ -193,6 +270,9 @@ window.TradeMasterWarRoom = (function() {
     ag.currentTask = currentTask;
     ag.progress = progress;
     if (speechBubble) activeSpeech[agentId] = speechBubble;
+    if (status === 'WORKING') {
+      sendSimAgentToZone(agentId, 'DESK', 14000);
+    }
     renderVirtualRooms();
   }
 
@@ -376,7 +456,7 @@ window.TradeMasterWarRoom = (function() {
         apiLatencyMs: latency,
         tickerCount: tickerCount || 150,
         modulesHealthy: `${healthyModules}/6 Modul Sehat`,
-        pwaVersion: 'v8.1 (News Media Hub + Gambar)',
+        pwaVersion: 'v9.1 (Living Lego Studio)',
         lastDeploySync: nowTimeStr()
       };
 
@@ -1204,21 +1284,627 @@ window.TradeMasterWarRoom = (function() {
     `;
   }
 
-  function renderVirtualRooms() {
-    const el = document.getElementById('warroom-virtual-office');
-    if (!el) return;
+  function truncText(str, n = 30) {
+    return (str && str.length > n ? str.slice(0, n - 1) + '…' : (str || ''));
+  }
 
-    const trunc = (str, n = 30) => (str && str.length > n ? str.slice(0, n - 1) + '…' : (str || ''));
+  function pickRandom(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function sendSimAgentToZone(agentId, zone, holdMs = 9000) {
+    const sim = simAgents[agentId];
+    if (!sim) return;
+    let dest = STUDIO_DESK_SPOTS[agentId];
+    if (zone === 'LOUNGE') {
+      dest = STUDIO_LOUNGE_SPOTS[agentId];
+      sim.bubbleOverride = pickRandom(REST_BUBBLES[agentId] || ['Istirahat ☕']);
+    } else if (zone === 'MEETING') {
+      dest = STUDIO_MEETING_SPOTS[agentId];
+      sim.bubbleOverride = pickRandom(WALK_BUBBLES[agentId] || ['Diskusi tim 🚶']);
+    } else if (zone === 'PATROL') {
+      dest = pickRandom(STUDIO_PATROL_SPOTS);
+      sim.bubbleOverride = pickRandom(WALK_BUBBLES[agentId] || ['Jalan santai 🚶']);
+    } else {
+      sim.bubbleOverride = '';
+    }
+    sim.targetZone = zone;
+    sim.targetX = dest.x;
+    sim.targetY = dest.y;
+    sim.nextDecisionAt = performance.now() + holdMs + Math.random() * 4500;
+    const dx = sim.targetX - sim.x;
+    const dy = sim.targetY - sim.y;
+    if (Math.hypot(dx, dy) > 4) {
+      sim.motionState = 'WALKING';
+      if (Math.abs(dx) > 2) sim.facing = dx >= 0 ? 1 : -1;
+    } else {
+      sim.motionState = zone === 'LOUNGE' ? 'RESTING' : zone === 'DESK' ? 'WORKING' : 'IDLE';
+    }
+  }
+
+  function setStudioActivityMode(mode) {
+    studioActivityMode = mode;
+    const ids = ['analyst', 'pm', 'engineer'];
+    ids.forEach((id, idx) => {
+      const isTaskWorking = AGENTS[id] && AGENTS[id].status === 'WORKING';
+      if (isTaskWorking) {
+        sendSimAgentToZone(id, 'DESK', 12000);
+        return;
+      }
+      if (mode === 'REST') {
+        sendSimAgentToZone(id, 'LOUNGE', 15000 + idx * 1500);
+      } else if (mode === 'WORK') {
+        sendSimAgentToZone(id, 'DESK', 15000 + idx * 1500);
+      } else if (mode === 'WALK') {
+        sendSimAgentToZone(id, idx % 2 === 0 ? 'PATROL' : 'MEETING', 5000 + idx * 1200);
+      } else {
+        // AUTO: staggered lively mix
+        const zones = ['DESK', 'MEETING', 'LOUNGE'];
+        sendSimAgentToZone(id, zones[idx % zones.length], 7000 + idx * 2500);
+      }
+    });
+    renderStudioModeBar();
+    updateStudioDom();
+    renderFocusPanel();
+  }
+
+  function toggleAgentRest(agentId) {
+    const sim = simAgents[agentId];
+    if (!sim) return;
+    if (AGENTS[agentId] && AGENTS[agentId].status === 'WORKING') {
+      pushLog(agentId, `${AGENTS[agentId].name} sedang memproses tugas aktif, otomatis kembali ke meja kerja.`, 'INFO', false);
+      sendSimAgentToZone(agentId, 'DESK', 10000);
+    } else if (sim.targetZone === 'LOUNGE') {
+      sendSimAgentToZone(agentId, 'DESK', 11000);
+    } else {
+      sendSimAgentToZone(agentId, 'LOUNGE', 12000);
+    }
+    updateStudioDom();
+    renderFocusPanel();
+  }
+
+  function getAgentMotionLabel(agentId) {
+    const sim = simAgents[agentId];
+    if (!sim) return '💼 Di Meja';
+    if (sim.motionState === 'WALKING') return '🚶 Berjalan';
+    if (sim.motionState === 'RESTING') return '☕ Istirahat';
+    if (sim.motionState === 'IDLE') return '💬 Diskusi';
+    return '💼 Kerja';
+  }
+
+  function buildLegoHairSvg(id) {
+    if (id === 'analyst') {
+      // Emerald quant cap with visor
+      return `
+        <path d="M -11 -56 C -11 -66, 11 -66, 11 -56 Z" fill="#059669" stroke="#0f172a" stroke-width="1.4"/>
+        <path d="M 3 -57 L 15 -55.5 L 14 -53 L 2 -54 Z" fill="#047857" stroke="#0f172a" stroke-width="1.3"/>
+      `;
+    }
+    if (id === 'pm') {
+      // Swept indigo Lego hair + glasses on active face
+      return `
+        <path d="M -11 -55 C -12 -66, 11 -67, 11 -55 C 7 -58, -5 -59, -11 -55 Z" fill="#312e81" stroke="#0f172a" stroke-width="1.4"/>
+      `;
+    }
+    // NovaDev: spiky dark-slate Lego hair
+    return `
+      <path d="M -11 -55 L -9 -64 L -3 -61 L 1 -66 L 6 -61 L 11 -63 L 11 -55 C 5 -58, -5 -58, -11 -55 Z" fill="#0f172a" stroke="#0f172a" stroke-width="1.3"/>
+    `;
+  }
+
+  function buildLegoTorsoPrintSvg(id) {
+    if (id === 'analyst') {
+      return `
+        <path d="M -2.5 -42 L 2.5 -42 L 1.5 -30 L 0 -28 L -1.5 -30 Z" fill="#a7f3d0"/>
+        <rect x="3" y="-39" width="4.5" height="3.5" rx="0.8" fill="#fef08a"/>
+      `;
+    }
+    if (id === 'pm') {
+      return `
+        <path d="M -3 -43 L 0 -35 L 3 -43" fill="none" stroke="#e0e7ff" stroke-width="1.4"/>
+        <rect x="-6.5" y="-37" width="4.5" height="5.5" rx="1" fill="#fef3c7" stroke="#0f172a" stroke-width="0.8"/>
+      `;
+    }
+    return `
+      <path d="M -5 -42 Q 0 -39 5 -42" fill="none" stroke="#bae6fd" stroke-width="1.6"/>
+      <text x="0" y="-31.5" text-anchor="middle" fill="#e0f2fe" font-size="6.5" font-weight="900" font-family="monospace">&lt;/&gt;</text>
+    `;
+  }
+
+  function buildLegoFigureSvg(id) {
+    const ag = AGENTS[id];
+    const pantsColor = id === 'analyst' ? '#064e3b' : id === 'pm' ? '#1e1b4b' : '#0f172a';
+    const armColor = ag.color;
+    const isSelected = selectedAgent === id;
+    const glasses = id === 'pm'
+      ? `<rect x="-7.5" y="-55" width="5.5" height="4" rx="1" fill="none" stroke="#0f172a" stroke-width="1.1"/>
+         <rect x="2" y="-55" width="5.5" height="4" rx="1" fill="none" stroke="#0f172a" stroke-width="1.1"/>
+         <line x1="-2" y1="-53" x2="2" y2="-53" stroke="#0f172a" stroke-width="1.1"/>`
+      : '';
+
+    return `
+      <g id="lego-agent-${id}" class="lego-agent-group lego-state-working" transform="translate(${simAgents[id].x}, ${simAgents[id].y})" style="cursor: pointer;" onclick="TradeMasterWarRoom.selectAgent('${id}')">
+        <!-- Floor Shadow & Active Selection Ring -->
+        <ellipse cx="0" cy="0" rx="14" ry="4" fill="rgba(15,23,42,0.13)"/>
+        <ellipse id="lego-ring-${id}" cx="0" cy="0" rx="20" ry="6.5" fill="none" stroke="${ag.color}" stroke-width="2" stroke-dasharray="4 3" opacity="${isSelected ? '1' : '0'}"/>
+
+        <!-- Flippable Articulated Lego Minifigure -->
+        <g id="lego-flip-${id}" transform="scale(${simAgents[id].facing}, 1)">
+          <g class="lego-rig">
+            <!-- Left Leg -->
+            <g class="lego-leg-l">
+              <rect x="-8.5" y="-22" width="7.2" height="17" rx="1.5" fill="${pantsColor}" stroke="#0f172a" stroke-width="1.3"/>
+              <rect x="-8.5" y="-6.5" width="8.5" height="5" rx="1.5" fill="#1e293b" stroke="#0f172a" stroke-width="1.2"/>
+            </g>
+            <!-- Right Leg -->
+            <g class="lego-leg-r">
+              <rect x="1.3" y="-22" width="7.2" height="17" rx="1.5" fill="${pantsColor}" stroke="#0f172a" stroke-width="1.3"/>
+              <rect x="0.3" y="-6.5" width="8.5" height="5" rx="1.5" fill="#1e293b" stroke="#0f172a" stroke-width="1.2"/>
+            </g>
+            <!-- Hip Connector -->
+            <rect x="-9.5" y="-25.5" width="19" height="4.8" rx="1.2" fill="${pantsColor}" stroke="#0f172a" stroke-width="1.3"/>
+
+            <!-- Left Arm & Yellow Lego C-Hand -->
+            <g class="lego-arm-l">
+              <rect x="-14.2" y="-42" width="5.4" height="14.5" rx="2.4" fill="${armColor}" stroke="#0f172a" stroke-width="1.3"/>
+              <path d="M -13.6 -27.5 A 3 3 0 1 0 -9.2 -27.5" fill="none" stroke="#facc15" stroke-width="2.8" stroke-linecap="round"/>
+            </g>
+
+            <!-- Classic Lego Trapezoid Torso -->
+            <path d="M -9.5 -43 L 9.5 -43 L 11.2 -25 L -11.2 -25 Z" fill="${ag.color}" stroke="#0f172a" stroke-width="1.5"/>
+            ${buildLegoTorsoPrintSvg(id)}
+
+            <!-- Right Arm, C-Hand & Coffee Mug (Visible when Resting) -->
+            <g class="lego-arm-r">
+              <rect x="8.8" y="-42" width="5.4" height="14.5" rx="2.4" fill="${armColor}" stroke="#0f172a" stroke-width="1.3"/>
+              <path d="M 9.2 -27.5 A 3 3 0 1 0 13.6 -27.5" fill="none" stroke="#facc15" stroke-width="2.8" stroke-linecap="round"/>
+              <g class="lego-coffee-cup" transform="translate(11.5, -27)">
+                <rect x="0" y="-4" width="6.5" height="7" rx="1.5" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>
+                <path d="M 6.5 -2.5 C 9 -2.5, 9 1.5, 6.5 1.5" fill="none" stroke="#0f172a" stroke-width="1"/>
+                <rect x="1" y="-3.5" width="4.5" height="1.8" fill="#78350f"/>
+              </g>
+            </g>
+
+            <!-- Neck + Cylindrical Lego Head + Top Stud -->
+            <rect x="-3.4" y="-46.5" width="6.8" height="4" fill="#eab308" stroke="#0f172a" stroke-width="1.1"/>
+            <rect x="-4.5" y="-66" width="9" height="4.5" rx="1.2" fill="#facc15" stroke="#0f172a" stroke-width="1.3"/>
+            <rect x="-10" y="-62" width="20" height="16.5" rx="5.5" fill="#fde047" stroke="#0f172a" stroke-width="1.5"/>
+
+            <!-- Active Eyes & Smile -->
+            <g class="lego-face-active">
+              <circle cx="-4.2" cy="-53" r="1.45" fill="#0f172a"/>
+              <circle cx="4.2" cy="-53" r="1.45" fill="#0f172a"/>
+              <path d="M -3.5 -49 Q 0 -46.8 3.5 -49" fill="none" stroke="#0f172a" stroke-width="1.3" stroke-linecap="round"/>
+              ${glasses}
+            </g>
+            <!-- Resting Happy Eyes -->
+            <g class="lego-face-rest">
+              <path d="M -6 -53 Q -4 -55 -2 -53" fill="none" stroke="#0f172a" stroke-width="1.3" stroke-linecap="round"/>
+              <path d="M 2 -53 Q 4 -55 6 -53" fill="none" stroke="#0f172a" stroke-width="1.3" stroke-linecap="round"/>
+              <path d="M -3.2 -48.8 Q 0 -46.5 3.2 -48.8" fill="none" stroke="#0f172a" stroke-width="1.3" stroke-linecap="round"/>
+              ${glasses}
+            </g>
+
+            ${buildLegoHairSvg(id)}
+          </g>
+        </g>
+
+        <!-- Non-Flipped Name Pill + Speech Bubble -->
+        <g id="lego-overlay-${id}" transform="translate(0, 0)">
+          <g transform="translate(0, -100)">
+            <rect x="-86" y="0" width="172" height="23" rx="9" fill="#ffffff" stroke="${ag.color}" stroke-width="1.5"/>
+            <text id="lego-bubble-${id}" x="0" y="15" text-anchor="middle" fill="#0f172a" font-size="8.8" font-weight="700" font-family="sans-serif">${truncText(activeSpeech[id], 27)}</text>
+          </g>
+          <g transform="translate(0, 7)">
+            <rect x="-56" y="0" width="112" height="19" rx="9.5" fill="${ag.color}"/>
+            <text id="lego-tag-${id}" x="0" y="13" text-anchor="middle" fill="#ffffff" font-size="8.6" font-weight="800" font-family="sans-serif">${ag.name} · Kerja</text>
+          </g>
+        </g>
+      </g>
+    `;
+  }
+
+  function updateStudioDom() {
+    const svg = document.getElementById('warroom-lego-svg');
+    if (!svg) return;
+
     const btcDisp = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'LIVE';
     const ihsgDisp = (analysisReport.ihsgPrice || 5338).toLocaleString('id-ID');
-    const aWork = AGENTS.analyst.status === 'WORKING';
-    const pWork = AGENTS.pm.status === 'WORKING';
-    const eWork = AGENTS.engineer.status === 'WORKING';
+    const wallBtc = document.getElementById('vr-wall-btc');
+    const wallIhsg = document.getElementById('vr-wall-ihsg');
+    const wallStatus = document.getElementById('vr-wall-status');
+    const wallAspect = document.getElementById('vr-wall-aspect');
+    const wallTeam = document.getElementById('vr-wall-team-summary');
 
+    if (wallBtc) wallBtc.textContent = `BTC ${btcDisp}`;
+    if (wallIhsg) wallIhsg.textContent = `IHSG ${ihsgDisp}`;
+    if (wallStatus) wallStatus.textContent = isRunningCycle ? '⚡ SYNC AKTIF' : '🟢 STUDIO LIVE';
+    if (wallAspect) wallAspect.textContent = truncText(analysisReport.nextAspect, 44);
+
+    let workCount = 0, walkCount = 0, restCount = 0;
+    const ids = ['analyst', 'pm', 'engineer'];
+
+    ids.forEach(id => {
+      const sim = simAgents[id];
+      const ag = AGENTS[id];
+      const group = document.getElementById(`lego-agent-${id}`);
+      const flip = document.getElementById(`lego-flip-${id}`);
+      const ring = document.getElementById(`lego-ring-${id}`);
+      const overlay = document.getElementById(`lego-overlay-${id}`);
+      const bubble = document.getElementById(`lego-bubble-${id}`);
+      const tag = document.getElementById(`lego-tag-${id}`);
+      if (!sim || !group) return;
+
+      if (sim.motionState === 'WALKING') walkCount++;
+      else if (sim.motionState === 'RESTING') restCount++;
+      else workCount++;
+
+      group.setAttribute('transform', `translate(${sim.x.toFixed(1)}, ${sim.y.toFixed(1)})`);
+      if (flip) flip.setAttribute('transform', `scale(${sim.facing}, 1)`);
+      if (ring) ring.setAttribute('opacity', selectedAgent === id ? '1' : '0');
+
+      const stateClass = sim.motionState === 'WALKING'
+        ? 'lego-state-walking'
+        : sim.motionState === 'RESTING'
+          ? 'lego-state-resting'
+          : sim.motionState === 'IDLE'
+            ? 'lego-state-idle'
+            : 'lego-state-working';
+      group.setAttribute('class', `lego-agent-group ${stateClass}`);
+
+      // Clamp overlay horizontally so bubbles never clip past SVG bounds (920px wide)
+      if (overlay) {
+        const clampedOffset = Math.max(92 - sim.x, Math.min(828 - sim.x, 0));
+        overlay.setAttribute('transform', `translate(${clampedOffset.toFixed(1)}, 0)`);
+      }
+
+      if (bubble) {
+        const msg = (ag.status === 'WORKING' || sim.motionState === 'WORKING' || !sim.bubbleOverride)
+          ? activeSpeech[id]
+          : sim.bubbleOverride;
+        bubble.textContent = truncText(msg, 27);
+      }
+
+      if (tag) {
+        const statusShort = sim.motionState === 'WALKING'
+          ? '🚶 Jalan'
+          : sim.motionState === 'RESTING'
+            ? '☕ Rehat'
+            : sim.motionState === 'IDLE'
+              ? '💬 Diskusi'
+              : '💼 Kerja';
+        tag.textContent = `${ag.name} · ${statusShort}`;
+      }
+    });
+
+    if (wallTeam) {
+      wallTeam.textContent = `Tim: ${workCount} Kerja · ${walkCount} Jalan · ${restCount} Istirahat`;
+    }
+
+    // Painter's depth sorting by Y coordinate so closer Lego dolls appear in front
+    const layer = document.getElementById('lego-actors-layer');
+    if (layer) {
+      const sorted = ids.slice().sort((a, b) => simAgents[a].y - simAgents[b].y);
+      const currentOrder = Array.from(layer.children).map(n => n.id.replace('lego-agent-', ''));
+      if (sorted.join(',') !== currentOrder.join(',')) {
+        sorted.forEach(id => {
+          const node = document.getElementById(`lego-agent-${id}`);
+          if (node) layer.appendChild(node);
+        });
+      }
+    }
+  }
+
+  function stepStudioSimulation(nowMs) {
+    const pageEl = document.getElementById('page-warroom');
+    const svgEl = document.getElementById('warroom-lego-svg');
+    if (!pageEl || !pageEl.classList.contains('active') || !svgEl || document.hidden) {
+      simAnimationFrameId = null;
+      return;
+    }
+
+    if (!simLastTickMs) simLastTickMs = nowMs;
+    const dt = Math.min(0.08, Math.max(0.008, (nowMs - simLastTickMs) / 1000));
+    simLastTickMs = nowMs;
+
+    let anyMotionChanged = false;
+    const ids = ['analyst', 'pm', 'engineer'];
+
+    ids.forEach((id, idx) => {
+      const sim = simAgents[id];
+      const ag = AGENTS[id];
+      const isTaskWorking = ag && ag.status === 'WORKING';
+
+      if (isTaskWorking && sim.targetZone !== 'DESK') {
+        sendSimAgentToZone(id, 'DESK', 10000);
+        anyMotionChanged = true;
+      }
+
+      const dx = sim.targetX - sim.x;
+      const dy = sim.targetY - sim.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > 2.2) {
+        const speed = isTaskWorking ? 120 : 62;
+        const step = Math.min(dist, speed * dt);
+        sim.x += (dx / dist) * step;
+        sim.y += (dy / dist) * step;
+        if (Math.abs(dx) > 1.2) sim.facing = dx >= 0 ? 1 : -1;
+        if (sim.motionState !== 'WALKING') {
+          sim.motionState = 'WALKING';
+          anyMotionChanged = true;
+        }
+      } else {
+        sim.x = sim.targetX;
+        sim.y = sim.targetY;
+        const arrivedState = sim.targetZone === 'LOUNGE'
+          ? 'RESTING'
+          : sim.targetZone === 'DESK'
+            ? 'WORKING'
+            : 'IDLE';
+        if (sim.motionState !== arrivedState) {
+          sim.motionState = arrivedState;
+          if (arrivedState === 'RESTING') {
+            sim.facing = -1; // Face lounge/coffee table naturally
+            sim.bubbleOverride = pickRandom(REST_BUBBLES[id] || ['Istirahat ☕']);
+          } else if (arrivedState === 'WORKING') {
+            sim.facing = 1;
+            sim.bubbleOverride = '';
+          } else {
+            sim.facing = idx === 2 ? -1 : 1;
+          }
+          anyMotionChanged = true;
+        }
+
+        // Autonomous schedule when in AUTO or WALK mode
+        if (!isTaskWorking && nowMs >= (sim.nextDecisionAt || 0)) {
+          if (studioActivityMode === 'AUTO') {
+            const roll = Math.random();
+            if (sim.targetZone === 'LOUNGE') {
+              sendSimAgentToZone(id, roll < 0.65 ? 'DESK' : 'MEETING', 8500);
+            } else if (sim.targetZone === 'DESK') {
+              sendSimAgentToZone(id, roll < 0.48 ? 'LOUNGE' : (roll < 0.8 ? 'MEETING' : 'PATROL'), 8500);
+            } else {
+              sendSimAgentToZone(id, roll < 0.5 ? 'DESK' : 'LOUNGE', 8000);
+            }
+            anyMotionChanged = true;
+          } else if (studioActivityMode === 'WALK') {
+            const nextWalkZone = sim.targetZone === 'PATROL' ? 'MEETING' : 'PATROL';
+            sendSimAgentToZone(id, nextWalkZone, 4500);
+            anyMotionChanged = true;
+          } else {
+            sim.nextDecisionAt = nowMs + 6000;
+          }
+        }
+      }
+    });
+
+    updateStudioDom();
+    if (anyMotionChanged) {
+      renderFocusAgentStatusPill();
+    }
+
+    simAnimationFrameId = requestAnimationFrame(stepStudioSimulation);
+  }
+
+  function startStudioSimulation() {
+    if (simAnimationFrameId) return;
+    const pageEl = document.getElementById('page-warroom');
+    const svgEl = document.getElementById('warroom-lego-svg');
+    if (!pageEl || !pageEl.classList.contains('active') || !svgEl) return;
+
+    const now = performance.now();
+    ['analyst', 'pm', 'engineer'].forEach((id, idx) => {
+      if (!simAgents[id].nextDecisionAt) {
+        simAgents[id].nextDecisionAt = now + 4500 + idx * 3200;
+      }
+    });
+    simLastTickMs = now;
+    simAnimationFrameId = requestAnimationFrame(stepStudioSimulation);
+  }
+
+  function renderStudioModeBar() {
+    const bar = document.getElementById('warroom-studio-mode-bar');
+    if (!bar) return;
+    bar.innerHTML = `
+      <div style="font-size: 0.74rem; color: #475569; font-weight: 700; display: flex; align-items: center; gap: 6px;">
+        <span>🧱</span>
+        <span>Aktivitas Boneka Lego Studio</span>
+      </div>
+      <div class="warroom-studio-pills">
+        <button type="button" onclick="TradeMasterWarRoom.setStudioActivityMode('AUTO')" class="tm-pill-btn ${studioActivityMode === 'AUTO' ? 'active' : ''}" style="height: 28px; font-size: 0.72rem; padding: 0 10px;">🤖 Otomatis</button>
+        <button type="button" onclick="TradeMasterWarRoom.setStudioActivityMode('WALK')" class="tm-pill-btn ${studioActivityMode === 'WALK' ? 'active' : ''}" style="height: 28px; font-size: 0.72rem; padding: 0 10px;">🚶 Jalan-Jalan</button>
+        <button type="button" onclick="TradeMasterWarRoom.setStudioActivityMode('REST')" class="tm-pill-btn ${studioActivityMode === 'REST' ? 'active' : ''}" style="height: 28px; font-size: 0.72rem; padding: 0 10px;">☕ Istirahat</button>
+        <button type="button" onclick="TradeMasterWarRoom.setStudioActivityMode('WORK')" class="tm-pill-btn ${studioActivityMode === 'WORK' ? 'active' : ''}" style="height: 28px; font-size: 0.72rem; padding: 0 10px;">💼 Kerja di Meja</button>
+      </div>
+    `;
+  }
+
+  function renderFocusAgentStatusPill() {
+    const pill = document.getElementById('warroom-selected-motion-pill');
+    const restBtn = document.getElementById('warroom-selected-rest-btn');
+    if (pill) pill.textContent = getAgentMotionLabel(selectedAgent);
+    if (restBtn && simAgents[selectedAgent]) {
+      const isAtLounge = simAgents[selectedAgent].targetZone === 'LOUNGE';
+      restBtn.textContent = isAtLounge ? '💼 Balik ke Meja' : '☕ Suruh Istirahat';
+    }
+  }
+
+  function renderStudioStage(forceRebuild = false) {
+    const stageEl = document.getElementById('warroom-studio-stage');
+    if (!stageEl) return;
+
+    if (!forceRebuild && document.getElementById('warroom-lego-svg')) {
+      renderStudioModeBar();
+      updateStudioDom();
+      startStudioSimulation();
+      return;
+    }
+
+    const btcDisp = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'LIVE';
+    const ihsgDisp = (analysisReport.ihsgPrice || 5338).toLocaleString('id-ID');
+
+    stageEl.innerHTML = `
+      <div class="card" style="padding: 14px; margin-bottom: 14px;">
+        <div id="warroom-studio-mode-bar" class="warroom-studio-bar"></div>
+        <div style="width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; background: #f8fafc;">
+          <svg id="warroom-lego-svg" viewBox="0 0 920 400" style="width: 100%; height: auto; display: block;" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="vrCleanGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#eef2f6" stroke-width="1"/>
+              </pattern>
+            </defs>
+
+            <!-- Bright Architectural Studio Wall & Floor -->
+            <rect x="0" y="0" width="920" height="104" fill="#f1f5f9"/>
+            <rect x="0" y="104" width="920" height="296" fill="#f8fafc"/>
+            <rect x="0" y="104" width="920" height="296" fill="url(#vrCleanGrid)"/>
+            <line x1="0" y1="104" x2="920" y2="104" stroke="#cbd5e1" stroke-width="2"/>
+
+            <!-- Left Strategy Whiteboard -->
+            <g transform="translate(24, 16)">
+              <rect x="0" y="0" width="186" height="72" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8"/>
+              <text x="12" y="21" fill="#0f172a" font-size="9.5" font-weight="800" font-family="sans-serif">📌 TARGET TIM</text>
+              <text x="12" y="39" fill="#059669" font-size="9" font-weight="700" font-family="sans-serif">• Time Support: 9 Des ⭐</text>
+              <text x="12" y="55" fill="#4f46e5" font-size="9" font-weight="700" font-family="sans-serif">• Zero-Scroll Mobile OK</text>
+              <circle cx="170" cy="14" r="4" fill="#ef4444"/>
+            </g>
+
+            <!-- Big Clean Live Studio Wall Display (Center Top) -->
+            <g transform="translate(230, 12)">
+              <rect x="0" y="0" width="460" height="80" rx="12" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+              <text id="vr-wall-btc" x="20" y="28" fill="#34d399" font-size="14" font-weight="900" font-family="monospace">BTC ${btcDisp}</text>
+              <text id="vr-wall-ihsg" x="175" y="28" fill="#38bdf8" font-size="14" font-weight="900" font-family="monospace">IHSG ${ihsgDisp}</text>
+              <text id="vr-wall-status" x="440" y="28" text-anchor="end" fill="#94a3b8" font-size="10" font-weight="700" font-family="sans-serif">${isRunningCycle ? '⚡ SYNC AKTIF' : '🟢 STUDIO LIVE'}</text>
+              <text id="vr-wall-team-summary" x="20" y="50" fill="#e2e8f0" font-size="10.5" font-weight="700" font-family="sans-serif">Tim: 1 Kerja · 1 Jalan · 1 Istirahat</text>
+              <circle cx="24" cy="66" r="3" fill="#10b981" class="vr-led-1"/>
+              <text id="vr-wall-aspect" x="34" y="69" fill="#94a3b8" font-size="9" font-family="monospace">${truncText(analysisReport.nextAspect, 44)}</text>
+            </g>
+
+            <!-- Right Lounge Sign -->
+            <g transform="translate(710, 16)">
+              <rect x="0" y="0" width="186" height="72" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8"/>
+              <text x="14" y="24" fill="#0f172a" font-size="10" font-weight="800" font-family="sans-serif">☕ AREA ISTIRAHAT</text>
+              <text x="14" y="42" fill="#64748b" font-size="9" font-weight="600" font-family="sans-serif">Sofa Santai &amp; Mesin Kopi</text>
+              <text x="14" y="58" fill="#0284c7" font-size="8.5" font-weight="700" font-family="sans-serif">Klik boneka Lego utk chat →</text>
+            </g>
+
+            <!-- Collaboration Lines Between Workstations -->
+            <path d="M 225 162 L 348 162" stroke="${bridgeState.active ? '#4f46e5' : '#cbd5e1'}" stroke-width="${bridgeState.active ? '3' : '1.5'}" stroke-dasharray="6 5"/>
+            <path d="M 502 162 L 622 162" stroke="${bridgeState.active ? '#4f46e5' : '#cbd5e1'}" stroke-width="${bridgeState.active ? '3' : '1.5'}" stroke-dasharray="6 5"/>
+
+            <!-- WORKSTATION 1: ASTRAQUANT DESK -->
+            <g transform="translate(72, 120)" style="cursor: pointer;" onclick="TradeMasterWarRoom.selectAgent('analyst')">
+              <rect x="0" y="26" width="156" height="44" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.8"/>
+              <rect x="18" y="4" width="54" height="28" rx="4" fill="#0f172a"/>
+              <path d="M 24 24 L 34 16 L 44 20 L 56 10 L 66 13" fill="none" stroke="#34d399" stroke-width="2"/>
+              <rect x="82" y="4" width="54" height="28" rx="4" fill="#0f172a"/>
+              <circle cx="109" cy="18" r="8" fill="none" stroke="#fbbf24" stroke-width="1.5"/>
+              <rect x="20" y="54" width="116" height="20" rx="6" fill="#059669"/>
+              <text x="78" y="67.5" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">📊 Meja AstraQuant</text>
+            </g>
+
+            <!-- WORKSTATION 2: VEGAPM DESK -->
+            <g transform="translate(347, 120)" style="cursor: pointer;" onclick="TradeMasterWarRoom.selectAgent('pm')">
+              <rect x="0" y="26" width="156" height="44" rx="10" fill="#ffffff" stroke="#4f46e5" stroke-width="1.8"/>
+              <rect x="26" y="4" width="66" height="28" rx="4" fill="#0f172a"/>
+              <rect x="33" y="10" width="28" height="5" rx="1.5" fill="#818cf8"/>
+              <rect x="33" y="19" width="48" height="4" rx="1.5" fill="#34d399"/>
+              <rect x="102" y="12" width="26" height="20" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.2"/>
+              <rect x="20" y="54" width="116" height="20" rx="6" fill="#4f46e5"/>
+              <text x="78" y="67.5" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">📋 Meja VegaPM</text>
+            </g>
+
+            <!-- WORKSTATION 3: NOVADEV DESK -->
+            <g transform="translate(622, 120)" style="cursor: pointer;" onclick="TradeMasterWarRoom.selectAgent('engineer')">
+              <rect x="0" y="26" width="156" height="44" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
+              <rect x="16" y="4" width="124" height="28" rx="4" fill="#0f172a"/>
+              <text x="24" y="16" fill="#38bdf8" font-size="8.5" font-family="monospace">&gt; deploy_v9.1()</text>
+              <text x="24" y="26" fill="#34d399" font-size="8.5" font-family="monospace">OK ${devTelemetry.apiLatencyMs || 165}ms ✓</text>
+              <rect x="20" y="54" width="116" height="20" rx="6" fill="#0284c7"/>
+              <text x="78" y="67.5" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">💻 Meja NovaDev</text>
+            </g>
+
+            <!-- LEFT DISCUSSION MAT & IDEA TABLE -->
+            <g transform="translate(56, 286)">
+              <rect x="0" y="0" width="210" height="88" rx="20" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1.5"/>
+              <text x="105" y="18" text-anchor="middle" fill="#4338ca" font-size="9" font-weight="800" font-family="sans-serif">💬 ZONA DISKUSI &amp; JALAN</text>
+              <ellipse cx="105" cy="54" rx="34" ry="15" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.5"/>
+              <rect x="94" y="47" width="22" height="14" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+            </g>
+
+            <!-- RIGHT COZY LOUNGE: SOFA + COFFEE MACHINE + PLANT -->
+            <g transform="translate(646, 266)">
+              <!-- Warm Lounge Rug -->
+              <rect x="0" y="14" width="248" height="98" rx="18" fill="#fffbeb" stroke="#fde68a" stroke-width="1.6"/>
+              <text x="124" y="31" text-anchor="middle" fill="#b45309" font-size="9" font-weight="800" font-family="sans-serif">☕ ZONA ISTIRAHAT &amp; KOPI</text>
+
+              <!-- Cozy Sofa -->
+              <g transform="translate(22, 42)">
+                <rect x="0" y="0" width="112" height="44" rx="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+                <rect x="8" y="8" width="46" height="28" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+                <rect x="58" y="8" width="46" height="28" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+                <rect x="-4" y="10" width="10" height="32" rx="4" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.2"/>
+                <rect x="106" y="10" width="10" height="32" rx="4" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.2"/>
+              </g>
+
+              <!-- Coffee Bar Counter & Espresso Machine -->
+              <g transform="translate(154, 38)">
+                <rect x="0" y="20" width="70" height="32" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+                <!-- Espresso Machine -->
+                <rect x="12" y="-2" width="26" height="24" rx="4" fill="#334155" stroke="#0f172a" stroke-width="1.2"/>
+                <rect x="17" y="4" width="16" height="8" rx="2" fill="#0f172a"/>
+                <circle cx="29" cy="2" r="1.8" fill="#10b981" class="vr-led-2"/>
+                <!-- Steaming Cup -->
+                <rect x="46" y="11" width="10" height="10" rx="2" fill="#f8fafc" stroke="#0f172a" stroke-width="1"/>
+                <path d="M 49 7 Q 51 3 49 0" fill="none" stroke="#94a3b8" stroke-width="1.2" class="vr-steam-1"/>
+                <path d="M 53 7 Q 55 3 53 0" fill="none" stroke="#94a3b8" stroke-width="1.2" class="vr-steam-2"/>
+              </g>
+            </g>
+
+            <!-- Studio Potted Plants (Left & Right Corners) -->
+            <g transform="translate(32, 240)">
+              <rect x="4" y="22" width="18" height="16" rx="4" fill="#d97706" stroke="#0f172a" stroke-width="1.2"/>
+              <ellipse cx="13" cy="14" rx="12" ry="12" fill="#10b981" stroke="#0f172a" stroke-width="1.2"/>
+              <ellipse cx="7" cy="18" rx="8" ry="8" fill="#059669" stroke="#0f172a" stroke-width="1.1"/>
+            </g>
+            <g transform="translate(866, 224)">
+              <rect x="4" y="22" width="18" height="16" rx="4" fill="#d97706" stroke="#0f172a" stroke-width="1.2"/>
+              <ellipse cx="13" cy="14" rx="12" ry="12" fill="#10b981" stroke="#0f172a" stroke-width="1.2"/>
+              <ellipse cx="19" cy="18" rx="8" ry="8" fill="#059669" stroke="#0f172a" stroke-width="1.1"/>
+            </g>
+
+            <!-- DYNAMIC WALKING / WORKING / RESTING LEGO MINIFIGURE LAYER -->
+            <g id="lego-actors-layer">
+              ${buildLegoFigureSvg('analyst')}
+              ${buildLegoFigureSvg('pm')}
+              ${buildLegoFigureSvg('engineer')}
+            </g>
+          </svg>
+        </div>
+      </div>
+    `;
+
+    renderStudioModeBar();
+    updateStudioDom();
+    startStudioSimulation();
+  }
+
+  function renderFocusPanel() {
+    const focusEl = document.getElementById('warroom-focus-panel');
+    if (!focusEl) return;
+
+    // Preserve active input text & focus if user is currently typing
+    const existingInput = document.getElementById('warroom-direct-cmd-input');
+    const wasFocused = existingInput && document.activeElement === existingInput;
+    const preservedValue = existingInput ? existingInput.value : '';
+
+    const btcDisp = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'LIVE';
+    const ihsgDisp = (analysisReport.ihsgPrice || 5338).toLocaleString('id-ID');
     const sel = AGENTS[selectedAgent] || AGENTS.analyst;
     const latestAgentTask = tasks.find(t => t.owner === selectedAgent && t.result);
+    const isAtLounge = simAgents[selectedAgent] && simAgents[selectedAgent].targetZone === 'LOUNGE';
 
-    // Build focused, uncrowded context + quick prompts ONLY for the clicked agent
     let agentContextHtml = '';
     let quickPrompts = [];
     let placeholder = '';
@@ -1245,7 +1931,7 @@ window.TradeMasterWarRoom = (function() {
           </div>
           <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px;">
             <div style="font-size: 0.64rem; color: #64748b; font-weight: 700;">ASPEK PLANET</div>
-            <div style="font-size: 0.72rem; font-weight: 700; color: #334155; margin-top: 2px;">${trunc(analysisReport.nextAspect, 36)}</div>
+            <div style="font-size: 0.72rem; font-weight: 700; color: #334155; margin-top: 2px;">${truncText(analysisReport.nextAspect, 36)}</div>
           </div>
         </div>
       `;
@@ -1289,122 +1975,22 @@ window.TradeMasterWarRoom = (function() {
           </div>`
         : '';
 
-    el.innerHTML = `
-      <!-- 1. ONE SPACIOUS MODERN VIRTUAL WORKSPACE -->
-      <div class="card" style="padding: 14px; margin-bottom: 14px;">
-        <div style="width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; background: #f8fafc;">
-          <svg viewBox="0 0 920 380" style="width: 100%; height: auto; display: block;" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <pattern id="vrCleanGrid" width="40" height="40" patternUnits="userSpaceOnUse">
-                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#eef2f6" stroke-width="1"/>
-              </pattern>
-            </defs>
-
-            <!-- Bright Architectural Studio Wall & Floor -->
-            <rect x="0" y="0" width="920" height="108" fill="#f1f5f9"/>
-            <rect x="0" y="108" width="920" height="272" fill="#f8fafc"/>
-            <rect x="0" y="108" width="920" height="272" fill="url(#vrCleanGrid)"/>
-            <line x1="0" y1="108" x2="920" y2="108" stroke="#cbd5e1" stroke-width="2"/>
-
-            <!-- Big Clean Live Studio Wall Display (Center Top) -->
-            <g transform="translate(230, 14)">
-              <rect x="0" y="0" width="460" height="80" rx="12" fill="#0f172a" stroke="#334155" stroke-width="2"/>
-              <text x="20" y="30" fill="#34d399" font-size="14" font-weight="900" font-family="monospace">BTC ${btcDisp}</text>
-              <text x="175" y="30" fill="#38bdf8" font-size="14" font-weight="900" font-family="monospace">IHSG ${ihsgDisp}</text>
-              <text x="440" y="30" text-anchor="end" fill="#94a3b8" font-size="10" font-weight="700" font-family="sans-serif">${isRunningCycle ? '⚡ SYNC AKTIF' : '🟢 STUDIO LIVE'}</text>
-              <text x="20" y="54" fill="#cbd5e1" font-size="10.5" font-family="sans-serif">Klik langsung salah satu karakter agen di bawah untuk chat &amp; beri perintah</text>
-              <circle cx="24" cy="68" r="3" fill="#10b981" class="vr-led-1"/>
-              <text x="34" y="71" fill="#94a3b8" font-size="9" font-family="monospace">${trunc(analysisReport.nextAspect, 46)}</text>
-            </g>
-
-            <!-- Subtle Collaboration Lines Between Desks -->
-            <path d="M 265 258 L 365 258" stroke="${bridgeState.active ? '#4f46e5' : '#cbd5e1'}" stroke-width="${bridgeState.active ? '3' : '1.5'}" stroke-dasharray="6 5"/>
-            <path d="M 555 258 L 655 258" stroke="${bridgeState.active ? '#4f46e5' : '#cbd5e1'}" stroke-width="${bridgeState.active ? '3' : '1.5'}" stroke-dasharray="6 5"/>
-
-            <!-- AGENT 1: ASTRAQUANT (ANALYST) -->
-            <g transform="translate(70, 168)" style="cursor: pointer;" onclick="TradeMasterWarRoom.selectAgent('analyst')">
-              ${(aWork || selectedAgent === 'analyst') ? `<rect x="4" y="26" width="192" height="142" rx="18" fill="#ecfdf5" stroke="#059669" stroke-width="${selectedAgent === 'analyst' ? '3' : '1.5'}" class="${aWork ? 'vr-pulse-ring' : ''}"/>` : `<rect x="4" y="26" width="192" height="142" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>`}
-              <g class="${aWork ? 'vr-agent-working' : 'vr-agent-idle'}" transform="translate(72, 16)">
-                <circle cx="28" cy="22" r="16" fill="#fde68a" stroke="#0f172a" stroke-width="2"/>
-                <path d="M 12 20 C 12 6, 44 6, 44 20" fill="#065f46"/>
-                <path d="M 10 22 C 10 4, 46 4, 46 22" fill="none" stroke="#059669" stroke-width="3"/>
-                <circle cx="22" cy="23" r="2" fill="#0f172a"/>
-                <circle cx="34" cy="23" r="2" fill="#0f172a"/>
-                <rect x="10" y="38" width="36" height="28" rx="10" fill="#059669"/>
-              </g>
-              <rect x="24" y="72" width="152" height="42" rx="8" fill="#ffffff" stroke="#059669" stroke-width="1.8"/>
-              <rect x="38" y="54" width="56" height="28" rx="4" fill="#0f172a"/>
-              <path d="M 44 74 L 54 66 L 64 70 L 76 60 L 88 63" fill="none" stroke="#34d399" stroke-width="2"/>
-              <rect x="106" y="54" width="56" height="28" rx="4" fill="#0f172a"/>
-              <circle cx="134" cy="68" r="8" fill="none" stroke="#fbbf24" stroke-width="1.5"/>
-              <rect x="24" y="126" width="152" height="28" rx="8" fill="#059669"/>
-              <text x="100" y="144" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" font-family="sans-serif">📊 AstraQuant · Analyst</text>
-              <g class="vr-speech-bubble" transform="translate(-6, -24)">
-                <rect x="0" y="0" width="212" height="28" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.6"/>
-                <text x="106" y="18" text-anchor="middle" fill="#065f46" font-size="9.5" font-weight="700" font-family="sans-serif">${trunc(activeSpeech.analyst, 31)}</text>
-              </g>
-            </g>
-
-            <!-- AGENT 2: VEGAPM (HEAD OF PRODUCT) -->
-            <g transform="translate(360, 168)" style="cursor: pointer;" onclick="TradeMasterWarRoom.selectAgent('pm')">
-              ${(pWork || selectedAgent === 'pm') ? `<rect x="4" y="26" width="192" height="142" rx="18" fill="#eef2ff" stroke="#4f46e5" stroke-width="${selectedAgent === 'pm' ? '3' : '1.5'}" class="${pWork ? 'vr-pulse-ring' : ''}"/>` : `<rect x="4" y="26" width="192" height="142" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>`}
-              <g class="${pWork ? 'vr-agent-working' : 'vr-agent-idle'}" transform="translate(72, 16)">
-                <circle cx="28" cy="22" r="16" fill="#fed7aa" stroke="#0f172a" stroke-width="2"/>
-                <path d="M 12 20 C 12 4, 44 4, 44 20" fill="#312e81"/>
-                <rect x="17" y="19" width="9" height="6" rx="2" fill="none" stroke="#0f172a" stroke-width="1.5"/>
-                <rect x="30" y="19" width="9" height="6" rx="2" fill="none" stroke="#0f172a" stroke-width="1.5"/>
-                <line x1="26" y1="22" x2="30" y2="22" stroke="#0f172a" stroke-width="1.5"/>
-                <rect x="10" y="38" width="36" height="28" rx="10" fill="#4f46e5"/>
-              </g>
-              <rect x="24" y="72" width="152" height="42" rx="8" fill="#ffffff" stroke="#4f46e5" stroke-width="1.8"/>
-              <rect x="48" y="54" width="66" height="28" rx="4" fill="#0f172a"/>
-              <rect x="54" y="60" width="26" height="5" rx="1.5" fill="#818cf8"/>
-              <rect x="54" y="69" width="48" height="4" rx="1.5" fill="#34d399"/>
-              <rect x="124" y="62" width="24" height="20" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.2"/>
-              <rect x="24" y="126" width="152" height="28" rx="8" fill="#4f46e5"/>
-              <text x="100" y="144" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" font-family="sans-serif">📋 VegaPM · Head Product</text>
-              <g class="vr-speech-bubble" transform="translate(-6, -24)">
-                <rect x="0" y="0" width="212" height="28" rx="10" fill="#ffffff" stroke="#4f46e5" stroke-width="1.6"/>
-                <text x="106" y="18" text-anchor="middle" fill="#3730a3" font-size="9.5" font-weight="700" font-family="sans-serif">${trunc(activeSpeech.pm, 31)}</text>
-              </g>
-            </g>
-
-            <!-- AGENT 3: NOVADEV (PRINCIPAL FULL-STACK) -->
-            <g transform="translate(650, 168)" style="cursor: pointer;" onclick="TradeMasterWarRoom.selectAgent('engineer')">
-              ${(eWork || selectedAgent === 'engineer') ? `<rect x="4" y="26" width="192" height="142" rx="18" fill="#f0f9ff" stroke="#0284c7" stroke-width="${selectedAgent === 'engineer' ? '3' : '1.5'}" class="${eWork ? 'vr-pulse-ring' : ''}"/>` : `<rect x="4" y="26" width="192" height="142" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>`}
-              <g class="${eWork ? 'vr-agent-working' : 'vr-agent-idle'}" transform="translate(72, 16)">
-                <circle cx="28" cy="22" r="16" fill="#fde68a" stroke="#0f172a" stroke-width="2"/>
-                <path d="M 12 20 C 12 5, 44 5, 44 20" fill="#0f172a"/>
-                <circle cx="22" cy="23" r="2" fill="#0f172a"/>
-                <circle cx="34" cy="23" r="2" fill="#0f172a"/>
-                <rect x="10" y="38" width="36" height="28" rx="10" fill="#0284c7"/>
-              </g>
-              <rect x="24" y="72" width="152" height="42" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
-              <rect x="38" y="54" width="124" height="28" rx="4" fill="#0f172a"/>
-              <text x="46" y="66" fill="#38bdf8" font-size="8.5" font-family="monospace">&gt; deploy_v8.8()</text>
-              <text x="46" y="76" fill="#34d399" font-size="8.5" font-family="monospace">OK ${devTelemetry.apiLatencyMs || 165}ms ✓</text>
-              <rect x="24" y="126" width="152" height="28" rx="8" fill="#0284c7"/>
-              <text x="100" y="144" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" font-family="sans-serif">💻 NovaDev · Full-Stack</text>
-              <g class="vr-speech-bubble" transform="translate(-6, -24)">
-                <rect x="0" y="0" width="212" height="28" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.6"/>
-                <text x="106" y="18" text-anchor="middle" fill="#0369a1" font-size="9.5" font-weight="700" font-family="sans-serif">${trunc(activeSpeech.engineer, 31)}</text>
-              </g>
-            </g>
-          </svg>
-        </div>
-      </div>
-
-      <!-- 2. CLEAN CLICK-TO-CHAT AGENT FOCUS PANEL -->
+    focusEl.innerHTML = `
       <div class="card" style="padding: 18px 20px; border-top: 4px solid ${sel.color};">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
           <div style="display: flex; align-items: center; gap: 10px;">
             <span style="width: 38px; height: 38px; border-radius: 10px; background: ${sel.bg}; border: 1px solid ${sel.border}; display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem;">${sel.emoji}</span>
             <div>
-              <div style="font-weight: 900; font-size: 0.98rem; color: #0f172a;">${sel.name} <span style="font-size: 0.76rem; font-weight: 700; color: ${sel.color};">· ${sel.role}</span></div>
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <span style="font-weight: 900; font-size: 0.98rem; color: #0f172a;">${sel.name}</span>
+                <span style="font-size: 0.76rem; font-weight: 700; color: ${sel.color};">· ${sel.role}</span>
+                <span id="warroom-selected-motion-pill" style="font-size: 0.68rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #f1f5f9; color: #334155;">${getAgentMotionLabel(selectedAgent)}</span>
+              </div>
               <div style="font-size: 0.74rem; color: #64748b;">${sel.currentTask}</div>
             </div>
           </div>
           <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button type="button" id="warroom-selected-rest-btn" onclick="TradeMasterWarRoom.toggleAgentRest('${selectedAgent}')" class="tm-pill-btn" style="font-size: 0.72rem; height: 30px; padding: 0 10px;">${isAtLounge ? '💼 Balik ke Meja' : '☕ Suruh Istirahat'}</button>
             <button type="button" onclick="TradeMasterWarRoom.selectAgent('analyst')" class="tm-pill-btn ${selectedAgent === 'analyst' ? 'active' : ''}" style="font-size: 0.74rem;">📊 Analyst</button>
             <button type="button" onclick="TradeMasterWarRoom.selectAgent('pm')" class="tm-pill-btn ${selectedAgent === 'pm' ? 'active' : ''}" style="font-size: 0.74rem;">📋 PM</button>
             <button type="button" onclick="TradeMasterWarRoom.selectAgent('engineer')" class="tm-pill-btn ${selectedAgent === 'engineer' ? 'active' : ''}" style="font-size: 0.74rem;">💻 Dev</button>
@@ -1429,6 +2015,27 @@ window.TradeMasterWarRoom = (function() {
         ${latestOutputHtml}
       </div>
     `;
+
+    const newInput = document.getElementById('warroom-direct-cmd-input');
+    if (newInput && preservedValue) {
+      newInput.value = preservedValue;
+      if (wasFocused) newInput.focus();
+    }
+  }
+
+  function renderVirtualRooms() {
+    const el = document.getElementById('warroom-virtual-office');
+    if (!el) return;
+
+    if (!document.getElementById('warroom-studio-stage') || !document.getElementById('warroom-focus-panel')) {
+      el.innerHTML = `
+        <div id="warroom-studio-stage"></div>
+        <div id="warroom-focus-panel"></div>
+      `;
+    }
+
+    renderStudioStage(false);
+    renderFocusPanel();
   }
 
   function renderFeed() {
@@ -1564,6 +2171,7 @@ window.TradeMasterWarRoom = (function() {
       hasInitialized = true;
     }
     renderAll();
+    startStudioSimulation();
     hydrateInitialAnalysis();
     checkLocalBridge();
   }
@@ -1581,6 +2189,8 @@ window.TradeMasterWarRoom = (function() {
     sendBriefToTelegram,
     pingAgent,
     selectAgent,
+    setStudioActivityMode,
+    toggleAgentRest,
     toggleSettings,
     toggleDrawer,
     sendDirectAgentCommand,
