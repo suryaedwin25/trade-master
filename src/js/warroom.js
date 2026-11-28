@@ -129,7 +129,7 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '6/6 Modul Aktif',
-    pwaVersion: 'v9.4 (Live Info Audit)',
+    pwaVersion: 'v9.5 (Chat 2-Arah & Backlog)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -141,7 +141,7 @@ window.TradeMasterWarRoom = (function() {
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
     modules: { ok: true, label: '6/6 Modul Aktif', detail: 'News, Combo, Saham, Cycle, Whale, Ephemeris' },
-    cache: { ok: true, label: 'PWA v9.4 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
+    cache: { ok: true, label: 'PWA v9.5 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
   };
 
   // ==================== LIVING LEGO STUDIO SIMULATION STATE ====================
@@ -375,7 +375,7 @@ window.TradeMasterWarRoom = (function() {
         agentId: 'engineer',
         time: tNow,
         tag: 'DEV STANDBY',
-        html: `Halo Bos! 💻 Saya <b>NovaDev</b> (Principal Engineer). Stack Non-Binance (OKX &amp; Hyperliquid) + PWA <b>v9.4</b> siap. Mau diskusi teknis, cek latensi API, atau eksekusi tiket dari VegaPM?`,
+        html: `Halo Bos! 💻 Saya <b>NovaDev</b> (Principal Engineer). Stack Non-Binance (OKX &amp; Hyperliquid) + PWA <b>v9.5</b> siap. Mau diskusi teknis, cek latensi API, atau eksekusi tiket dari VegaPM?`,
         actions: [
           { label: '🔄 Sync 5 Modul Live', type: 'sync_modules' },
           { label: '🔗 Cek Bridge PC', type: 'check_bridge' }
@@ -547,8 +547,8 @@ window.TradeMasterWarRoom = (function() {
         },
         cache: {
           ok: true,
-          label: 'PWA v9.4 Terbaru',
-          detail: 'Cache CSS/JS & sw.js v9.4 · 100% Non-Binance'
+          label: 'PWA v9.5 Terbaru',
+          detail: 'Cache CSS/JS & sw.js v9.5 · 100% Non-Binance'
         }
       };
 
@@ -674,7 +674,7 @@ window.TradeMasterWarRoom = (function() {
         apiLatencyMs: latency,
         tickerCount: tickerCount || 150,
         modulesHealthy: `${healthyModules}/7 Modul Sehat`,
-        pwaVersion: 'v9.4 (Live Info Audit)',
+        pwaVersion: 'v9.5 (Live Info Audit)',
         lastDeploySync: nowTimeStr()
       };
       freshnessAudit.modules = {
@@ -776,6 +776,14 @@ window.TradeMasterWarRoom = (function() {
             t.result = `🚀 SELESAI DI ANTIGRAVITY & PUSHED KE GITHUB! ${data.summary ? `(${data.summary})` : 'Silakan refresh ~30 detik lagi untuk melihat hasil perubahan kode.'}`;
             saveState();
             pushLog('engineer', `🎉 [ANTIGRAVITY SELESAI] Tugas "${t.title}" sudah selesai dikerjakan & di-push ke GitHub! Refresh browser dalam 30 detik untuk melihat perubahannya.`, 'AUTO-DEPLOY OK', true);
+            const chatOwner = t.owner === 'analyst' ? 'analyst' : (t.owner === 'engineer' ? 'engineer' : 'pm');
+            appendChatMsg(chatOwner, {
+              sender: 'agent',
+              agentId: chatOwner,
+              backlogRefId: t.id,
+              tag: 'AUTO-DEPLOY OK',
+              html: `🎉 <b>Selesai &amp; sudah di-push ke GitHub!</b><br>Backlog <b>"${escapeHtml(t.title)}"</b> beres dikerjakan di Antigravity. Refresh halaman ~30 detik lagi untuk lihat live update-nya ya Bos.`
+            });
             setAgentState('engineer', 'DONE', `Selesai push ke GitHub! 🚀`, 100, 'Kode sudah live di GitHub! 🚀');
             renderDeliverables();
             return;
@@ -1165,75 +1173,76 @@ window.TradeMasterWarRoom = (function() {
   }
 
   function askAnalystDirect(presetPrompt) {
-    const input = document.getElementById('warroom-analyst-chat-input');
+    const input = document.getElementById('warroom-analyst-chat-input') || document.getElementById('warroom-direct-cmd-input');
     const text = (presetPrompt || (input ? input.value : '')).trim();
     if (!text) return;
     if (input && !presetPrompt) input.value = '';
-
-    const newTask = { id: Date.now(), title: text, owner: 'analyst', status: 'IN_PROGRESS', result: '' };
-    tasks.unshift(newTask);
-    saveState();
-    renderDeliverables();
-    executeTask(newTask.id);
+    selectedAgent = 'analyst';
+    activePanelTab = 'CHAT';
+    sendChatMessage(text, 'analyst');
   }
 
   // Execute a specific user-assigned task immediately with REAL structured Product Plan + Dev Handoff
-  async function executeTask(taskId) {
+  async function executeTask(taskId, opts = {}) {
     const t = tasks.find(x => x.id === taskId);
     if (!t || t.isExecuting) return;
     t.isExecuting = true;
     t.status = 'IN_PROGRESS';
     renderDeliverables();
+    if (activePanelTab === 'BACKLOG') renderFocusPanel();
 
     const owner = t.owner || 'pm';
     const q = t.title.toLowerCase();
+    const notifyChat = opts.fromChat !== false;
 
     try {
       setAgentState(owner, 'WORKING', `Menyusun rencana & eksekusi: "${t.title}"`, 30, `Susun plan: ${t.title}`);
       pushLog(owner, `Siap Bos! Saya langsung proses tugas: "${t.title}". Menyusun Product Plan & langkah eksekusi teknis...`, 'KERJAKAN TUGAS', false);
-      await sleep(750);
+      await sleep(550);
 
-      const btcNow = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'live spot';
-      const ihsgNow = (window.TradeMasterIDX && window.TradeMasterIDX.getIhsgPrice)
-        ? window.TradeMasterIDX.getIhsgPrice().toLocaleString('id-ID')
-        : '5.338';
-
-      // Smart target file detection for concrete engineering plan
-      const targetFiles = [];
-      if (q.includes('ui') || q.includes('tampilan') || q.includes('mobile') || q.includes('warna') || q.includes('layout')) targetFiles.push('src/styles/main.css', 'index.html');
-      if (q.includes('whale') || q.includes('long') || q.includes('short')) targetFiles.push('src/js/whale-radar.js');
-      if (q.includes('ihsg') || q.includes('saham') || q.includes('bbri') || q.includes('bbca')) targetFiles.push('src/js/idx-astronacci.js');
-      if (q.includes('btc') || q.includes('astronacci') || q.includes('planet') || q.includes('crypto')) targetFiles.push('src/js/astronacci.js', 'src/js/ephemeris.js');
-      if (targetFiles.length === 0) targetFiles.push('index.html', 'src/styles/main.css', 'src/js/warroom.js');
+      const targetFiles = detectTargetFiles(`${t.title} ${t.plan || ''} ${(t.notes || []).join(' ')}`);
+      const notesSummary = Array.isArray(t.notes) && t.notes.length > 0
+        ? `\n4. Catatan Diskusi Tim:\n   - ${t.notes.join('\n   - ')}`
+        : '';
 
       let planText = '';
       let resultText = '';
 
       if (owner === 'pm') {
-        planText = `1. Audit UX & Tujuan: "${t.title}" (prioritas keterbacaan instan di Desktop & HP Android tanpa geser layar).\n` +
-          `2. File Target Kode: ${targetFiles.join(', ')} + bump cache sw.js.\n` +
-          `3. Kriteria Lolos (QA): Tema putih bersih, data live valid, tombol responsif, & langsung di-push ke branch main.`;
+        planText = (t.plan && t.plan.includes('File Target Kode'))
+          ? t.plan + (notesSummary && !t.plan.includes('Catatan Diskusi') ? notesSummary : '')
+          : `1. Audit UX & Tujuan: "${t.title}" (prioritas keterbacaan instan di Desktop & HP Android tanpa geser layar).\n` +
+            `2. File Target Kode: ${targetFiles.join(', ')} + bump cache sw.js.\n` +
+            `3. Kriteria Lolos (QA): Tema putih bersih, data live valid, tombol responsif, & langsung di-push ke branch main.` +
+            notesSummary;
         setAgentState('pm', 'WORKING', 'Meneruskan Product Plan (PRD) ke Principal Full-Stack Engineer...', 75, 'Kirim PRD ke NovaDev!');
         pushLog('pm', `📋 [PRODUCT PLAN SELESAI] untuk "${t.title}":\n• File Target: ${targetFiles.join(', ')}\n• Standar UX: Mobile zero-scroll + bahasa jelas.\n@NovaDev silakan jalankan sinkronisasi & kirim tiket ke GitHub!`, 'PRD READY', true);
-        await sleep(700);
+        await sleep(550);
         setAgentState('pm', 'DONE', `PRD Selesai: ${t.title}`, 100, 'PRD beres! Diserahkan ke Dev ✅');
 
-        // Auto-handoff to Principal Full-Stack Engineer!
         setAgentState('engineer', 'WORKING', `Menerima PRD dari Head of Product & menyinkronkan modul...`, 60, 'Proses PRD & cek GitHub...');
         if (window.TradeMasterContrarian) window.TradeMasterContrarian.refresh();
         if (window.TradeMasterAstronacci) window.TradeMasterAstronacci.refresh();
         if (window.TradeMasterIDX) window.TradeMasterIDX.refresh();
         if (window.TradeMasterWhaleRadar) window.TradeMasterWhaleRadar.refresh();
-        await sleep(650);
+        await sleep(500);
 
         t.plan = planText;
         const bridgeRes = await dispatchToAntigravityBridge(t);
         if (bridgeRes.ok) {
           t.conversationId = bridgeRes.conversationId;
           t.status = 'IN_PROGRESS';
-          t.result = `🚀 AUTO-RUN DI ANTIGRAVITY AKTIF (Tanpa Copy-Paste)! Principal Full-Stack Dev sedang mengedit kode & push ke GitHub (ID: ${bridgeRes.conversationId.slice(0, 8)}...).`;
+          t.result = `🚀 AUTO-RUN DI ANTIGRAVITY AKTIF! NovaDev sedang mengedit kode & push ke GitHub (ID: ${bridgeRes.conversationId.slice(0, 8)}...).`;
           pushLog('engineer', `🚀 [AUTO-RUN ANTIGRAVITY] Tugas "${t.title}" langsung dikirim ke Antigravity (ID: ${bridgeRes.conversationId.slice(0, 8)}). Kode sedang diedit & akan otomatis di-push ke GitHub!`, 'ANTIGRAVITY LIVE', true);
           setAgentState('engineer', 'WORKING', `Antigravity sedang mengedit kode & push ke GitHub...`, 85, 'Coding di Antigravity... 🚀');
+          if (notifyChat) {
+            appendChatMsg('pm', {
+              sender: 'agent',
+              agentId: 'pm',
+              tag: 'ANTIGRAVITY LIVE',
+              html: `🚀 <b>Sudah jalan otomatis di Antigravity PC!</b><br>Backlog <b>"${escapeHtml(t.title)}"</b> sedang dikerjakan @NovaDev (${escapeHtml(targetFiles.join(', '))}) dan akan langsung di-push ke branch <code>main</code>.`
+            });
+          }
           saveState();
           pollAntigravityTask(t.id, bridgeRes.conversationId);
           return;
@@ -1243,9 +1252,32 @@ window.TradeMasterWarRoom = (function() {
         if (ghRes.pushed) {
           resultText = `🚀 MASUK CLOUD QUEUE HP→PC (Issue #${ghRes.number || ''})! Antigravity di PC akan otomatis mengeksekusi kode & push ke GitHub dalam ~15 detik.`;
           pushLog('engineer', `🚀 [CLOUD QUEUE TERKIRIM] Tugas "${t.title}" masuk GitHub Issue #${ghRes.number || ''} (${ghRes.url}). PC Anda akan otomatis mengerjakannya!`, 'CLOUD QUEUE OK', true);
+          if (notifyChat) {
+            appendChatMsg('pm', {
+              sender: 'agent',
+              agentId: 'pm',
+              tag: `ISSUE #${ghRes.number || ''}`,
+              html: `🚀 <b>Masuk Cloud Queue HP→PC (Issue #${ghRes.number || ''})!</b><br>Backlog <b>"${escapeHtml(t.title)}"</b> sudah diteruskan ke Antigravity di PC Anda untuk dieksekusi &amp; di-push ke GitHub.`,
+              actions: [{ label: '🗂️ Lihat Backlog', type: 'open_backlog_tab' }]
+            });
+          }
         } else {
           resultText = `PRD selesai (File target: ${targetFiles.join(', ')}). ⚠️ Gagal kirim ke GitHub: ${ghRes.error || 'Token belum diisi'}. Pastikan GitHub PAT punya izin Issues: Read & Write.`;
           pushLog('engineer', `⚠️ Gagal kirim Cloud Queue (${ghRes.error || 'Token belum diisi'}). Cek tombol "⚙️ Connect GitHub" atau salin plan ke Antigravity.`, 'GITHUB ERR', true);
+          if (notifyChat) {
+            appendChatMsg('pm', {
+              sender: 'agent',
+              agentId: 'pm',
+              tag: 'PRD SIAP',
+              html: `📋 <b>PRD untuk "${escapeHtml(t.title)}" sudah siap!</b><br>` +
+                `Target file: <code>${escapeHtml(targetFiles.join(', '))}</code>.<br>` +
+                `<span style="color:#b45309;">⚠️ Bridge PC sedang offline &amp; GitHub PAT belum terhubung (${escapeHtml(ghRes.error || 'Token belum diisi')}), jadi belum auto-push. Bos bisa hubungkan GitHub PAT di Pengaturan atau copy prompt ke Antigravity.</span>`,
+              actions: [
+                { label: '📋 Copy Plan ke Antigravity', type: 'copy_task_prompt', taskId: t.id },
+                { label: '⚙️ Connect GitHub', type: 'config_github' }
+              ]
+            });
+          }
         }
         setAgentState('engineer', 'DONE', `Siap implementasi: ${targetFiles[0]}`, 100, 'PRD & sync siap! 💻');
       } else if (owner === 'analyst') {
@@ -1266,7 +1298,6 @@ window.TradeMasterWarRoom = (function() {
         pushLog('analyst', dynamicReportHtml.replace(/\n/g, '<br>'), 'HASIL ANALYST', true);
         const tgSent = await autoSendAnalystToTelegram(`Prompt User: ${t.title}`, dynamicReportHtml, true);
 
-        // Also dispatch to Antigravity Bridge if user is on localhost:8787 and asked for deep update/research!
         const wantsDeepUpdate = q.includes('update') || q.includes('ubah') || q.includes('tambah') || q.includes('perbarui') || q.includes('buat') || q.includes('riset') || q.includes('push');
         if (localBridgeOnline && wantsDeepUpdate) {
           const bridgeRes = await dispatchToAntigravityBridge(t);
@@ -1291,8 +1322,8 @@ window.TradeMasterWarRoom = (function() {
 
         resultText = tgSent
           ? `Analisa mendalam selesai & berhasil terkirim ke Telegram Anda!`
-          : `Analisa mendalam selesai! ⚠️ Belum terkirim ke Telegram karena Bot Token/Chat ID belum tersimpan di alamat ini (${window.location.host}) — klik "⚙️ Setup Telegram" di bawah.`;
-        setAgentState('analyst', 'DONE', `Selesai menjawab: ${t.title}`, 100, tgSent ? 'Analisa mendalam & terkirim ke Telegram ✈️' : 'Analisa siap (setup Telegram dulu!)');
+          : `Analisa mendalam selesai! ⚠️ Belum terkirim ke Telegram karena Bot Token/Chat ID belum tersimpan di alamat ini (${window.location.host}).`;
+        setAgentState('analyst', 'DONE', `Selesai menjawab: ${t.title}`, 100, tgSent ? 'Analisa mendalam & terkirim ke Telegram ✈️' : 'Analisa siap!');
       } else {
         setAgentState('engineer', 'WORKING', `Cek modul, API Non-Binance & GitHub Bridge untuk "${t.title}"...`, 65, 'Sync modul & cek GitHub...');
         if (window.TradeMasterContrarian) window.TradeMasterContrarian.refresh();
@@ -1300,23 +1331,40 @@ window.TradeMasterWarRoom = (function() {
         if (window.TradeMasterIDX) window.TradeMasterIDX.syncLiveYahooPrices();
         if (window.TradeMasterWhaleRadar) window.TradeMasterWhaleRadar.refresh();
         if (window.TradeMasterCycle) window.TradeMasterCycle.refresh();
-        planText = `Target file: ${targetFiles.join(', ')} + bump sw.js.`;
+        planText = t.plan || `Target file: ${targetFiles.join(', ')} + bump sw.js.`;
         t.plan = planText;
         const bridgeRes = await dispatchToAntigravityBridge(t);
         if (bridgeRes.ok) {
           t.conversationId = bridgeRes.conversationId;
           t.status = 'IN_PROGRESS';
-          t.result = `🚀 AUTO-RUN DI ANTIGRAVITY AKTIF (Tanpa Copy-Paste)! NovaDev sedang mengedit kode & push ke GitHub (ID: ${bridgeRes.conversationId.slice(0, 8)}...).`;
+          t.result = `🚀 AUTO-RUN DI ANTIGRAVITY AKTIF! NovaDev sedang mengedit kode & push ke GitHub (ID: ${bridgeRes.conversationId.slice(0, 8)}...).`;
           pushLog('engineer', `🚀 [AUTO-RUN ANTIGRAVITY] Tugas "${t.title}" langsung dijalankan di Antigravity (ID: ${bridgeRes.conversationId.slice(0, 8)})!`, 'ANTIGRAVITY LIVE', true);
+          if (notifyChat) {
+            appendChatMsg('engineer', {
+              sender: 'agent',
+              agentId: 'engineer',
+              tag: 'ANTIGRAVITY LIVE',
+              html: `🚀 <b>Eksekusi dimulai di Antigravity PC!</b><br>Tugas <b>"${escapeHtml(t.title)}"</b> sedang dikerjakan dan otomatis push ke <code>main</code>.`
+            });
+          }
           saveState();
           pollAntigravityTask(t.id, bridgeRes.conversationId);
           return;
         }
         const ghRes = await pushTaskToGitHub(t);
         resultText = ghRes.pushed
-          ? `Eksekusi teknis selesai & tiket otomatis masuk GitHub (${ghRes.url}). Semua 5 modul live tersinkron.`
-          : `Semua 5 modul live tersinkron. Target file kode: ${targetFiles.join(', ')}. (Bridge lokal PC sedang offline).`;
+          ? `Eksekusi teknis selesai & tiket otomatis masuk GitHub (${ghRes.url}). Semua modul live tersinkron.`
+          : `Semua modul live tersinkron. Target file kode: ${targetFiles.join(', ')}. (Bridge lokal PC sedang offline).`;
         pushLog('engineer', resultText, 'SELESAI ENGINEER', true);
+        if (notifyChat) {
+          appendChatMsg('engineer', {
+            sender: 'agent',
+            agentId: 'engineer',
+            tag: ghRes.pushed ? 'CLOUD QUEUE OK' : 'SYNC SELESAI',
+            html: escapeHtml(resultText),
+            actions: !ghRes.pushed ? [{ label: '📋 Copy Plan ke Antigravity', type: 'copy_task_prompt', taskId: t.id }] : undefined
+          });
+        }
         setAgentState('engineer', 'DONE', `Sync selesai: ${t.title}`, 100, 'Eksekusi teknis beres! 💻');
       }
 
@@ -1339,26 +1387,39 @@ window.TradeMasterWarRoom = (function() {
     if (!title) return;
     const owner = ownerSel ? ownerSel.value : 'pm';
 
-    const newTask = { id: Date.now(), title, owner, status: 'IN_PROGRESS', result: '' };
+    const newTask = {
+      id: Date.now(),
+      title,
+      owner,
+      status: 'TODO',
+      priority: 'NORMAL',
+      plan: `Target file: ${detectTargetFiles(title).join(', ')}`,
+      notes: [],
+      result: ''
+    };
     tasks.unshift(newTask);
     input.value = '';
     saveState();
     renderDeliverables();
-    executeTask(newTask.id);
+    renderVirtualRooms();
   }
 
   function deleteTask(id) {
     tasks = tasks.filter(x => x.id !== id);
+    if (activeBacklogId === id) activeBacklogId = null;
     saveState();
     renderDeliverables();
+    renderVirtualRooms();
   }
 
   function toggleTaskStatus(id) {
     const t = tasks.find(x => x.id === id);
     if (!t) return;
-    t.status = t.status === 'DONE' ? 'IN_PROGRESS' : 'DONE';
+    t.status = t.status === 'DONE' ? 'TODO' : 'DONE';
+    if (t.status === 'DONE' && !t.completedAt) t.completedAt = nowTimeStr();
     saveState();
     renderDeliverables();
+    renderVirtualRooms();
   }
 
   function toggleAutoMode() {
@@ -1419,7 +1480,6 @@ window.TradeMasterWarRoom = (function() {
       return false;
     }
 
-    // Smart anti-spam for 60s background auto-loop: only send if signal changed or >= 15 min passed
     const sig = `${Math.round((analysisReport.btcPrice || 0) / 500)}-${analysisReport.ihsgPrice}-${analysisReport.needsDashboardUpdate}`;
     const nowMs = Date.now();
     if (!forceSend && sig === lastAutoTgSig && (nowMs - lastAutoTgSentAt) < 15 * 60 * 1000) {
@@ -1454,7 +1514,6 @@ window.TradeMasterWarRoom = (function() {
 
     try {
       let delivered = false;
-      // Prefer Local Bridge POST /api/telegram when online (zero CORS, supports full 4000-char deep analysis!)
       if (localBridgeOnline) {
         try {
           const bRes = await fetch(`${activeBridgeUrl}/api/telegram`, {
@@ -1513,11 +1572,659 @@ window.TradeMasterWarRoom = (function() {
   function selectAgent(agentId) {
     if (!AGENTS[agentId]) return;
     selectedAgent = agentId;
+    activePanelTab = 'CHAT';
+    try { localStorage.setItem(STORAGE_AGENT_KEY, agentId); } catch (e) {}
+    ensureSeedChats();
     renderVirtualRooms();
+    scrollChatToBottom();
     setTimeout(() => {
       const inp = document.getElementById('warroom-direct-cmd-input');
       if (inp) inp.focus();
     }, 50);
+  }
+
+  function setPanelTab(tabKey) {
+    activePanelTab = tabKey;
+    renderFocusPanel();
+    if (tabKey === 'CHAT') scrollChatToBottom();
+  }
+
+  function setBacklogFilter(filterKey) {
+    backlogFilter = filterKey;
+    renderFocusPanel();
+  }
+
+  function clearActiveBacklog() {
+    activeBacklogId = null;
+    renderFocusPanel();
+  }
+
+  function clearAgentChat(agentId) {
+    const id = agentId || selectedAgent || 'pm';
+    chats[id] = [];
+    if (id === 'pm') pendingProposals.pm = null;
+    ensureSeedChats();
+    saveState();
+    renderFocusPanel();
+  }
+
+  function scrollChatToBottom() {
+    requestAnimationFrame(() => {
+      const thread = document.getElementById('warroom-chat-thread');
+      if (thread) thread.scrollTop = thread.scrollHeight;
+    });
+  }
+
+  function appendChatMsg(agentId, msg) {
+    if (!chats[agentId]) chats[agentId] = [];
+    const entry = {
+      id: msg.id || `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      sender: msg.sender || 'agent',
+      agentId,
+      time: msg.time || nowTimeStr(),
+      tag: msg.tag || '',
+      html: msg.html || '',
+      actions: Array.isArray(msg.actions) ? msg.actions : undefined,
+      backlogRefId: msg.backlogRefId || undefined
+    };
+    chats[agentId].push(entry);
+    if (chats[agentId].length > 50) chats[agentId] = chats[agentId].slice(-50);
+    saveState();
+    if (selectedAgent === agentId && activePanelTab === 'CHAT') {
+      renderFocusPanel();
+      scrollChatToBottom();
+    }
+    return entry;
+  }
+
+  function getBacklogStatusBadge(t) {
+    if (t.isExecuting || t.status === 'IN_PROGRESS') return { label: '⚡ Dikerjakan', cls: 'tm-badge-warn' };
+    if (t.status === 'DONE') return { label: '✅ Selesai', cls: 'tm-badge-bull' };
+    if (t.status === 'DISCUSSING') return { label: '💬 Dibahas', cls: 'tm-badge-info' };
+    return { label: '📋 Backlog', cls: 'tm-badge-info' };
+  }
+
+  function discussBacklog(taskId, preferredAgent) {
+    const t = tasks.find(x => x.id === taskId);
+    if (!t) return;
+    const targetAgent = preferredAgent || (t.owner === 'analyst' ? 'analyst' : (t.owner === 'engineer' ? 'engineer' : 'pm'));
+    selectedAgent = targetAgent;
+    activePanelTab = 'CHAT';
+    activeBacklogId = t.id;
+    if (t.status === 'TODO') t.status = 'DISCUSSING';
+    try { localStorage.setItem(STORAGE_AGENT_KEY, targetAgent); } catch (e) {}
+
+    const badge = getBacklogStatusBadge(t);
+    const notesText = Array.isArray(t.notes) && t.notes.length > 0
+      ? `<br>• <b>Catatan terakhir:</b> ${escapeHtml(t.notes[t.notes.length - 1])}`
+      : '';
+    const planPreview = t.plan
+      ? `<br>• <b>Rencana saat ini:</b> ${escapeHtml(truncText(t.plan.replace(/\n/g, ' · '), 150))}`
+      : '';
+
+    appendChatMsg(targetAgent, {
+      sender: 'agent',
+      agentId: targetAgent,
+      backlogRefId: t.id,
+      tag: 'BAHAS BACKLOG',
+      html: `Oke Bos, kita bahas backlog ini bareng ya 👇<br><br>` +
+        `📌 <b>${escapeHtml(t.title)}</b> <i>(${badge.label})</i>` +
+        `${planPreview}${notesText}<br><br>` +
+        `Mau ubah prioritas/detailnya dulu, atau sudah cocok untuk langsung kita eksekusi?`,
+      actions: [
+        ...(t.status !== 'DONE' ? [{ label: '🚀 Setujui & Eksekusi', type: 'execute_task', taskId: t.id, primary: true }] : []),
+        ...(t.status !== 'DONE' ? [{ label: '✅ Tandai Selesai', type: 'mark_done', taskId: t.id }] : []),
+        { label: '🔓 Ganti Topik', type: 'release_topic' }
+      ]
+    });
+
+    renderDeliverables();
+    renderVirtualRooms();
+    scrollChatToBottom();
+    setTimeout(() => {
+      const inp = document.getElementById('warroom-direct-cmd-input');
+      if (inp) inp.focus();
+    }, 60);
+  }
+
+  function addBacklogFromTab() {
+    const inp = document.getElementById('warroom-backlog-new-input');
+    const ownerSel = document.getElementById('warroom-backlog-new-owner');
+    if (!inp) return;
+    const title = inp.value.trim();
+    if (!title) return;
+    const owner = ownerSel ? ownerSel.value : 'pm';
+    const newTask = {
+      id: Date.now(),
+      title,
+      owner,
+      status: 'DISCUSSING',
+      priority: 'NORMAL',
+      plan: `Target file awal: ${detectTargetFiles(title).join(', ')}`,
+      notes: [],
+      result: ''
+    };
+    tasks.unshift(newTask);
+    inp.value = '';
+    saveState();
+    discussBacklog(newTask.id, owner === 'analyst' ? 'analyst' : (owner === 'engineer' ? 'engineer' : 'pm'));
+  }
+
+  function buildVegaPMReply(userText) {
+    const q = userText.toLowerCase().trim();
+    const openTasks = tasks.filter(t => t.status !== 'DONE');
+    const doneTasks = tasks.filter(t => t.status === 'DONE');
+    const activeTask = activeBacklogId ? tasks.find(t => t.id === activeBacklogId) : null;
+
+    if (/\b(ganti topik|lepas topik|topik baru|batal topik)\b/i.test(q)) {
+      activeBacklogId = null;
+      pendingProposals.pm = null;
+      return {
+        tag: 'TOPIK BARU',
+        html: `Siap Bos, topik sebelumnya sudah saya lepas 👌. Ada ide fitur baru atau backlog lain yang mau kita obrolin sekarang?`,
+        actions: [
+          { label: '📋 Cek Backlog Terbuka', type: 'send_prompt', payload: 'Lihat daftar backlog aktif sekarang' },
+          { label: '🗂️ Buka Tab Backlog', type: 'open_backlog_tab' }
+        ]
+      };
+    }
+
+    if (/\b(backlog|antrean|daftar tugas|list tugas|cek tugas|progress tugas)\b/i.test(q) && !/\b(masukkan|simpan|catat|jadikan|tambah)\b/i.test(q)) {
+      if (openTasks.length === 0) {
+        return {
+          tag: 'BACKLOG BERSIH',
+          html: `Semua backlog saat ini sudah <b>✅ Selesai</b> (${doneTasks.length} item di riwayat).<br><br>Kalau Bos punya ide fitur baru atau perbaikan UX, tinggal ceritain aja di sini — nanti kita matangkan dulu baru masuk backlog.`,
+          actions: [{ label: '🗂️ Lihat Riwayat Selesai', type: 'open_backlog_tab' }]
+        };
+      }
+      const listHtml = openTasks.slice(0, 5).map((t, idx) => {
+        const badge = getBacklogStatusBadge(t);
+        return `${idx + 1}. <b>${escapeHtml(t.title)}</b> — <i>${badge.label}</i>`;
+      }).join('<br>');
+
+      return {
+        tag: `${openTasks.length} BACKLOG AKTIF`,
+        html: `Ini daftar backlog kita yang masih terbuka ya Bos:<br><br>${listHtml}<br><br>Mau bahas nomor berapa dulu nih? Klik tombol di bawah atau langsung ketik topiknya ya.`,
+        actions: openTasks.slice(0, 3).map(t => ({
+          label: `💬 Bahas: ${truncText(t.title, 22)}`,
+          type: 'discuss_task',
+          taskId: t.id
+        }))
+      };
+    }
+
+    const isConfirmExecute = /\b(gas|eksekusi|kerjakan|kirim ke dev|kirim ke novadev|acc|deal|setuju|jalankan|implementasi|gaspol)\b/i.test(q)
+      && !q.includes('?') && !/\b(gimana|bagaimana|menurut|kenapa)\b/i.test(q);
+
+    if (isConfirmExecute) {
+      let targetTask = activeTask;
+      if (!targetTask && pendingProposals.pm) {
+        targetTask = {
+          id: Date.now(),
+          title: pendingProposals.pm.title,
+          owner: 'pm',
+          status: 'TODO',
+          priority: 'HIGH',
+          plan: pendingProposals.pm.plan,
+          notes: pendingProposals.pm.notes || [],
+          result: ''
+        };
+        tasks.unshift(targetTask);
+        activeBacklogId = targetTask.id;
+        pendingProposals.pm = null;
+        saveState();
+      }
+      if (targetTask) {
+        setTimeout(() => executeTask(targetTask.id, { fromChat: true }), 250);
+        return {
+          tag: 'HANDOFF → DEV',
+          html: `Siap Bos, deal! 🤝 Saya kunci rencana untuk <b>"${escapeHtml(targetTask.title)}"</b> dan langsung serahkan ke <b>@NovaDev</b> untuk diproses ke kode &amp; GitHub...`
+        };
+      }
+      return {
+        tag: 'PILIH TOPIK',
+        html: `Yang mau kita eksekusi ke Dev yang mana nih Bos? Pilih salah satu backlog aktif di bawah, atau ketik dulu ide/perubahannya di chat ya.`,
+        actions: openTasks.slice(0, 3).map(t => ({
+          label: `💬 Bahas: ${truncText(t.title, 22)}`,
+          type: 'discuss_task',
+          taskId: t.id
+        }))
+      };
+    }
+
+    const wantsSaveBacklog = /\b(simpan|masukkan|masuk|catat|jadikan|tambah)\b.*\b(backlog|daftar|list|tiket)\b/i.test(q);
+    if (wantsSaveBacklog) {
+      const proposal = pendingProposals.pm;
+      const titleText = proposal ? proposal.title : userText.replace(/\b(simpan|masukkan|catat|jadikan|ke|backlog)\b/gi, '').trim() || 'Diskusi Produk Baru';
+      const newTask = {
+        id: Date.now(),
+        title: titleText,
+        owner: 'pm',
+        status: 'DISCUSSING',
+        priority: 'NORMAL',
+        plan: proposal ? proposal.plan : `Target file: ${detectTargetFiles(titleText).join(', ')}`,
+        notes: proposal ? proposal.notes : [],
+        result: ''
+      };
+      tasks.unshift(newTask);
+      activeBacklogId = newTask.id;
+      pendingProposals.pm = null;
+      saveState();
+      renderDeliverables();
+      return {
+        tag: 'MASUK BACKLOG',
+        html: `Beres Bos, sudah saya catat ke Backlog 📌: <b>"${escapeHtml(newTask.title)}"</b>.<br><br>Mau kita lanjut bedah detailnya di chat ini atau langsung gas eksekusi ke NovaDev?`,
+        actions: [
+          { label: '🚀 Setujui & Eksekusi ke Dev', type: 'execute_task', taskId: newTask.id, primary: true },
+          { label: '🗂️ Lihat di Tab Backlog', type: 'open_backlog_tab' }
+        ]
+      };
+    }
+
+    if (activeTask) {
+      if (!Array.isArray(activeTask.notes)) activeTask.notes = [];
+      activeTask.notes.push(userText);
+      const mergedFiles = detectTargetFiles(`${activeTask.title} ${activeTask.notes.join(' ')}`);
+      activeTask.plan = `1. Fokus Backlog: "${activeTask.title}".\n` +
+        `2. File Target Kode: ${mergedFiles.join(', ')} + bump sw.js.\n` +
+        `3. Kriteria QA: Tema putih bersih, mobile zero-scroll, bahasa Indonesia jelas.\n` +
+        `4. Catatan Diskusi:\n   - ${activeTask.notes.join('\n   - ')}`;
+      if (activeTask.status === 'TODO') activeTask.status = 'DISCUSSING';
+      saveState();
+      renderDeliverables();
+
+      return {
+        tag: 'REVISI BACKLOG',
+        backlogRefId: activeTask.id,
+        html: `Oke, masukan Bos sudah saya masukkan ke catatan backlog <b>"${escapeHtml(activeTask.title)}"</b> ✅<br><br>` +
+          `• <b>Poin tambahan:</b> "${escapeHtml(userText)}"<br>` +
+          `• <b>Update file target:</b> <code>${escapeHtml(mergedFiles.join(', '))}</code><br><br>` +
+          `Sudah pas begini Bos, atau masih ada bagian yang mau diubah sebelum saya teruskan ke <b>@NovaDev</b>?`,
+        actions: [
+          ...(activeTask.status !== 'DONE' ? [{ label: '🚀 Setujui & Eksekusi ke Dev', type: 'execute_task', taskId: activeTask.id, primary: true }] : []),
+          ...(activeTask.status !== 'DONE' ? [{ label: '✅ Tandai Selesai', type: 'mark_done', taskId: activeTask.id }] : []),
+          { label: '🔓 Topik Baru', type: 'release_topic' }
+        ]
+      };
+    }
+
+    const isGreetingOnly = /^(halo|hai|hi|pagi|siang|sore|malam|test|tes|cek|oke|ok|sip|mantap|makasih|thanks|terima kasih)\b[!.,\s]*$/i.test(q);
+    if (isGreetingOnly) {
+      return {
+        tag: 'SIAP DISKUSI',
+        html: `Halo Bos! 👋 Saat ini ada <b>${openTasks.length} backlog terbuka</b> yang bisa kita bahas bareng.<br><br>Bos mau ngecek daftar backlog dulu, atau lagi mau diskusi ide/perbaikan UI baru?`,
+        actions: [
+          { label: `📋 Bahas Backlog (${openTasks.length})`, type: 'send_prompt', payload: 'Lihat daftar backlog aktif sekarang' },
+          { label: '🎨 Audit UX Mobile', type: 'send_prompt', payload: 'Gimana kondisi UX TradeMaster di HP Android sekarang?' }
+        ]
+      };
+    }
+
+    // Substantive product/UX idea or feedback -> 2-way PM brainstorming!
+    const targetFiles = detectTargetFiles(userText);
+    let domainHint = 'alur UX & keterbacaan instan di Desktop maupun HP Android';
+    let option1 = 'Buat tampilan ringkas bertahap (chat/drawer kontekstual + aksi cepat 1-tap) agar tidak terasa kaku atau menumpuk.';
+    let option2 = 'Pertahankan layout ringkas dengan kartu ringkasan dan tombol aksi langsung di tiap item.';
+
+    if (q.includes('chat') || q.includes('interaksi') || q.includes('komunikasi') || q.includes('two way')) {
+      domainHint = 'interaksi percakapan dua arah (chat + diskusi backlog)';
+      option1 = 'Ubah panel menjadi thread chat dua arah dengan gelembung pesan, konteks backlog aktif, dan tombol konfirmasi sebelum eksekusi.';
+      option2 = 'Tambahkan kolom komentar singkat di setiap kartu backlog tanpa memisahkan ruang chat.';
+    } else if (q.includes('hp') || q.includes('mobile') || q.includes('android') || q.includes('scroll')) {
+      domainHint = 'kenyamanan layar HP Android (zero horizontal scroll)';
+      option1 = 'Gunakan layout fleksibel 1 kolom di HP dengan tombol chip yang otomatis wrap dan area chat scroll internal.';
+      option2 = 'Sembunyikan panel sekunder di dalam tab switch agar tinggi halaman tetap pendek.';
+    } else if (q.includes('whale') || q.includes('crypto') || q.includes('saham') || q.includes('ihsg') || q.includes('telegram')) {
+      domainHint = 'kejelasan sinyal trading & alur eksekusi data live';
+      option1 = 'Tampilkan ringkasan angka penting di atas + penjelasan sebab-akibat singkat berbahasa Indonesia yang mudah dipindai.';
+      option2 = 'Tambahkan filter cepat per aset/status agar pengguna fokus ke watchlist utama saja.';
+    }
+
+    const shortTitle = truncText(userText.replace(/^(halo\s+vega[,!]?\s*)/i, '').trim(), 72);
+    pendingProposals.pm = {
+      title: shortTitle,
+      targetFiles,
+      notes: [userText],
+      plan: `1. Fokus UX: "${shortTitle}" (${domainHint}).\n` +
+        `2. Pendekatan Utama: ${option1}\n` +
+        `3. File Target Kode: ${targetFiles.join(', ')} + bump sw.js.`
+    };
+
+    return {
+      tag: 'DISKUSI PRODUK',
+      html: `Setuju banget Bos, poin ini penting untuk <b>${escapeHtml(domainHint)}</b> 👍<br><br>` +
+        `Kalau saya bedah cepat dari sisi produk, ada 2 opsi yang bisa kita pilih:<br>` +
+        `• <b>Opsi 1 (Rekomendasi):</b> ${escapeHtml(option1)}<br>` +
+        `• <b>Opsi 2 (Alternatif):</b> ${escapeHtml(option2)}<br>` +
+        `• <b>Area Kode Terkait:</b> <code>${escapeHtml(targetFiles.join(', '))}</code><br><br>` +
+        `Menurut Bos gimana — cocok pakai <b>Opsi 1</b>, ada bagian yang mau direvisi dulu, atau kita catat ke backlog dulu?`,
+      actions: [
+        { label: '📌 Simpan ke Backlog', type: 'save_backlog' },
+        { label: '🚀 Setujui & Eksekusi ke Dev', type: 'execute_proposal', primary: true }
+      ]
+    };
+  }
+
+  async function buildAstraQuantReply(userText) {
+    const q = userText.toLowerCase().trim();
+    if (/\b(kirim|send|share)\b.*\b(telegram|tg)\b/i.test(q)) {
+      const ok = await autoSendAnalystToTelegram('Permintaan Chat User', lastAnalystContext ? lastAnalystContext.plain : '', true);
+      return {
+        tag: ok ? 'TELEGRAM OK' : 'SETUP TELEGRAM',
+        html: ok
+          ? `✈️ Sip Bos! Analisa terbaru sudah saya kirim ke Telegram Anda (${nowTimeStr()}).`
+          : `⚠️ Belum terkirim ke Telegram karena Bot Token/Chat ID belum tersimpan di browser ini. Klik <b>Pengaturan → Setup Bot Telegram</b> ya.`
+      };
+    }
+
+    const hasExplicitTicker = /\b(btc|eth|sol|hype|tao|paxg|gold|emas|xau|bbca|bbri|bmri|bbni|ihsg|tlkm|asii|antm|adro|bren|ammn|icbp|indf|unvr|goto|altcoin|planet|aspek|daily)\b/i.test(q);
+    if (!hasExplicitTicker && lastAnalystContext && /\b(aman|cicil|sl|stop loss|tp|target|risiko|kenapa|maksudnya|jelasin|detail)\b/i.test(q)) {
+      const btcStr = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : '$59k area';
+      return {
+        tag: 'FOLLOW-UP ANALYST',
+        html: `Untuk analisa terakhir (${escapeHtml(lastAnalystContext.topic)}), kuncinya di manajemen risiko Bos:<br><br>` +
+          `• <b>Posisi BTC saat ini:</b> ${escapeHtml(btcStr)} — ${escapeHtml(analysisReport.btcDetail)}<br>` +
+          `• <b>Aturan Cicil Aman:</b> Jangan all-in sekaligus; pecah 40% di support pertama dan 60% di area diskon bawah, lalu jaga Stop Loss harian secara disiplin.<br>` +
+          `• <b>Timing Terdekat:</b> ${escapeHtml(analysisReport.nextAspect)}.<br><br>` +
+          `Mau saya bedah koin/saham spesifik lainnya, atau kirim ringkasannya ke Telegram?`,
+        actions: [{ label: '✈️ Kirim ke Telegram', type: 'send_telegram' }]
+      };
+    }
+
+    setAgentState('analyst', 'WORKING', `Membedah data live untuk: "${truncText(userText, 38)}"`, 60, 'Tarik data OKX & Ephemeris...');
+    const dynamicReportHtml = await buildDynamicAnalystResponse(userText);
+    const plain = dynamicReportHtml.replace(/<[^>]+>/g, '');
+    lastAnalystReply = { prompt: userText, time: nowTimeStr(), html: dynamicReportHtml.replace(/\n/g, '<br>') };
+    lastAnalystContext = { topic: truncText(userText, 50), plain };
+    setAgentState('analyst', 'DONE', `Selesai analisa: ${truncText(userText, 36)}`, 100, 'Analisa siap di chat 📊');
+
+    return {
+      tag: 'ANALISA LIVE',
+      html: dynamicReportHtml.replace(/\n/g, '<br>'),
+      actions: [
+        { label: '✈️ Kirim ke Telegram', type: 'send_telegram' },
+        { label: '📌 Catat ke Backlog PM', type: 'save_backlog_custom', payload: `Tindak lanjuti analisa: ${truncText(userText, 60)}` }
+      ]
+    };
+  }
+
+  function buildNovaDevReply(userText) {
+    const q = userText.toLowerCase().trim();
+    const bridgeStatus = localBridgeOnline
+      ? '🟢 Terhubung langsung ke Antigravity PC (Auto-Run aktif)'
+      : getGitHubToken()
+        ? '🟢 Terhubung via GitHub Cloud Queue (HP → PC)'
+        : '⚪ Mode Browser Lokal (GitHub PAT belum diisi)';
+
+    if (/\b(sync|refresh|segarkan|sinkron)\b/i.test(q)) {
+      setTimeout(() => runUpdateCycle('manual'), 200);
+      return {
+        tag: 'SYNC DIMULAI',
+        html: `Siap Bos! 💻 Saya langsung jalankan <b>Sync Live</b> semua modul (Crypto, Astronacci, IDX, Whale, News) dan cek ulang latensi API Non-Binance.`
+      };
+    }
+
+    if (/\b(status|latensi|latency|api|sehat|bridge|github|cache|pwa|versi)\b/i.test(q)) {
+      return {
+        tag: 'TELEMETRY DEV',
+        html: `Laporan kondisi sistem saat ini ya Bos:<br><br>` +
+          `• <b>Stack Market:</b> 100% Non-Binance (OKX, Hyperliquid, Yahoo/IDX)<br>` +
+          `• <b>Latensi API:</b> ${devTelemetry.apiLatencyMs || 165}ms (${devTelemetry.tickerCount || 13}+ aset aktif)<br>` +
+          `• <b>Status Modul:</b> ${escapeHtml(devTelemetry.modulesHealthy)} · PWA <b>${escapeHtml(devTelemetry.pwaVersion)}</b><br>` +
+          `• <b>Koneksi Eksekusi:</b> ${bridgeStatus}<br><br>` +
+          `Ada modul atau bug teknis yang mau saya cek lebih dalam?`,
+        actions: [
+          { label: '🔄 Sync Semua Modul', type: 'sync_modules' },
+          { label: '🔗 Cek Bridge PC', type: 'check_bridge' }
+        ]
+      };
+    }
+
+    if (/\b(gas|eksekusi|kerjakan|fix|perbaiki|buat|deploy|push)\b/i.test(q) && !q.includes('?')) {
+      const targetFiles = detectTargetFiles(userText);
+      const newTask = {
+        id: Date.now(),
+        title: userText,
+        owner: 'engineer',
+        status: 'TODO',
+        priority: 'NORMAL',
+        plan: `Target file kode: ${targetFiles.join(', ')} + bump sw.js`,
+        notes: [userText],
+        result: ''
+      };
+      tasks.unshift(newTask);
+      saveState();
+      setTimeout(() => executeTask(newTask.id, { fromChat: true }), 250);
+      return {
+        tag: 'EKSEKUSI DEV',
+        html: `Siap Bos! 💻 Tugas teknis <b>"${escapeHtml(truncText(userText, 64))}"</b> sudah masuk antrean dan langsung saya jalankan (target: <code>${escapeHtml(targetFiles.join(', '))}</code>)...`
+      };
+    }
+
+    return {
+      tag: 'DISKUSI TEKNIS',
+      html: `Oke Bos, saya catat dari sisi teknis 👍<br><br>` +
+        `• <b>Estimasi file terkait:</b> <code>${escapeHtml(detectTargetFiles(userText).join(', '))}</code><br>` +
+        `• <b>Jalur eksekusi:</b> ${bridgeStatus}<br><br>` +
+        `Mau kita diskusikan dulu detail teknisnya di sini, atau langsung saya eksekusi jadi tiket ke Antigravity/GitHub?`,
+      actions: [
+        { label: '📌 Simpan ke Backlog', type: 'save_backlog_custom', payload: userText, owner: 'engineer' },
+        { label: '🚀 Eksekusi Langsung', type: 'execute_custom_dev', payload: userText, primary: true }
+      ]
+    };
+  }
+
+  async function sendChatMessage(presetText, agentOverride) {
+    const input = document.getElementById('warroom-direct-cmd-input');
+    const text = (presetText || (input ? input.value : '')).trim();
+    if (!text) return;
+    if (input && !presetText) {
+      input.value = '';
+      input.style.height = '40px';
+    }
+
+    const agentId = agentOverride || selectedAgent || 'pm';
+    selectedAgent = agentId;
+    activePanelTab = 'CHAT';
+    ensureSeedChats();
+
+    appendChatMsg(agentId, {
+      sender: 'user',
+      agentId,
+      html: escapeHtml(text).replace(/\n/g, '<br>')
+    });
+
+    isTyping[agentId] = true;
+    setAgentState(agentId, 'WORKING', `Membalas pesan: "${truncText(text, 34)}"`, 60, `Baca pesan Bos...`);
+    renderFocusPanel();
+    scrollChatToBottom();
+
+    try {
+      await sleep(agentId === 'analyst' ? 280 : 420);
+      let reply;
+      if (agentId === 'pm') {
+        reply = buildVegaPMReply(text);
+      } else if (agentId === 'analyst') {
+        reply = await buildAstraQuantReply(text);
+      } else {
+        reply = buildNovaDevReply(text);
+      }
+      isTyping[agentId] = false;
+      appendChatMsg(agentId, {
+        sender: 'agent',
+        agentId,
+        tag: reply.tag || '',
+        html: reply.html,
+        actions: reply.actions,
+        backlogRefId: reply.backlogRefId
+      });
+      pushLog(agentId, `💬 [CHAT] User: "${truncText(text, 60)}" → ${AGENTS[agentId].name} membalas (${reply.tag || 'CHAT'}).`, 'CHAT 2-ARAH', false);
+      setAgentState(agentId, 'DONE', `Siap lanjut ngobrol dengan Bos`, 100, `Balas chat selesai 💬`);
+    } catch (e) {
+      isTyping[agentId] = false;
+      appendChatMsg(agentId, {
+        sender: 'agent',
+        agentId,
+        tag: 'INFO',
+        html: `Maaf Bos, ada kendala sesaat saat memproses pesan (${escapeHtml(e.message || 'error')}). Coba kirim ulang ya.`
+      });
+    } finally {
+      isTyping[agentId] = false;
+      renderFocusPanel();
+      scrollChatToBottom();
+    }
+  }
+
+  async function runChatAction(msgId, actionIdx) {
+    const list = chats[selectedAgent] || [];
+    const msg = list.find(m => m.id === msgId);
+    const act = msg && Array.isArray(msg.actions) ? msg.actions[actionIdx] : null;
+    if (!act) return;
+
+    if (act.type === 'send_prompt' && act.payload) {
+      sendChatMessage(act.payload, selectedAgent);
+    } else if (act.type === 'open_backlog_tab') {
+      setPanelTab('BACKLOG');
+    } else if (act.type === 'discuss_task' && act.taskId) {
+      discussBacklog(act.taskId, selectedAgent);
+    } else if (act.type === 'release_topic') {
+      clearActiveBacklog();
+      appendChatMsg(selectedAgent, {
+        sender: 'agent',
+        agentId: selectedAgent,
+        tag: 'TOPIK BARU',
+        html: `Oke, topik backlog sebelumnya sudah dilepas. Mau bahas ide atau backlog mana lagi sekarang, Bos?`
+      });
+    } else if (act.type === 'mark_done' && act.taskId) {
+      const t = tasks.find(x => x.id === act.taskId);
+      if (t) {
+        t.status = 'DONE';
+        t.completedAt = nowTimeStr();
+        if (activeBacklogId === t.id) activeBacklogId = null;
+        saveState();
+        renderDeliverables();
+        appendChatMsg(selectedAgent, {
+          sender: 'agent',
+          agentId: selectedAgent,
+          tag: 'SELESAI',
+          html: `✅ Sip! Backlog <b>"${escapeHtml(t.title)}"</b> sudah ditandai <b>Selesai</b>.`
+        });
+      }
+    } else if (act.type === 'execute_task' && act.taskId) {
+      executeTask(act.taskId, { fromChat: true });
+    } else if (act.type === 'save_backlog') {
+      const prop = pendingProposals.pm;
+      const titleText = prop ? prop.title : 'Ide Produk dari Chat';
+      const newTask = {
+        id: Date.now(),
+        title: titleText,
+        owner: 'pm',
+        status: 'DISCUSSING',
+        priority: 'NORMAL',
+        plan: prop ? prop.plan : `Target file: ${detectTargetFiles(titleText).join(', ')}`,
+        notes: prop ? prop.notes : [],
+        result: ''
+      };
+      tasks.unshift(newTask);
+      activeBacklogId = newTask.id;
+      pendingProposals.pm = null;
+      saveState();
+      renderDeliverables();
+      appendChatMsg('pm', {
+        sender: 'agent',
+        agentId: 'pm',
+        backlogRefId: newTask.id,
+        tag: 'TERSIMPAN',
+        html: `📌 Sudah masuk Backlog: <b>"${escapeHtml(newTask.title)}"</b>! Mau kita tambah detailnya lagi, atau langsung kirim ke NovaDev?`,
+        actions: [
+          { label: '🚀 Setujui & Eksekusi ke Dev', type: 'execute_task', taskId: newTask.id, primary: true },
+          { label: '🗂️ Buka Tab Backlog', type: 'open_backlog_tab' }
+        ]
+      });
+    } else if (act.type === 'execute_proposal') {
+      const prop = pendingProposals.pm;
+      if (prop) {
+        const newTask = {
+          id: Date.now(),
+          title: prop.title,
+          owner: 'pm',
+          status: 'IN_PROGRESS',
+          priority: 'HIGH',
+          plan: prop.plan,
+          notes: prop.notes || [],
+          result: ''
+        };
+        tasks.unshift(newTask);
+        activeBacklogId = newTask.id;
+        pendingProposals.pm = null;
+        saveState();
+        renderDeliverables();
+        executeTask(newTask.id, { fromChat: true });
+      }
+    } else if (act.type === 'save_backlog_custom' && act.payload) {
+      const owner = act.owner || 'pm';
+      const newTask = {
+        id: Date.now(),
+        title: act.payload,
+        owner,
+        status: 'TODO',
+        priority: 'NORMAL',
+        plan: `Target file: ${detectTargetFiles(act.payload).join(', ')}`,
+        notes: [],
+        result: ''
+      };
+      tasks.unshift(newTask);
+      saveState();
+      renderDeliverables();
+      appendChatMsg(selectedAgent, {
+        sender: 'agent',
+        agentId: selectedAgent,
+        tag: 'BACKLOG BARU',
+        html: `📌 Dicatat ke Backlog: <b>"${escapeHtml(newTask.title)}"</b>. Bisa dibahas kapan saja lewat tab Backlog!`,
+        actions: [{ label: '💬 Bahas dengan VegaPM', type: 'discuss_task', taskId: newTask.id }]
+      });
+    } else if (act.type === 'execute_custom_dev' && act.payload) {
+      const newTask = {
+        id: Date.now(),
+        title: act.payload,
+        owner: 'engineer',
+        status: 'IN_PROGRESS',
+        priority: 'NORMAL',
+        plan: `Target file: ${detectTargetFiles(act.payload).join(', ')}`,
+        notes: [act.payload],
+        result: ''
+      };
+      tasks.unshift(newTask);
+      saveState();
+      renderDeliverables();
+      executeTask(newTask.id, { fromChat: true });
+    } else if (act.type === 'send_telegram') {
+      const ok = await autoSendAnalystToTelegram('Kirim dari Chat', lastAnalystContext ? lastAnalystContext.plain : '', true);
+      appendChatMsg(selectedAgent, {
+        sender: 'agent',
+        agentId: selectedAgent,
+        tag: ok ? 'TELEGRAM OK' : 'TELEGRAM ERR',
+        html: ok
+          ? `✈️ Analisa berhasil dikirim ke Telegram Anda!`
+          : `⚠️ Gagal kirim ke Telegram. Pastikan Bot Token & Chat ID sudah disetup di Pengaturan.`
+      });
+    } else if (act.type === 'sync_modules') {
+      runUpdateCycle('manual');
+    } else if (act.type === 'check_bridge') {
+      const online = await checkLocalBridge();
+      appendChatMsg(selectedAgent, {
+        sender: 'agent',
+        agentId: selectedAgent,
+        tag: online ? 'BRIDGE ONLINE' : 'BRIDGE OFFLINE',
+        html: online
+          ? `🟢 Bridge PC (${escapeHtml(activeBridgeUrl)}) terhubung! Tugas dari chat bisa langsung jalan di Antigravity.`
+          : `⚪ Bridge PC lokal sedang offline. Jika GitHub PAT sudah terpasang, tugas akan tetap dikirim via Cloud Queue HP→PC.`
+      });
+    } else if (act.type === 'copy_task_prompt' && act.taskId) {
+      copyAntigravityPrompt(act.taskId);
+    } else if (act.type === 'config_github') {
+      configureGitHubToken();
+    }
   }
 
   function toggleSettings() {
@@ -1533,23 +2240,15 @@ window.TradeMasterWarRoom = (function() {
   }
 
   function sendDirectAgentCommand(presetText) {
-    const input = document.getElementById('warroom-direct-cmd-input');
-    const text = (presetText || (input ? input.value : '')).trim();
-    if (!text) return;
-    if (input && !presetText) input.value = '';
-
-    const owner = selectedAgent || 'analyst';
-    const newTask = { id: Date.now(), title: text, owner, status: 'IN_PROGRESS', result: '' };
-    tasks.unshift(newTask);
-    saveState();
-    renderDeliverables();
-    executeTask(newTask.id);
+    sendChatMessage(presetText, selectedAgent);
   }
 
   // ==================== RENDERERS ====================
   function renderControlBar() {
     const el = document.getElementById('warroom-control-bar');
     if (!el) return;
+
+    const openCount = tasks.filter(t => t.status !== 'DONE').length;
 
     const bridgeBadge = localBridgeOnline
       ? `<span class="tm-badge tm-badge-bull">🟢 Auto-Run PC: ON</span>`
@@ -1573,8 +2272,8 @@ window.TradeMasterWarRoom = (function() {
             <button type="button" onclick="TradeMasterWarRoom.runUpdateCycle('manual')" ${isRunningCycle ? 'disabled' : ''} style="height: 34px; padding: 0 14px; border-radius: 999px; background: #0f172a; color: #ffffff; border: none; font-size: 0.76rem; font-weight: 700; cursor: pointer; opacity: ${isRunningCycle ? '0.6' : '1'};">
               ${isRunningCycle ? '⏳ Sync...' : '▶️ Sync Live'}
             </button>
-            <button type="button" onclick="TradeMasterWarRoom.toggleDrawer()" class="tm-pill-btn ${showDrawer ? 'active' : ''}" style="font-size: 0.76rem;">
-              💬 Log &amp; Riwayat (${tasks.length})
+            <button type="button" onclick="TradeMasterWarRoom.setPanelTab('BACKLOG')" class="tm-pill-btn ${activePanelTab === 'BACKLOG' ? 'active' : ''}" style="font-size: 0.76rem;">
+              🗂️ Backlog (${openCount})
             </button>
             <button type="button" onclick="TradeMasterWarRoom.toggleSettings()" class="tm-pill-btn ${showSettings ? 'active' : ''}" style="font-size: 0.76rem;">
               ⚙️ Pengaturan
@@ -2143,7 +2842,7 @@ window.TradeMasterWarRoom = (function() {
             <g transform="translate(622, 120)" style="cursor: pointer;" onclick="TradeMasterWarRoom.selectAgent('engineer')">
               <rect x="0" y="26" width="156" height="44" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
               <rect x="16" y="4" width="124" height="28" rx="4" fill="#0f172a"/>
-              <text x="24" y="16" fill="#38bdf8" font-size="8.5" font-family="monospace">&gt; deploy_v9.4()</text>
+              <text x="24" y="16" fill="#38bdf8" font-size="8.5" font-family="monospace">&gt; deploy_v9.5()</text>
               <text x="24" y="26" fill="#34d399" font-size="8.5" font-family="monospace">OK ${devTelemetry.apiLatencyMs || 165}ms ✓</text>
               <rect x="20" y="54" width="116" height="20" rx="6" fill="#0284c7"/>
               <text x="78" y="67.5" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">💻 Meja NovaDev</text>
@@ -2214,129 +2913,294 @@ window.TradeMasterWarRoom = (function() {
     startStudioSimulation();
   }
 
+  function renderChatThreadHtml(agentId) {
+    const sel = AGENTS[agentId] || AGENTS.pm;
+    const msgList = chats[agentId] || [];
+    const bubblesHtml = msgList.map(m => {
+      const isUser = m.sender === 'user';
+      const actionsHtml = !isUser && Array.isArray(m.actions) && m.actions.length > 0
+        ? `<div class="wr-msg-actions">${m.actions.map((act, idx) => `
+            <button type="button" onclick="TradeMasterWarRoom.runChatAction('${escapeHtml(m.id)}', ${idx})" class="wr-action-btn ${act.primary ? 'primary' : ''}">
+              ${escapeHtml(act.label)}
+            </button>
+          `).join('')}</div>`
+        : '';
+
+      if (isUser) {
+        return `
+          <div class="wr-msg-row user">
+            <div class="wr-msg-bubble">
+              <div class="wr-msg-meta"><span>Anda · ${escapeHtml(m.time)}</span></div>
+              <div>${m.html}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="wr-msg-row agent">
+          <div class="wr-msg-avatar" style="background: ${sel.bg}; border: 1px solid ${sel.border};">${sel.emoji}</div>
+          <div class="wr-msg-bubble" style="border-top-left-radius: 4px;">
+            <div class="wr-msg-meta">
+              <span style="color: ${sel.color};">${sel.name} ${m.tag ? `<span style="background: ${sel.bg}; padding: 1px 6px; border-radius: 4px; font-size: 0.62rem; margin-left: 4px;">${escapeHtml(m.tag)}</span>` : ''}</span>
+              <span style="color: #94a3b8; font-weight: 600;">${escapeHtml(m.time)}</span>
+            </div>
+            <div>${m.html}</div>
+            ${actionsHtml}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const typingHtml = isTyping[agentId]
+      ? `
+        <div class="wr-msg-row agent">
+          <div class="wr-msg-avatar" style="background: ${sel.bg}; border: 1px solid ${sel.border};">${sel.emoji}</div>
+          <div class="wr-msg-bubble">
+            <div class="wr-msg-meta"><span style="color: ${sel.color};">${sel.name} sedang mengetik...</span></div>
+            <div class="wr-typing-dots"><span></span><span></span><span></span></div>
+          </div>
+        </div>
+      `
+      : '';
+
+    return bubblesHtml + typingHtml;
+  }
+
+  function renderBacklogTabHtml() {
+    const openCount = tasks.filter(t => t.status !== 'DONE').length;
+    const doneCount = tasks.length - openCount;
+    const filtered = tasks.filter(t => {
+      if (backlogFilter === 'OPEN') return t.status !== 'DONE';
+      if (backlogFilter === 'DONE') return t.status === 'DONE';
+      return true;
+    });
+
+    const itemsHtml = filtered.length === 0
+      ? `<div style="padding: 24px 12px; text-align: center; color: #64748b; font-size: 0.8rem;">Belum ada item backlog di filter ini. Tambah di atas atau ceritakan ide baru di tab Chat!</div>`
+      : filtered.map(t => {
+          const ag = AGENTS[t.owner] || AGENTS.pm;
+          const badge = getBacklogStatusBadge(t);
+          const isDone = t.status === 'DONE';
+          const isExec = !!t.isExecuting;
+          const isActiveTopic = activeBacklogId === t.id;
+          const noteCount = Array.isArray(t.notes) ? t.notes.length : 0;
+          return `
+            <div class="wr-backlog-item ${isActiveTopic ? 'active-topic' : ''} ${isDone ? 'is-done' : ''}">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 180px;">
+                  <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px;">
+                    <span class="tm-badge ${badge.cls}" style="font-size: 0.64rem; padding: 2px 8px;">${badge.label}</span>
+                    <span style="font-size: 0.68rem; font-weight: 800; color: ${ag.color};">${ag.emoji} ${ag.name}</span>
+                    ${noteCount > 0 ? `<span style="font-size: 0.66rem; color: #64748b; font-weight: 700;">· ${noteCount} catatan chat</span>` : ''}
+                  </div>
+                  <div style="font-size: 0.83rem; font-weight: 800; color: ${isDone ? '#475569' : '#0f172a'}; line-height: 1.4; overflow-wrap: anywhere;">${escapeHtml(t.title)}</div>
+                  ${t.plan ? `<div style="font-size: 0.72rem; color: #475569; margin-top: 4px; line-height: 1.45; overflow-wrap: anywhere;">${escapeHtml(truncText(t.plan.replace(/\n/g, ' · '), 140))}</div>` : ''}
+                  ${t.result ? `<div style="font-size: 0.72rem; color: #047857; margin-top: 4px; line-height: 1.45; overflow-wrap: anywhere;"><b>Hasil:</b> ${escapeHtml(truncText(t.result, 140))}</div>` : ''}
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <button type="button" onclick="TradeMasterWarRoom.discussBacklog(${t.id}, 'pm')" class="wr-action-btn ${isActiveTopic ? 'primary' : ''}">
+                    💬 Bahas di Chat
+                  </button>
+                  ${!isDone && !isExec ? `<button type="button" onclick="TradeMasterWarRoom.executeTask(${t.id}, { fromChat: true })" class="wr-action-btn" style="border-color: ${ag.color}; color: ${ag.color};">🚀 Eksekusi</button>` : ''}
+                  <button type="button" onclick="TradeMasterWarRoom.toggleTaskStatus(${t.id})" class="wr-action-btn" title="Ubah status">${isDone ? '↩️ Buka' : '✅ Selesai'}</button>
+                  <button type="button" onclick="TradeMasterWarRoom.deleteTask(${t.id})" class="wr-action-btn" title="Hapus" style="color: #94a3b8;">✕</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+    return `
+      <div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+          <input type="text" id="warroom-backlog-new-input" placeholder="Tambah topik backlog baru untuk dibahas bersama Vega..." style="flex: 1; min-width: 190px; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid #cbd5e1; font-size: 0.8rem; outline: none;" onkeydown="if(event.key==='Enter') TradeMasterWarRoom.addBacklogFromTab()">
+          <select id="warroom-backlog-new-owner" style="height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid #cbd5e1; background: #ffffff; font-size: 0.76rem; font-weight: 700; color: #0f172a;">
+            <option value="pm">📋 VegaPM</option>
+            <option value="engineer">💻 NovaDev</option>
+            <option value="analyst">📊 AstraQuant</option>
+          </select>
+          <button type="button" onclick="TradeMasterWarRoom.addBacklogFromTab()" class="wr-send-btn" style="height: 38px; background: #4f46e5;">+ Tambah &amp; Bahas</button>
+        </div>
+
+        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;">
+          <button type="button" onclick="TradeMasterWarRoom.setBacklogFilter('ALL')" class="tm-pill-btn ${backlogFilter === 'ALL' ? 'active' : ''}" style="height: 28px; font-size: 0.72rem; padding: 0 10px;">Semua (${tasks.length})</button>
+          <button type="button" onclick="TradeMasterWarRoom.setBacklogFilter('OPEN')" class="tm-pill-btn ${backlogFilter === 'OPEN' ? 'active' : ''}" style="height: 28px; font-size: 0.72rem; padding: 0 10px;">Aktif (${openCount})</button>
+          <button type="button" onclick="TradeMasterWarRoom.setBacklogFilter('DONE')" class="tm-pill-btn ${backlogFilter === 'DONE' ? 'active' : ''}" style="height: 28px; font-size: 0.72rem; padding: 0 10px;">Selesai (${doneCount})</button>
+        </div>
+
+        <div class="wr-backlog-list">${itemsHtml}</div>
+      </div>
+    `;
+  }
+
+  function renderTeamLogTabHtml() {
+    if (logs.length === 0) {
+      return `<div style="padding: 24px; text-align: center; color: #64748b; font-size: 0.8rem;">Belum ada log lintas ruangan. Klik <b>▶️ Sync Live</b> untuk melihat aktivitas tim.</div>`;
+    }
+    return `
+      <div style="max-height: 380px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;">
+        ${logs.slice(0, 30).map(item => `
+          <div style="display: flex; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #f1f5f9; background: ${item.isCrossRoom ? '#f8fafc' : '#ffffff'}; border-left: ${item.isCrossRoom ? '3px solid #4f46e5' : '3px solid transparent'}; align-items: flex-start;">
+            <div style="width: 30px; height: 30px; flex-shrink: 0; border-radius: 8px; background: ${item.bg}; display: flex; align-items: center; justify-content: center; font-size: 0.95rem;">${item.emoji}</div>
+            <div style="flex: 1; min-width: 0;">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 2px;">
+                <span style="font-weight: 800; font-size: 0.78rem; color: #0f172a;">${item.name}</span>
+                ${item.tag ? `<span style="font-size: 0.62rem; font-weight: 800; padding: 1px 6px; border-radius: 4px; background: ${item.bg}; color: ${item.color};">${item.tag}</span>` : ''}
+                <span style="font-size: 0.65rem; color: #94a3b8; margin-left: auto;">${item.time}</span>
+              </div>
+              <div style="font-size: 0.76rem; color: #334155; line-height: 1.48; overflow-wrap: anywhere;">${item.message}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
   function renderFocusPanel() {
     const focusEl = document.getElementById('warroom-focus-panel');
     if (!focusEl) return;
 
-    // Preserve active input text & focus if user is currently typing
     const existingInput = document.getElementById('warroom-direct-cmd-input');
     const wasFocused = existingInput && document.activeElement === existingInput;
     const preservedValue = existingInput ? existingInput.value : '';
 
+    ensureSeedChats();
     const btcDisp = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'LIVE';
     const ihsgDisp = (analysisReport.ihsgPrice || 5338).toLocaleString('id-ID');
-    const sel = AGENTS[selectedAgent] || AGENTS.analyst;
-    const latestAgentTask = tasks.find(t => t.owner === selectedAgent && t.result);
+    const sel = AGENTS[selectedAgent] || AGENTS.pm;
     const isAtLounge = simAgents[selectedAgent] && simAgents[selectedAgent].targetZone === 'LOUNGE';
+    const openCount = tasks.filter(t => t.status !== 'DONE').length;
+    const activeTopicTask = activeBacklogId ? tasks.find(t => t.id === activeBacklogId) : null;
 
-    let agentContextHtml = '';
+    let telemetryStripHtml = '';
     let quickPrompts = [];
     let placeholder = '';
 
-    if (selectedAgent === 'analyst') {
-      placeholder = 'Tanya AstraQuant... misal: Analisa ETH, SOL, dan BBRI sekarang';
+    if (selectedAgent === 'pm') {
+      placeholder = activeTopicTask
+        ? `Bahas "${truncText(activeTopicTask.title, 26)}" dengan VegaPM... (Enter kirim)`
+        : 'Ngobrol dengan VegaPM... misal: bahas backlog atau ide UX baru';
+      quickPrompts = activeTopicTask
+        ? [
+            { label: '🚀 Gas Eksekusi ke Dev', prompt: 'Oke gas eksekusi ke NovaDev sekarang' },
+            { label: '📱 Pastikan Aman di HP', prompt: 'Pastikan tampilannya zero-scroll dan nyaman di HP Android ya' },
+            { label: '🔓 Topik Baru', prompt: 'Ganti topik baru' }
+          ]
+        : [
+            { label: `📋 Bahas Backlog (${openCount})`, prompt: 'Yuk bahas backlog yang masih terbuka sekarang' },
+            { label: '🎨 Audit UX Mobile', prompt: 'Menurutmu bagian mana yang paling perlu dirapikan di HP Android?' },
+            { label: '💡 Ide Fitur Baru', prompt: 'Saya punya ide fitur baru, ayo kita bahas bareng dulu' }
+          ];
+      telemetryStripHtml = `
+        <div class="wr-telemetry-strip">
+          <span class="wr-telemetry-chip">📋 <b>${openCount} Backlog Aktif</b></span>
+          <span class="wr-telemetry-chip">✅ ${tasks.length - openCount} Selesai</span>
+          <span class="wr-telemetry-chip">🔗 ${localBridgeOnline ? 'Bridge PC Live' : (getGitHubToken() ? 'Cloud Queue HP→PC' : 'Mode Diskusi Lokal')}</span>
+        </div>
+      `;
+    } else if (selectedAgent === 'analyst') {
+      placeholder = 'Chat dengan AstraQuant... misal: Analisa BTC, HYPE, atau BBCA';
       quickPrompts = [
         { label: '📅 Daily Plan: BTC, HYPE, TAO & Gold', prompt: 'Buatkan Daily Trading Plan & Research Analysis komprehensif untuk BTC, HYPE, TAO, dan Gold hari ini' },
         { label: '🇮🇩 Bedah BBCA & BBRI', prompt: 'Bedah saham BBCA, BBRI, dan BMRI sekarang' },
         { label: '🪐 Aspek Planet Terdekat', prompt: 'Cek 4 aspek planet terdekat dan dampaknya ke BTC' },
-        { label: '🔥 Altcoin Diskon PRZ', prompt: 'Cari altcoin diskon PRZ terbaik hari ini' }
+        { label: '✈️ Kirim ke Telegram', prompt: 'Kirim analisa terakhir ke Telegram' }
       ];
-      agentContextHtml = `
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 12px;">
-          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px;">
-            <div style="font-size: 0.64rem; color: #64748b; font-weight: 700;">BTC LIVE</div>
-            <div style="font-size: 0.96rem; font-weight: 900; color: #0f172a; font-variant-numeric: tabular-nums;">${btcDisp}</div>
-            <div style="font-size: 0.68rem; color: #059669; font-weight: 700;">Time Support: 9 Des ⭐</div>
-          </div>
-          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px;">
-            <div style="font-size: 0.64rem; color: #64748b; font-weight: 700;">IHSG (BEI)</div>
-            <div style="font-size: 0.96rem; font-weight: 900; color: #0f172a; font-variant-numeric: tabular-nums;">${ihsgDisp}</div>
-            <div style="font-size: 0.68rem; color: #0369a1; font-weight: 700;">Big Banks Diskon</div>
-          </div>
-          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px;">
-            <div style="font-size: 0.64rem; color: #64748b; font-weight: 700;">ASPEK PLANET</div>
-            <div style="font-size: 0.72rem; font-weight: 700; color: #334155; margin-top: 2px;">${truncText(analysisReport.nextAspect, 36)}</div>
-          </div>
-        </div>
-      `;
-    } else if (selectedAgent === 'pm') {
-      placeholder = 'Beri tugas UI / Fitur ke VegaPM... misal: Rapikan tampilan kartu Whale Radar';
-      quickPrompts = [
-        { label: '🎨 Audit & Rapikan UI', prompt: 'Audit dan rapikan UI agar lebih modern & mudah dibaca di HP' },
-        { label: '📊 Evaluasi Menu Crypto', prompt: 'Evaluasi keterbacaan menu Crypto Combo dan sarankan perbaikan' },
-        { label: '🇮🇩 Review Menu Saham', prompt: 'Cek menu Saham Indo apakah sudah mudah dipahami pemula' }
-      ];
-      agentContextHtml = `
-        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.78rem; color: #334155; line-height: 1.5;">
-          <b>📋 Fokus Head of Product Trading:</b> Menyusun Product Plan (PRD), mengaudit UI Desktop &amp; HP Android, lalu langsung meneruskan eksekusi kode ke <b>NovaDev &amp; Antigravity</b>.
+      telemetryStripHtml = `
+        <div class="wr-telemetry-strip">
+          <span class="wr-telemetry-chip">🪙 BTC <b>${btcDisp}</b></span>
+          <span class="wr-telemetry-chip">🇮🇩 IHSG <b>${ihsgDisp}</b></span>
+          <span class="wr-telemetry-chip">🪐 ${escapeHtml(truncText(analysisReport.nextAspect, 34))}</span>
         </div>
       `;
     } else {
-      placeholder = 'Beri tugas teknis ke NovaDev... misal: Perbaiki bug atau tambah fitur baru';
+      placeholder = 'Chat teknis dengan NovaDev... misal: Cek latensi OKX atau status bridge';
       quickPrompts = [
-        { label: '🔄 Sync Semua Modul', prompt: 'Sync seluruh modul live dan cek kesehatan API Non-Binance' },
-        { label: '⚡ Cek Latensi API', prompt: 'Cek latensi OKX, Hyperliquid, dan sinkronisasi data BEI' }
+        { label: '⚡ Cek Status & Latensi', prompt: 'Cek status API Non-Binance, latensi OKX, dan versi cache PWA' },
+        { label: '🔄 Sync Semua Modul', prompt: 'Sync seluruh modul live sekarang' }
       ];
-      agentContextHtml = `
-        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.78rem; color: #334155; line-height: 1.5;">
-          <b>💻 Telemetry Sistem:</b> <b>${devTelemetry.modulesHealthy}</b> · API ${devTelemetry.apiLatencyMs || 165}ms · Stack 100% Non-Binance · ${localBridgeOnline ? '🟢 Terhubung langsung ke Antigravity PC' : (getGitHubToken() ? '🟢 HP→PC Cloud Queue Aktif' : '⚪ Mode Browser Lokal')}.
+      telemetryStripHtml = `
+        <div class="wr-telemetry-strip">
+          <span class="wr-telemetry-chip">💻 <b>${escapeHtml(devTelemetry.modulesHealthy)}</b></span>
+          <span class="wr-telemetry-chip">⚡ Latensi ${devTelemetry.apiLatencyMs || 165}ms</span>
+          <span class="wr-telemetry-chip">🛡️ Stack Non-Binance</span>
         </div>
       `;
     }
 
-    const latestOutputHtml = selectedAgent === 'analyst' && lastAnalystReply
-      ? `<div style="margin-top: 12px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 12px 14px; font-size: 0.78rem; color: #064e3b; line-height: 1.6;">
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
-            <span style="font-size: 0.7rem; font-weight: 800; color: #047857;">📩 Jawaban AstraQuant (${lastAnalystReply.time})</span>
-            <span style="font-size: 0.68rem; color: #0369a1; font-weight: 700;">${lastTelegramStatus}</span>
+    const activeTopicBarHtml = activeTopicTask && selectedAgent === 'pm'
+      ? `
+        <div class="wr-active-topic-bar">
+          <div style="min-width: 0; overflow-wrap: anywhere;">
+            <b>📌 Topik Backlog Aktif:</b> ${escapeHtml(activeTopicTask.title)}
           </div>
-          <div>${lastAnalystReply.html}</div>
-        </div>`
-      : latestAgentTask
-        ? `<div style="margin-top: 12px; background: ${sel.bg}; border: 1px solid ${sel.border}; border-radius: 12px; padding: 12px 14px; font-size: 0.78rem; color: #1e293b; line-height: 1.55;">
-            <div style="font-size: 0.7rem; font-weight: 800; color: ${sel.color}; margin-bottom: 4px;">📌 Hasil Terakhir ${sel.name}: "${latestAgentTask.title}"</div>
-            <div>${latestAgentTask.result}</div>
-          </div>`
-        : '';
+          <button type="button" onclick="TradeMasterWarRoom.clearActiveBacklog()" class="wr-action-btn" style="min-height: 24px; padding: 2px 8px; font-size: 0.68rem;">✕ Lepas Topik</button>
+        </div>
+      `
+      : '';
 
-    focusEl.innerHTML = `
-      <div class="card" style="padding: 18px 20px; border-top: 4px solid ${sel.color};">
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <span style="width: 38px; height: 38px; border-radius: 10px; background: ${sel.bg}; border: 1px solid ${sel.border}; display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem;">${sel.emoji}</span>
-            <div>
-              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                <span style="font-weight: 900; font-size: 0.98rem; color: #0f172a;">${sel.name}</span>
-                <span style="font-size: 0.76rem; font-weight: 700; color: ${sel.color};">· ${sel.role}</span>
-                <span id="warroom-selected-motion-pill" style="font-size: 0.68rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #f1f5f9; color: #334155;">${getAgentMotionLabel(selectedAgent)}</span>
+    const tabBodyHtml = activePanelTab === 'BACKLOG'
+      ? renderBacklogTabHtml()
+      : activePanelTab === 'LOG'
+        ? renderTeamLogTabHtml()
+        : `
+          ${telemetryStripHtml}
+          ${activeTopicBarHtml}
+          <div class="wr-chat-shell">
+            <div class="wr-chat-thread" id="warroom-chat-thread">
+              ${renderChatThreadHtml(selectedAgent)}
+            </div>
+            <div class="wr-composer-area">
+              <div class="wr-quick-chips">
+                ${quickPrompts.map(qp => `<button type="button" onclick="TradeMasterWarRoom.sendDirectAgentCommand('${qp.prompt.replace(/'/g, "\\'")}')" class="tm-pill-btn" style="height: 28px; font-size: 0.71rem; padding: 0 10px;">${qp.label}</button>`).join('')}
+                <button type="button" onclick="TradeMasterWarRoom.clearAgentChat('${selectedAgent}')" class="tm-pill-btn" style="height: 28px; font-size: 0.71rem; padding: 0 10px; color: #64748b;" title="Mulai obrolan baru">🧹 Reset Chat</button>
               </div>
-              <div style="font-size: 0.74rem; color: #64748b;">${sel.currentTask}</div>
+              <div class="wr-input-row">
+                <textarea id="warroom-direct-cmd-input" rows="1" class="wr-chat-textarea" placeholder="${escapeHtml(placeholder)}" oninput="this.style.height='40px';this.style.height=Math.min(110,this.scrollHeight)+'px';" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();TradeMasterWarRoom.sendDirectAgentCommand();}"></textarea>
+                <button type="button" onclick="TradeMasterWarRoom.sendDirectAgentCommand()" class="wr-send-btn" style="background: ${sel.color};">
+                  Kirim ↑
+                </button>
+              </div>
             </div>
           </div>
-          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-            <button type="button" id="warroom-selected-rest-btn" onclick="TradeMasterWarRoom.toggleAgentRest('${selectedAgent}')" class="tm-pill-btn" style="font-size: 0.72rem; height: 30px; padding: 0 10px;">${isAtLounge ? '💼 Balik ke Meja' : '☕ Suruh Istirahat'}</button>
-            <button type="button" onclick="TradeMasterWarRoom.selectAgent('analyst')" class="tm-pill-btn ${selectedAgent === 'analyst' ? 'active' : ''}" style="font-size: 0.74rem;">📊 Analyst</button>
-            <button type="button" onclick="TradeMasterWarRoom.selectAgent('pm')" class="tm-pill-btn ${selectedAgent === 'pm' ? 'active' : ''}" style="font-size: 0.74rem;">📋 PM</button>
-            <button type="button" onclick="TradeMasterWarRoom.selectAgent('engineer')" class="tm-pill-btn ${selectedAgent === 'engineer' ? 'active' : ''}" style="font-size: 0.74rem;">💻 Dev</button>
+        `;
+
+    focusEl.innerHTML = `
+      <div class="card wr-workspace-card" style="border-top: 4px solid ${sel.color};">
+        <div class="wr-header-row">
+          <div class="wr-agent-identity">
+            <span class="wr-agent-avatar" style="background: ${sel.bg}; border: 1px solid ${sel.border};">${sel.emoji}</span>
+            <div style="min-width: 0;">
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <span style="font-weight: 900; font-size: 0.98rem; color: #0f172a;">${sel.name}</span>
+                <span style="font-size: 0.75rem; font-weight: 700; color: ${sel.color};">· ${sel.role}</span>
+                <span id="warroom-selected-motion-pill" style="font-size: 0.68rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #f1f5f9; color: #334155;">${getAgentMotionLabel(selectedAgent)}</span>
+              </div>
+              <div style="font-size: 0.73rem; color: #64748b; overflow-wrap: anywhere;">${sel.currentTask}</div>
+            </div>
+          </div>
+          <div class="wr-agent-switcher">
+            <button type="button" id="warroom-selected-rest-btn" onclick="TradeMasterWarRoom.toggleAgentRest('${selectedAgent}')" class="tm-pill-btn" style="font-size: 0.72rem; height: 30px; padding: 0 10px;">${isAtLounge ? '💼 Balik ke Meja' : '☕ Istirahat'}</button>
+            <button type="button" onclick="TradeMasterWarRoom.selectAgent('pm')" class="tm-pill-btn ${selectedAgent === 'pm' ? 'active' : ''}" style="font-size: 0.74rem; height: 30px; padding: 0 11px;">📋 VegaPM</button>
+            <button type="button" onclick="TradeMasterWarRoom.selectAgent('analyst')" class="tm-pill-btn ${selectedAgent === 'analyst' ? 'active' : ''}" style="font-size: 0.74rem; height: 30px; padding: 0 11px;">📊 AstraQuant</button>
+            <button type="button" onclick="TradeMasterWarRoom.selectAgent('engineer')" class="tm-pill-btn ${selectedAgent === 'engineer' ? 'active' : ''}" style="font-size: 0.74rem; height: 30px; padding: 0 11px;">💻 NovaDev</button>
           </div>
         </div>
 
-        ${agentContextHtml}
-
-        <!-- Quick Prompts for Selected Agent -->
-        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;">
-          ${quickPrompts.map(qp => `<button type="button" onclick="TradeMasterWarRoom.sendDirectAgentCommand('${qp.prompt.replace(/'/g, "\\'")}')" class="tm-pill-btn" style="height: 30px; font-size: 0.72rem; padding: 0 11px;">${qp.label}</button>`).join('')}
-        </div>
-
-        <!-- Unified Direct Command Input -->
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <input type="text" id="warroom-direct-cmd-input" placeholder="${placeholder}" style="flex: 1; min-width: 200px; padding: 10px 14px; border-radius: 10px; border: 1px solid #cbd5e1; font-size: 0.84rem; outline: none;" onkeydown="if(event.key==='Enter') TradeMasterWarRoom.sendDirectAgentCommand()">
-          <button type="button" onclick="TradeMasterWarRoom.sendDirectAgentCommand()" style="padding: 10px 18px; border-radius: 10px; background: ${sel.color}; color: #ffffff; border: none; font-size: 0.82rem; font-weight: 800; cursor: pointer;">
-            Kirim ke ${sel.name} →
+        <div class="wr-panel-tabs">
+          <button type="button" onclick="TradeMasterWarRoom.setPanelTab('CHAT')" class="wr-panel-tab ${activePanelTab === 'CHAT' ? 'active' : ''}">
+            💬 Chat ${sel.name}
+          </button>
+          <button type="button" onclick="TradeMasterWarRoom.setPanelTab('BACKLOG')" class="wr-panel-tab ${activePanelTab === 'BACKLOG' ? 'active' : ''}">
+            🗂️ Bahas Backlog (${openCount})
+          </button>
+          <button type="button" onclick="TradeMasterWarRoom.setPanelTab('LOG')" class="wr-panel-tab ${activePanelTab === 'LOG' ? 'active' : ''}">
+            📡 Log Tim (${logs.length})
           </button>
         </div>
 
-        ${latestOutputHtml}
+        ${tabBodyHtml}
       </div>
 
       <!-- Live Info Freshness Audit Card (All-Module Status Check) -->
@@ -2383,6 +3247,9 @@ window.TradeMasterWarRoom = (function() {
       newInput.value = preservedValue;
       if (wasFocused) newInput.focus();
     }
+    if (activePanelTab === 'CHAT') {
+      scrollChatToBottom();
+    }
   }
 
   function renderVirtualRooms() {
@@ -2411,7 +3278,7 @@ window.TradeMasterWarRoom = (function() {
     });
 
     if (filteredLogs.length === 0) {
-      el.innerHTML = `<div style="padding: 20px; text-align: center; color: #64748b; font-size: 0.8rem;">Belum ada percakapan. Klik <b>▶️ Jalankan Cek Lintas Ruangan</b> untuk melihat Analysis Room & Dev Room berkomunikasi otomatis.</div>`;
+      el.innerHTML = `<div style="padding: 20px; text-align: center; color: #64748b; font-size: 0.8rem;">Belum ada percakapan. Klik <b>▶️ Sync Live</b> untuk melihat Analysis Room &amp; Dev Room berkomunikasi otomatis.</div>`;
       return;
     }
 
@@ -2456,10 +3323,11 @@ window.TradeMasterWarRoom = (function() {
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
               <span onclick="TradeMasterWarRoom.toggleTaskStatus(${t.id})" style="font-size: 1rem; cursor: pointer;" title="Ubah status">${isExec ? '⚡' : isDone ? '✅' : '⏳'}</span>
               <div style="flex: 1; min-width: 160px;">
-                <div style="font-size: 0.8rem; font-weight: 700; color: ${isDone ? '#475569' : '#0f172a'};">${t.title}</div>
+                <div style="font-size: 0.8rem; font-weight: 700; color: ${isDone ? '#475569' : '#0f172a'};">${escapeHtml(t.title)}</div>
                 <div style="font-size: 0.68rem; color: ${ag.color}; font-weight: 700; margin-top: 2px;">${ag.roomLabel} · ${ag.name} ${t.completedAt ? `· Selesai ${t.completedAt}` : ''}</div>
               </div>
               <div style="display: flex; align-items: center; gap: 6px;">
+                <button type="button" onclick="TradeMasterWarRoom.discussBacklog(${t.id}, 'pm')" style="padding: 4px 9px; border-radius: 6px; background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; font-size: 0.68rem; font-weight: 800; cursor: pointer;">💬 Bahas</button>
                 ${!isDone && !isExec ? `<button type="button" onclick="TradeMasterWarRoom.executeTask(${t.id})" style="padding: 4px 10px; border-radius: 6px; background: ${ag.color}; color: #ffffff; border: none; font-size: 0.68rem; font-weight: 800; cursor: pointer;">▶️ Kerjakan</button>` : ''}
                 ${isExec ? `<span style="font-size: 0.66rem; font-weight: 800; padding: 3px 8px; border-radius: 20px; background: #fef3c7; color: #b45309;">⚡ BEKERJA...</span>` : ''}
                 ${isDone ? `<span style="font-size: 0.65rem; font-weight: 800; padding: 2px 8px; border-radius: 20px; background: #ecfdf5; color: #047857;">✅ DONE</span>` : ''}
@@ -2468,7 +3336,7 @@ window.TradeMasterWarRoom = (function() {
             </div>
             ${t.result ? `<div style="margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: ${ag.bg}; border-left: 3px solid ${ag.color}; font-size: 0.74rem; color: #1e293b; line-height: 1.5;">
               <div><b>Hasil ${ag.name} (${ag.role}):</b> ${t.result}</div>
-              ${t.plan ? `<pre style="margin: 6px 0 0 0; white-space: pre-wrap; font-family: inherit; font-size: 0.72rem; color: #334155; background: #ffffff; padding: 6px 8px; border-radius: 6px; border: 1px solid #e2e8f0;">${t.plan}</pre>` : ''}
+              ${t.plan ? `<pre style="margin: 6px 0 0 0; white-space: pre-wrap; font-family: inherit; font-size: 0.72rem; color: #334155; background: #ffffff; padding: 6px 8px; border-radius: 6px; border: 1px solid #e2e8f0;">${escapeHtml(t.plan)}</pre>` : ''}
               <div style="margin-top: 6px;"><button type="button" onclick="TradeMasterWarRoom.copyAntigravityPrompt(${t.id})" style="padding: 4px 9px; border-radius: 6px; background: #4f46e5; color: #ffffff; border: none; font-size: 0.68rem; font-weight: 800; cursor: pointer;">📋 Kirim Plan ke Antigravity (Edit Kode & Push)</button></div>
             </div>` : ''}
           </div>
@@ -2577,8 +3445,8 @@ window.TradeMasterWarRoom = (function() {
         },
         cache: {
           ok: true,
-          label: 'PWA v9.4 Terbaru',
-          detail: 'Cache CSS/JS & sw.js v9.4 · 100% Non-Binance'
+          label: 'PWA v9.5 Terbaru',
+          detail: 'Cache CSS/JS & sw.js v9.5 · 100% Non-Binance'
         }
       };
 
@@ -2612,6 +3480,14 @@ window.TradeMasterWarRoom = (function() {
     sendBriefToTelegram,
     pingAgent,
     selectAgent,
+    setPanelTab,
+    setBacklogFilter,
+    clearActiveBacklog,
+    clearAgentChat,
+    discussBacklog,
+    addBacklogFromTab,
+    sendChatMessage,
+    runChatAction,
     setStudioActivityMode,
     toggleAgentRest,
     toggleSettings,
