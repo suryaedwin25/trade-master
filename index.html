@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=7.1">
+  <link rel="stylesheet" href="src/styles/main.css?v=7.2">
 </head>
 <body>
   <div class="app-container">
@@ -37,11 +37,7 @@
       <nav class="nav-menu">
         <div class="nav-item active" onclick="navigateTo('contrarian')">
           <i data-lucide="crosshair"></i>
-          <span>Arist MD (PRZ & 1:10)</span>
-        </div>
-        <div class="nav-item" onclick="navigateTo('astronacci')">
-          <i data-lucide="moon"></i>
-          <span>Astronacci (Time & Price)</span>
+          <span>Crypto Combo (Arist + Astro)</span>
         </div>
         <div class="nav-item" onclick="navigateTo('idx-astronacci')">
           <i data-lucide="landmark"></i>
@@ -1157,8 +1153,26 @@
           </div>
         </div>
 
-        <!-- 7. CONTRARIAN REVERSAL, HARMONIC PRZ & ASYMMETRIC RRR 1:10+ (ALA ARIST MD) -->
+        <!-- 7. UNIFIED CRYPTO COMBO: ARIST MD (HARGA & RRR 1:10) + ASTRONACCI (WAKTU & PLANET) -->
         <div id="page-contrarian" class="page-section active">
+          <!-- Unified Combo Banner & Quick Sub-Tab Switcher -->
+          <div style="background: #ffffff; border: 1px solid #cbd5e1; border-left: 5px solid #4f46e5; border-radius: 14px; padding: 14px 16px; margin-bottom: 18px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+              <div>
+                <div style="font-size: 1.05rem; font-weight: 900; color: #0f172a;">🎯 Crypto Combo — Harga (Arist MD) + Waktu (Astronacci)</div>
+                <div style="font-size: 0.76rem; color: #475569; margin-top: 3px;">
+                  <b>Rumus 1 Tempat:</b> Pakai <b>Astronacci</b> untuk cek <i>KAPAN</i> tanggal reversal, lalu pakai <b>Arist MD</b> untuk cek <i>DI HARGA BERAPA</i> & Stop Loss ketat (RRR 1:10).
+                </div>
+              </div>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <button type="button" class="combo-tab-btn" data-mode="ALL" onclick="window.setCryptoComboTab('ALL')" style="padding: 7px 12px; border-radius: 8px; border: 1px solid #4f46e5; background: #4f46e5; color: #ffffff; font-size: 0.74rem; font-weight: 800; cursor: pointer;">⚡ Gabungan Semua</button>
+                <button type="button" class="combo-tab-btn" data-mode="ASTRO" onclick="window.setCryptoComboTab('ASTRO')" style="padding: 7px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; font-size: 0.74rem; font-weight: 800; cursor: pointer;">🌙 Waktu (Astronacci)</button>
+                <button type="button" class="combo-tab-btn" data-mode="ARIST" onclick="window.setCryptoComboTab('ARIST')" style="padding: 7px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; font-size: 0.74rem; font-weight: 800; cursor: pointer;">🎯 Harga & RRR (Arist MD)</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="combo-section-arist">
           <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
             <div>
               <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
@@ -1349,10 +1363,10 @@
               </div>
             </div>
           </div>
-        </div>
+          </div><!-- /combo-section-arist -->
 
-        <!-- 8. ASTRONACCI TIME & PRICE FORECASTING (ALA GEMA GOEYARDI) -->
-        <div id="page-astronacci" class="page-section">
+          <!-- 8. ASTRONACCI TIME & PRICE FORECASTING (MERGED INTO CRYPTO COMBO) -->
+          <div id="combo-section-astro" style="margin-top: 28px; padding-top: 22px; border-top: 2px dashed #cbd5e1;">
           <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
             <div>
               <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
@@ -1530,7 +1544,8 @@
               </table>
             </div>
           </div>
-        </div>
+        </div><!-- /combo-section-astro -->
+        </div><!-- /page-contrarian -->
 
         <!-- 9. BTC 4-YEAR CYCLE & BOTTOM ESTIMATOR -->
         <div id="page-cycle" class="page-section">
@@ -2140,10 +2155,6 @@
   <nav class="mobile-bottom-nav" aria-label="Navigasi Aplikasi">
     <button type="button" class="mobile-nav-btn active" data-page="contrarian" onclick="navigateTo('contrarian')">
       <span class="m-icon">🎯</span>
-      <span>Arist MD</span>
-    </button>
-    <button type="button" class="mobile-nav-btn" data-page="astronacci" onclick="navigateTo('astronacci')">
-      <span class="m-icon">🌙</span>
       <span>Crypto</span>
     </button>
     <button type="button" class="mobile-nav-btn" data-page="idx-astronacci" onclick="navigateTo('idx-astronacci')">
@@ -2169,19 +2180,19 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=7.1"></script>
-  <script src="src/js/api.js?v=7.1"></script>
-  <script src="src/js/ta.js?v=7.1"></script>
-  <script src="src/js/impact.js?v=7.1"></script>
-  <script src="src/js/macro.js?v=7.1"></script>
-  <script src="src/js/contrarian.js?v=7.1"></script>
-  <script src="src/js/ephemeris.js?v=7.1"></script>
-  <script src="src/js/astronacci.js?v=7.1"></script>
-  <script src="src/js/idx-astronacci.js?v=7.1"></script>
-  <script src="src/js/warroom.js?v=7.1"></script>
-  <script src="src/js/whale-radar.js?v=7.1"></script>
-  <script src="src/js/cycle.js?v=7.1"></script>
-  <script src="src/js/app.js?v=7.1"></script>
+  <script src="src/js/auth.js?v=7.2"></script>
+  <script src="src/js/api.js?v=7.2"></script>
+  <script src="src/js/ta.js?v=7.2"></script>
+  <script src="src/js/impact.js?v=7.2"></script>
+  <script src="src/js/macro.js?v=7.2"></script>
+  <script src="src/js/contrarian.js?v=7.2"></script>
+  <script src="src/js/ephemeris.js?v=7.2"></script>
+  <script src="src/js/astronacci.js?v=7.2"></script>
+  <script src="src/js/idx-astronacci.js?v=7.2"></script>
+  <script src="src/js/warroom.js?v=7.2"></script>
+  <script src="src/js/whale-radar.js?v=7.2"></script>
+  <script src="src/js/cycle.js?v=7.2"></script>
+  <script src="src/js/app.js?v=7.2"></script>
 
   <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
   <script>
@@ -2201,8 +2212,29 @@
         }
       }
 
+      // Sub-tab switcher for Unified Crypto Combo (Arist MD + Astronacci)
+      window.setCryptoComboTab = function(mode) {
+        const aristEl = document.getElementById('combo-section-arist');
+        const astroEl = document.getElementById('combo-section-astro');
+        if (aristEl) aristEl.style.display = (mode === 'ASTRO') ? 'none' : 'block';
+        if (astroEl) {
+          astroEl.style.display = (mode === 'ARIST') ? 'none' : 'block';
+          astroEl.style.marginTop = (mode === 'ALL') ? '28px' : '0px';
+          astroEl.style.paddingTop = (mode === 'ALL') ? '22px' : '0px';
+          astroEl.style.borderTop = (mode === 'ALL') ? '2px dashed #cbd5e1' : 'none';
+        }
+        document.querySelectorAll('.combo-tab-btn').forEach(btn => {
+          const active = btn.getAttribute('data-mode') === mode;
+          btn.style.background = active ? '#4f46e5' : '#f8fafc';
+          btn.style.color = active ? '#ffffff' : '#334155';
+          btn.style.borderColor = active ? '#4f46e5' : '#cbd5e1';
+        });
+      };
+
       // Global Bulletproof Navigation Handler
       window.navigateTo = function(pageId, assetSymbol) {
+        const requestedAstro = pageId === 'astronacci';
+        if (requestedAstro) pageId = 'contrarian';
         console.log('Navigating to page:', pageId);
         // 1. Toggle Active Nav Item (Desktop Sidebar + Mobile Bottom Nav)
         document.querySelectorAll('.nav-item').forEach(item => {
@@ -2223,6 +2255,9 @@
         const target = document.getElementById('page-' + pageId);
         if (target) {
           target.classList.add('active');
+          if (requestedAstro) {
+            window.setCryptoComboTab('ASTRO');
+          }
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -2235,14 +2270,10 @@
           }
         }
 
-        // 4. Refresh Contrarian Harmonic PRZ & RRR 1:10+ page
-        if (pageId === 'contrarian' && window.TradeMasterContrarian) {
-          window.TradeMasterContrarian.refresh();
-        }
-
-        // 4b. Refresh Astronacci Time & Price Forecast page
-        if (pageId === 'astronacci' && window.TradeMasterAstronacci) {
-          window.TradeMasterAstronacci.refresh();
+        // 4. Refresh Unified Crypto Combo (Arist MD + Astronacci)
+        if (pageId === 'contrarian') {
+          if (window.TradeMasterContrarian) window.TradeMasterContrarian.refresh();
+          if (window.TradeMasterAstronacci) window.TradeMasterAstronacci.refresh();
         }
 
         // 4b2. Refresh Saham Indonesia (IHSG & Big Caps Astronacci) page
