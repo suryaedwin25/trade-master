@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=10.2">
+  <link rel="stylesheet" href="src/styles/main.css?v=10.4">
 </head>
 <body>
   <div class="app-container">
@@ -1224,22 +1224,31 @@
             <!-- 1-Click PC <-> HP Config Sync -->
             <div class="tm-sync-card">
               <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0 0 6px 0; display: flex; align-items: center; gap: 8px;">
-                <span>🔄</span> 1-Klik Sync Pengaturan (PC ↔ HP Android)
+                <span>🔄</span> 1-Klik Export / Import (PC ↔ HP Android)
               </h3>
-              <p style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.5; margin: 0 0 14px 0;">
-                Salin 1 kode singkat dari PC ke HP Android (atau sebaliknya) agar <b>Bot Telegram</b>, <b>Gemini AI Key</b>, <b>GitHub PAT</b>, dan <b>Price Alerts</b> langsung sama tanpa ketik ulang satu per satu.
+              <p style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.5; margin: 0 0 10px 0;">
+                Pindahkan <b>Token Telegram</b>, <b>Gemini AI Key</b>, <b>GitHub PAT</b>, <b>Price Alerts</b>, &amp; <b>Jadwal AI</b> antar PC dan HP Android dalam 1 klik — lewat kode atau file <code>.json</code>.
               </p>
 
-              <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
-                <button type="button" onclick="TradeMasterAlerts.copySyncCode()" class="btn btn-primary" style="flex: 1 1 160px; padding: 10px 14px; border-radius: 8px; font-size: 0.78rem; font-weight: 800; cursor: pointer;">
-                  📤 Export &amp; Salin Kode Sync
+              <div id="tm-sync-inventory-pills" class="tm-sync-inventory"></div>
+
+              <div class="tm-sync-btn-grid">
+                <button type="button" onclick="TradeMasterAlerts.copySyncCode('tm-sync-code-box', 'tm-sync-status-msg')" class="tm-sync-btn primary">
+                  📤 Export &amp; Salin Kode
                 </button>
-                <button type="button" onclick="TradeMasterAlerts.importSyncFromInput()" class="btn btn-secondary" style="flex: 1 1 160px; padding: 10px 14px; border-radius: 8px; font-size: 0.78rem; font-weight: 800; background: #ecfdf5; border: 1px solid #6ee7b7; color: #047857; cursor: pointer;">
-                  📥 Terapkan Kode Sync
+                <button type="button" onclick="TradeMasterAlerts.exportSyncFile('tm-sync-status-msg')" class="tm-sync-btn">
+                  💾 Download File (.json)
+                </button>
+                <button type="button" onclick="TradeMasterAlerts.pasteAndImportSync('tm-sync-code-box', 'tm-sync-status-msg')" class="tm-sync-btn success">
+                  📥 Paste &amp; Import 1-Klik
+                </button>
+                <button type="button" onclick="document.getElementById('tm-sync-file-input')?.click()" class="tm-sync-btn">
+                  📂 Import File (.json)
                 </button>
               </div>
+              <input type="file" id="tm-sync-file-input" accept=".json,.txt" style="display: none;" onchange="TradeMasterAlerts.importSyncFile(this, 'tm-sync-code-box', 'tm-sync-status-msg')">
 
-              <textarea id="tm-sync-code-box" rows="3" placeholder="Tempel kode TM-SYNC:... di sini lalu klik 'Terapkan Kode Sync'..." style="width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; font-family: monospace; font-size: 0.74rem; resize: vertical; box-sizing: border-box;"></textarea>
+              <textarea id="tm-sync-code-box" rows="3" class="tm-sync-code-textarea" placeholder="Tempel kode TM-SYNC:... atau isi file JSON di sini, lalu klik 'Paste & Import 1-Klik'..."></textarea>
               <div id="tm-sync-status-msg" style="margin-top: 8px; font-size: 0.75rem; color: var(--text-muted);"></div>
             </div>
           </div>
@@ -2264,6 +2273,55 @@
     </div>
   </div>
 
+  <!-- Modal 1-Klik Export / Import Pengaturan (PC <-> HP Android) -->
+  <div id="modal-device-sync" class="whale-modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 99999999; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box;" onclick="if(event.target===this) TradeMasterAlerts.closeSyncModal()">
+    <div class="whale-modal-container" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 25px 60px rgba(15, 23, 42, 0.18); width: 100%; max-width: 540px; padding: 22px; max-height: 90vh; overflow-y: auto; color: #0f172a; box-sizing: border-box;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--card-border); padding-bottom: 10px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="font-size: 1.3rem;">🔄</span>
+          <div>
+            <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0;">1-Klik Export / Import Pengaturan</h3>
+            <div style="font-size: 0.72rem; color: var(--text-muted);">Sinkronkan Token Telegram, Gemini Key, GitHub PAT &amp; Alert antar PC &amp; HP Android</div>
+          </div>
+        </div>
+        <button type="button" onclick="TradeMasterAlerts.closeSyncModal()" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.25rem; font-weight: 700;">✕</button>
+      </div>
+
+      <div id="modal-sync-inventory-pills" class="tm-sync-inventory"></div>
+
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 12px; font-size: 0.74rem; color: #475569; line-height: 1.45;">
+        <b>Cara tercepat antar PC &amp; HP Android:</b><br>
+        1. Di perangkat asal, klik <b>📤 Export &amp; Salin Kode</b> (atau <b>💾 Download File</b> lalu kirim ke HP via WhatsApp/Telegram).<br>
+        2. Di perangkat tujuan, klik <b>📥 Paste &amp; Import 1-Klik</b> (atau pilih file <code>.json</code>).
+      </div>
+
+      <div class="tm-sync-btn-grid">
+        <button type="button" onclick="TradeMasterAlerts.copySyncCode('modal-sync-code-box', 'modal-sync-status-msg')" class="tm-sync-btn primary">
+          📤 Export &amp; Salin Kode
+        </button>
+        <button type="button" onclick="TradeMasterAlerts.exportSyncFile('modal-sync-status-msg')" class="tm-sync-btn">
+          💾 Download File (.json)
+        </button>
+        <button type="button" onclick="TradeMasterAlerts.pasteAndImportSync('modal-sync-code-box', 'modal-sync-status-msg')" class="tm-sync-btn success">
+          📥 Paste &amp; Import 1-Klik
+        </button>
+        <button type="button" onclick="document.getElementById('modal-sync-file-input')?.click()" class="tm-sync-btn">
+          📂 Import File (.json)
+        </button>
+      </div>
+      <input type="file" id="modal-sync-file-input" accept=".json,.txt" style="display: none;" onchange="TradeMasterAlerts.importSyncFile(this, 'modal-sync-code-box', 'modal-sync-status-msg')">
+
+      <label for="modal-sync-code-box" style="display: block; font-size: 0.72rem; font-weight: 700; color: #475569; margin-bottom: 5px;">Kode / JSON Sinkronisasi:</label>
+      <textarea id="modal-sync-code-box" rows="3" class="tm-sync-code-textarea" placeholder="Tempel kode TM-SYNC:... atau isi file JSON di sini, lalu klik 'Paste & Import 1-Klik'..."></textarea>
+      <div id="modal-sync-status-msg" style="margin-top: 8px; font-size: 0.75rem; color: var(--text-muted); min-height: 18px;"></div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #f1f5f9;">
+        <button type="button" onclick="TradeMasterAlerts.importSyncFromInput('modal-sync-code-box', 'modal-sync-status-msg')" class="btn btn-primary" style="padding: 8px 14px; border-radius: 8px; font-size: 0.76rem; font-weight: 800; cursor: pointer;">✅ Terapkan Isi Kotak</button>
+        <button type="button" onclick="TradeMasterAlerts.closeSyncModal()" class="btn btn-secondary" style="padding: 8px 14px; border-radius: 8px; font-size: 0.76rem; cursor: pointer;">Tutup</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Analisa 90 Hari Asli Per Koin (Swing High/Low + Fib + RSI Live) -->
   <div id="modal-coin-90d-analysis" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 99999999; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box;">
     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 25px 60px rgba(15, 23, 42, 0.22); width: 100%; max-width: 560px; padding: 22px; max-height: 90vh; overflow-y: auto; color: #0f172a; box-sizing: border-box;">
@@ -2375,20 +2433,20 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=10.2"></script>
-  <script src="src/js/api.js?v=10.2"></script>
-  <script src="src/js/ta.js?v=10.2"></script>
-  <script src="src/js/impact.js?v=10.2"></script>
-  <script src="src/js/macro.js?v=10.2"></script>
-  <script src="src/js/macro-news.js?v=10.2"></script>
-  <script src="src/js/contrarian.js?v=10.2"></script>
-  <script src="src/js/ephemeris.js?v=10.2"></script>
-  <script src="src/js/astronacci.js?v=10.2"></script>
-  <script src="src/js/idx-astronacci.js?v=10.2"></script>
-  <script src="src/js/warroom.js?v=10.3"></script>
-  <script src="src/js/whale-radar.js?v=10.2"></script>
-  <script src="src/js/cycle.js?v=10.2"></script>
-  <script src="src/js/app.js?v=10.2"></script>
+  <script src="src/js/auth.js?v=10.4"></script>
+  <script src="src/js/api.js?v=10.4"></script>
+  <script src="src/js/ta.js?v=10.4"></script>
+  <script src="src/js/impact.js?v=10.4"></script>
+  <script src="src/js/macro.js?v=10.4"></script>
+  <script src="src/js/macro-news.js?v=10.4"></script>
+  <script src="src/js/contrarian.js?v=10.4"></script>
+  <script src="src/js/ephemeris.js?v=10.4"></script>
+  <script src="src/js/astronacci.js?v=10.4"></script>
+  <script src="src/js/idx-astronacci.js?v=10.4"></script>
+  <script src="src/js/warroom.js?v=10.4"></script>
+  <script src="src/js/whale-radar.js?v=10.4"></script>
+  <script src="src/js/cycle.js?v=10.4"></script>
+  <script src="src/js/app.js?v=10.4"></script>
 
   <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
   <script>
@@ -3042,17 +3100,45 @@
           savePriceAlerts(alerts);
           renderAlertsUI();
         },
-        exportSyncCode() {
-          const payload = {
-            v: 1,
+        getSyncInventory() {
+          const cfg = getSavedConfig();
+          const hasTg = Boolean(cfg && cfg.botToken && cfg.chatId);
+          const hasGem = Boolean((localStorage.getItem('trademaster_gemini_api_key_v1') || '').trim());
+          const hasGh = Boolean((localStorage.getItem('trademaster_github_pat_v1') || '').trim());
+          const alertsCount = loadPriceAlerts().length;
+          const hasShift = Boolean(localStorage.getItem('trademaster_ai_shift_v1') || localStorage.getItem('trademaster_warroom_auto_tg_v1'));
+          return { hasTg, hasGem, hasGh, alertsCount, hasShift };
+        },
+        renderSyncInventory() {
+          const inv = this.getSyncInventory();
+          const chipsHtml = [
+            `<span class="tm-sync-chip ${inv.hasTg ? 'is-ready' : ''}">${inv.hasTg ? '✅' : '⚪'} Telegram Bot</span>`,
+            `<span class="tm-sync-chip ${inv.hasGem ? 'is-ready' : ''}">${inv.hasGem ? '✅' : '⚪'} Gemini AI Key</span>`,
+            `<span class="tm-sync-chip ${inv.hasGh ? 'is-ready' : ''}">${inv.hasGh ? '✅' : '⚪'} GitHub PAT</span>`,
+            `<span class="tm-sync-chip ${inv.alertsCount > 0 ? 'is-ready' : ''}">${inv.alertsCount > 0 ? '✅' : '⚪'} Price Alerts (${inv.alertsCount})</span>`,
+            `<span class="tm-sync-chip ${inv.hasShift ? 'is-ready' : ''}">${inv.hasShift ? '✅' : '⚪'} Jadwal AI</span>`
+          ].join('');
+          ['tm-sync-inventory-pills', 'modal-sync-inventory-pills'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = chipsHtml;
+          });
+        },
+        buildSyncPayload() {
+          return {
+            v: 2,
             tg: localStorage.getItem('trademaster_telegram_config') || '',
             gemKey: localStorage.getItem('trademaster_gemini_api_key_v1') || '',
             gemMod: localStorage.getItem('trademaster_gemini_model_v1') || '',
             ghPat: localStorage.getItem('trademaster_github_pat_v1') || '',
             alerts: localStorage.getItem(STORAGE_ALERTS_KEY) || '',
-            whales: localStorage.getItem('trademaster_elite_whales_v73') || ''
+            whales: localStorage.getItem('trademaster_elite_whales_v73') || '',
+            autoTg: localStorage.getItem('trademaster_warroom_auto_tg_v1') || '',
+            shift: localStorage.getItem('trademaster_ai_shift_v1') || '',
+            idxPrices: localStorage.getItem('trademaster_idx_custom_prices') || ''
           };
-          const jsonStr = JSON.stringify(payload);
+        },
+        exportSyncCode() {
+          const jsonStr = JSON.stringify(this.buildSyncPayload());
           const bytes = new TextEncoder().encode(jsonStr);
           let bin = '';
           bytes.forEach(b => { bin += String.fromCharCode(b); });
@@ -3060,53 +3146,170 @@
         },
         importSyncCode(codeStr) {
           const clean = String(codeStr || '').trim();
-          if (!clean.startsWith('TM-SYNC:')) throw new Error('Format kode harus diawali TM-SYNC:');
-          const b64 = clean.slice(8);
-          const bin = atob(b64);
-          const bytes = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          const payload = JSON.parse(new TextDecoder().decode(bytes));
+          if (!clean) throw new Error('Kode atau file pengaturan masih kosong');
+          let payload = null;
+          if (clean.startsWith('TM-SYNC:')) {
+            const b64 = clean.slice(8).replace(/\s+/g, '');
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            payload = JSON.parse(new TextDecoder().decode(bytes));
+          } else if (clean.startsWith('{')) {
+            const parsed = JSON.parse(clean);
+            if (parsed && typeof parsed.syncCode === 'string' && parsed.syncCode.startsWith('TM-SYNC:')) {
+              return this.importSyncCode(parsed.syncCode);
+            }
+            payload = (parsed && parsed.payload && typeof parsed.payload === 'object') ? parsed.payload : parsed;
+          } else {
+            throw new Error('Format harus diawali TM-SYNC: atau file JSON TradeMaster');
+          }
+
+          const knownKeys = ['tg', 'gemKey', 'gemMod', 'ghPat', 'alerts', 'whales', 'autoTg', 'shift', 'idxPrices'];
+          if (!payload || typeof payload !== 'object' || !knownKeys.some(k => k in payload)) {
+            throw new Error('Isi kode/file pengaturan TradeMaster tidak valid');
+          }
+
           if (payload.tg) localStorage.setItem('trademaster_telegram_config', payload.tg);
           if (payload.gemKey) localStorage.setItem('trademaster_gemini_api_key_v1', payload.gemKey);
           if (payload.gemMod) localStorage.setItem('trademaster_gemini_model_v1', payload.gemMod);
           if (payload.ghPat) localStorage.setItem('trademaster_github_pat_v1', payload.ghPat);
           if (payload.alerts) localStorage.setItem(STORAGE_ALERTS_KEY, payload.alerts);
           if (payload.whales) localStorage.setItem('trademaster_elite_whales_v73', payload.whales);
+          if (payload.autoTg) localStorage.setItem('trademaster_warroom_auto_tg_v1', payload.autoTg);
+          if (payload.shift) localStorage.setItem('trademaster_ai_shift_v1', payload.shift);
+          if (payload.idxPrices) localStorage.setItem('trademaster_idx_custom_prices', payload.idxPrices);
 
           const cfg = getSavedConfig();
           if (cfg) { syncFieldsFromConfig(cfg); updateBadges(cfg); }
           renderAlertsUI();
-          if (window.TradeMasterWarRoom && typeof window.TradeMasterWarRoom.refresh === 'function') {
-            window.TradeMasterWarRoom.refresh();
+          this.renderSyncInventory();
+          if (window.TradeMasterWarRoom) {
+            if (typeof window.TradeMasterWarRoom.reloadConfigFromStorage === 'function') {
+              window.TradeMasterWarRoom.reloadConfigFromStorage();
+            }
+            if (typeof window.TradeMasterWarRoom.refresh === 'function') {
+              window.TradeMasterWarRoom.refresh();
+            }
           }
           if (window.TradeMasterWhaleRadar && typeof window.TradeMasterWhaleRadar.refresh === 'function') {
             window.TradeMasterWhaleRadar.refresh();
           }
+          if (window.TradeMasterIDX && typeof window.TradeMasterIDX.refresh === 'function') {
+            window.TradeMasterIDX.refresh();
+          }
           return true;
         },
-        async copySyncCode() {
+        async copySyncCode(boxId = 'tm-sync-code-box', msgId = 'tm-sync-status-msg') {
           const code = this.exportSyncCode();
-          const box = document.getElementById('tm-sync-code-box');
-          const msgEl = document.getElementById('tm-sync-status-msg');
+          const box = document.getElementById(boxId);
+          const msgEl = document.getElementById(msgId);
           if (box) box.value = code;
+          this.renderSyncInventory();
           try {
             await navigator.clipboard.writeText(code);
-            if (msgEl) msgEl.innerHTML = '<span style="color: #047857; font-weight: 700;">✅ Kode Sync disalin ke clipboard! Paste di HP Android Anda.</span>';
-            showToast('Kode Sync PC↔HP berhasil disalin!');
+            if (msgEl) msgEl.innerHTML = '<span style="color: #047857; font-weight: 700;">✅ Kode Sync disalin ke clipboard! Tinggal paste di HP Android / PC tujuan.</span>';
+            showToast('Kode Export PC↔HP berhasil disalin!');
           } catch (e) {
-            if (msgEl) msgEl.innerHTML = '<span style="color: #0369a1; font-weight: 700;">ℹ️ Kode sudah muncul di kotak di atas — silakan Copy manual.</span>';
+            if (box) { box.focus(); box.select(); }
+            if (msgEl) msgEl.innerHTML = '<span style="color: #0369a1; font-weight: 700;">ℹ️ Kode sudah tampil di kotak — silakan salin (Copy) manual.</span>';
           }
         },
-        importSyncFromInput() {
-          const box = document.getElementById('tm-sync-code-box');
-          const msgEl = document.getElementById('tm-sync-status-msg');
+        exportSyncFile(msgId = 'tm-sync-status-msg') {
+          const fileObj = {
+            app: 'TradeMaster',
+            version: 'v10.4',
+            exportedAt: new Date().toISOString(),
+            syncCode: this.exportSyncCode(),
+            payload: this.buildSyncPayload()
+          };
+          const blob = new Blob([JSON.stringify(fileObj, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const dateTag = new Date().toISOString().slice(0, 10);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `trademaster-settings-${dateTag}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          const msgEl = document.getElementById(msgId);
+          if (msgEl) msgEl.innerHTML = '<span style="color: #047857; font-weight: 700;">💾 File pengaturan (.json) diunduh! Kirim ke HP/PC lewat WhatsApp/Telegram lalu Import.</span>';
+          showToast('File pengaturan (.json) berhasil diunduh!');
+        },
+        async pasteAndImportSync(boxId = 'tm-sync-code-box', msgId = 'tm-sync-status-msg') {
+          const box = document.getElementById(boxId);
+          const msgEl = document.getElementById(msgId);
+          let raw = box ? box.value.trim() : '';
+          if (!raw && navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+            try {
+              const clip = (await navigator.clipboard.readText()).trim();
+              if (clip) {
+                raw = clip;
+                if (box) box.value = clip;
+              }
+            } catch (e) {}
+          }
+          if (!raw) {
+            if (box) box.focus();
+            if (msgEl) msgEl.innerHTML = '<span style="color: #b45309; font-weight: 700;">📋 Silakan tempel (Paste) kode <code>TM-SYNC:...</code> ke kotak di bawah, lalu klik tombol ini lagi.</span>';
+            return false;
+          }
+          return this.importSyncFromInput(boxId, msgId);
+        },
+        importSyncFile(fileInput, boxId = 'tm-sync-code-box', msgId = 'tm-sync-status-msg') {
+          const file = fileInput && fileInput.files && fileInput.files[0];
+          if (!file) return;
+          const msgEl = document.getElementById(msgId);
+          const box = document.getElementById(boxId);
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const text = String(reader.result || '').trim();
+              if (box) box.value = text.slice(0, 600);
+              this.importSyncCode(text);
+              if (msgEl) msgEl.innerHTML = '<span style="color: #047857; font-weight: 700;">🎉 File berhasil di-import! Telegram, Gemini AI, GitHub PAT &amp; Alerts sudah aktif.</span>';
+              showToast('Import pengaturan dari file berhasil!');
+            } catch (e) {
+              if (msgEl) msgEl.innerHTML = `<span style="color: #b91c1c; font-weight: 700;">❌ Gagal baca file: ${e.message}</span>`;
+            } finally {
+              fileInput.value = '';
+            }
+          };
+          reader.readAsText(file);
+        },
+        importSyncFromInput(boxId = 'tm-sync-code-box', msgId = 'tm-sync-status-msg') {
+          const box = document.getElementById(boxId);
+          const msgEl = document.getElementById(msgId);
           try {
             this.importSyncCode(box ? box.value : '');
             if (msgEl) msgEl.innerHTML = '<span style="color: #047857; font-weight: 700;">🎉 Berhasil! Telegram, Gemini AI, GitHub PAT &amp; Price Alerts sudah tersinkron.</span>';
             showToast('Sinkronisasi pengaturan berhasil!');
+            return true;
           } catch (e) {
             if (msgEl) msgEl.innerHTML = `<span style="color: #b91c1c; font-weight: 700;">❌ Gagal import: ${e.message}</span>`;
+            return false;
           }
+        },
+        openSyncModal(mode = 'export') {
+          const modal = document.getElementById('modal-device-sync');
+          if (!modal) return;
+          this.renderSyncInventory();
+          const box = document.getElementById('modal-sync-code-box');
+          const msgEl = document.getElementById('modal-sync-status-msg');
+          if (msgEl) msgEl.innerHTML = '';
+          if (box) {
+            if (mode === 'export') {
+              box.value = this.exportSyncCode();
+            } else {
+              box.value = '';
+              setTimeout(() => box.focus(), 80);
+            }
+          }
+          modal.style.display = 'flex';
+        },
+        closeSyncModal() {
+          const modal = document.getElementById('modal-device-sync');
+          if (modal) modal.style.display = 'none';
         }
       };
 
@@ -3155,6 +3358,9 @@
           updateBadges(initialCfg);
         }
         renderAlertsUI();
+        if (window.TradeMasterAlerts && typeof window.TradeMasterAlerts.renderSyncInventory === 'function') {
+          window.TradeMasterAlerts.renderSyncInventory();
+        }
         refreshLiveTopbarTickers();
         setInterval(refreshLiveTopbarTickers, 15000);
 

@@ -16,7 +16,7 @@ window.TradeMasterWarRoom = (function() {
   let shiftConfig = { enabled: true, startHour: 8, endHour: 21, intervalMin: 60, lastAutoThinkAt: 0 };
   let shiftTimerId = null;
   let isAutonomousThinking = false;
-  const TM_APP_VERSION = 'v10.2';
+  const TM_APP_VERSION = 'v10.4';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let activeBridgeUrl = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
     ? window.location.origin
@@ -137,7 +137,7 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '6/6 Modul Aktif',
-    pwaVersion: 'v10.2 (Price Alerts + Sync PC↔HP)',
+    pwaVersion: 'v10.4 (1-Klik Export/Import PC↔HP)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -149,7 +149,7 @@ window.TradeMasterWarRoom = (function() {
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
     modules: { ok: true, label: '6/6 Modul + Alert Aktif', detail: 'News, Combo, Saham, Cycle, Whale & Price Alert Watcher' },
-    cache: { ok: true, label: 'PWA v10.2 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
+    cache: { ok: true, label: 'PWA v10.4 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
   };
 
   // ==================== LIVING LEGO STUDIO SIMULATION STATE ====================
@@ -568,8 +568,8 @@ window.TradeMasterWarRoom = (function() {
         },
         cache: {
           ok: true,
-          label: 'PWA v10.2 Terbaru',
-          detail: 'Cache CSS/JS & sw.js v10.2 · 100% Non-Binance'
+          label: `PWA ${TM_APP_VERSION} Terbaru`,
+          detail: `Cache CSS/JS & sw.js ${TM_APP_VERSION} · 100% Non-Binance`
         }
       };
 
@@ -695,7 +695,7 @@ window.TradeMasterWarRoom = (function() {
         apiLatencyMs: latency,
         tickerCount: tickerCount || 150,
         modulesHealthy: `${healthyModules}/7 Modul Sehat`,
-        pwaVersion: 'v10.2 (Price Alerts + Sync PC↔HP)',
+        pwaVersion: `${TM_APP_VERSION} (1-Klik Export/Import PC↔HP)`,
         lastDeploySync: nowTimeStr()
       };
       freshnessAudit.modules = {
@@ -3099,8 +3099,11 @@ window.TradeMasterWarRoom = (function() {
             <button type="button" onclick="navigateTo('telegram')" class="tm-pill-btn" style="font-size: 0.74rem;">
               🔔 Price Alerts (${(window.TradeMasterAlerts && window.TradeMasterAlerts.getAlerts) ? window.TradeMasterAlerts.getAlerts().filter(a => !a.triggeredAt).length : 0})
             </button>
-            <button type="button" onclick="TradeMasterWarRoom.syncDeviceConfig()" class="tm-pill-btn" style="font-size: 0.74rem;">
-              🔄 Sync PC↔HP
+            <button type="button" onclick="TradeMasterWarRoom.quickExportSettings()" class="tm-pill-btn" style="font-size: 0.74rem; background: #eef2ff; border-color: #c7d2fe; color: #4338ca;">
+              📤 Export Setting (PC↔HP)
+            </button>
+            <button type="button" onclick="TradeMasterWarRoom.openExportImportModal('import')" class="tm-pill-btn" style="font-size: 0.74rem; background: #ecfdf5; border-color: #a7f3d0; color: #047857;">
+              📥 Import Setting (PC↔HP)
             </button>
           </div>
         ` : ''}
@@ -4291,25 +4294,43 @@ window.TradeMasterWarRoom = (function() {
     } catch (e) {}
   }
 
-  async function syncDeviceConfig() {
-    if (!window.TradeMasterAlerts || typeof window.TradeMasterAlerts.exportSyncCode !== 'function') {
-      if (typeof window.navigateTo === 'function') window.navigateTo('telegram');
+  function reloadConfigFromStorage() {
+    try {
+      const savedAutoTg = localStorage.getItem(STORAGE_AUTO_TG_KEY);
+      if (savedAutoTg !== null) autoTelegramEnabled = savedAutoTg === 'true';
+    } catch (e) {}
+    try {
+      const savedShift = localStorage.getItem(STORAGE_SHIFT_KEY);
+      if (savedShift) {
+        const parsed = JSON.parse(savedShift);
+        if (parsed && typeof parsed.startHour === 'number') {
+          shiftConfig = { ...shiftConfig, ...parsed };
+        }
+      }
+    } catch (e) {}
+    renderControlBar();
+  }
+
+  function openExportImportModal(mode = 'export') {
+    if (window.TradeMasterAlerts && typeof window.TradeMasterAlerts.openSyncModal === 'function') {
+      window.TradeMasterAlerts.openSyncModal(mode);
       return;
     }
-    const currentCode = window.TradeMasterAlerts.exportSyncCode();
-    const input = prompt(
-      '🔄 1-Klik Sync Pengaturan PC ↔ HP Android\n\n' +
-      '• Untuk EXPORT ke HP/PC lain: copy kode TM-SYNC di bawah.\n' +
-      '• Untuk IMPORT dari perangkat lain: ganti isi kotak ini dengan kode TM-SYNC dari perangkat asal lalu klik OK:',
-      currentCode
-    );
-    if (!input || input.trim() === currentCode) return;
-    try {
-      window.TradeMasterAlerts.importSyncCode(input.trim());
-      alert('✅ Pengaturan Telegram, Gemini AI, GitHub PAT & Price Alerts berhasil disinkronkan!');
-    } catch (e) {
-      alert('❌ Gagal sync: ' + e.message);
+    if (typeof window.navigateTo === 'function') window.navigateTo('telegram');
+  }
+
+  async function quickExportSettings() {
+    if (window.TradeMasterAlerts && typeof window.TradeMasterAlerts.openSyncModal === 'function') {
+      window.TradeMasterAlerts.openSyncModal('export');
+      await window.TradeMasterAlerts.copySyncCode('modal-sync-code-box', 'modal-sync-status-msg');
+      pushLog('engineer', '📤 [EXPORT SETTING] Kode & file sinkronisasi PC↔HP siap disalin!', 'SYNC EXPORT', false);
+      return;
     }
+    openExportImportModal('export');
+  }
+
+  async function syncDeviceConfig() {
+    openExportImportModal('export');
   }
 
   function refresh() {
@@ -4358,6 +4379,9 @@ window.TradeMasterWarRoom = (function() {
     configureGitHubToken,
     configureGeminiKey,
     syncDeviceConfig,
+    quickExportSettings,
+    openExportImportModal,
+    reloadConfigFromStorage,
     copyAntigravityPrompt,
     checkLocalBridge
   };
