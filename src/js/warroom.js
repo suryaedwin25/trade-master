@@ -8,7 +8,9 @@ window.TradeMasterWarRoom = (function() {
   const STORAGE_TASKS_KEY = 'trademaster_warroom_tasks_v2';
   const STORAGE_GH_TOKEN_KEY = 'trademaster_github_pat_v1';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
-  const LOCAL_BRIDGE_URL = 'http://127.0.0.1:8787';
+  let activeBridgeUrl = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ? window.location.origin
+    : 'http://localhost:8787';
   let localBridgeOnline = false;
 
   const AGENTS = {
@@ -377,20 +379,28 @@ window.TradeMasterWarRoom = (function() {
   }
 
   async function checkLocalBridge() {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1800);
-    try {
-      const res = await fetch(`${LOCAL_BRIDGE_URL}/api/health`, { signal: controller.signal });
-      clearTimeout(timer);
-      if (res.ok) {
-        const json = await res.json();
-        localBridgeOnline = !!(json && json.ok && json.connected);
-      } else {
-        localBridgeOnline = false;
+    const candidates = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+      ? [window.location.origin]
+      : ['http://localhost:8787', 'http://127.0.0.1:8787'];
+
+    localBridgeOnline = false;
+    for (const base of candidates) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 2200);
+      try {
+        const res = await fetch(`${base}/api/health`, { signal: controller.signal });
+        clearTimeout(timer);
+        if (res.ok) {
+          const json = await res.json();
+          if (json && json.ok && json.connected) {
+            activeBridgeUrl = base;
+            localBridgeOnline = true;
+            break;
+          }
+        }
+      } catch (e) {
+        clearTimeout(timer);
       }
-    } catch (e) {
-      clearTimeout(timer);
-      localBridgeOnline = false;
     }
     renderControlBar();
     return localBridgeOnline;
@@ -398,7 +408,7 @@ window.TradeMasterWarRoom = (function() {
 
   async function dispatchToAntigravityBridge(task) {
     try {
-      const res = await fetch(`${LOCAL_BRIDGE_URL}/api/dispatch`, {
+      const res = await fetch(`${activeBridgeUrl}/api/dispatch`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -427,7 +437,7 @@ window.TradeMasterWarRoom = (function() {
       const t = tasks.find(x => x.id === taskId);
       if (!t || attempts > 60) return;
       try {
-        const res = await fetch(`${LOCAL_BRIDGE_URL}/api/status?id=${encodeURIComponent(conversationId)}`);
+        const res = await fetch(`${activeBridgeUrl}/api/status?id=${encodeURIComponent(conversationId)}`);
         if (!res.ok) return;
         const data = await res.json();
         if (data && data.ok) {

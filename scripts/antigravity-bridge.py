@@ -1,7 +1,8 @@
 # C:\Users\surya\.gemini\antigravity\scratch\trademaster\scripts\antigravity-bridge.py
-# Local CORS Bridge connecting TradeMaster AI War Room (Browser) -> Antigravity ConversationService (Zero Copy-Paste)
+# Local Same-Origin + CORS Bridge connecting TradeMaster AI War Room -> Antigravity ConversationService
 
 import json
+import mimetypes
 import os
 import urllib.request
 import urllib.error
@@ -10,6 +11,7 @@ from urllib.parse import urlparse, parse_qs
 
 HOST = "127.0.0.1"
 PORT = 8787
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
 LS_ADDRESS = os.environ.get("ANTIGRAVITY_LS_ADDRESS", "").strip()
 CSRF_TOKEN = os.environ.get("ANTIGRAVITY_CSRF_TOKEN", "").strip()
@@ -18,7 +20,7 @@ PROJECT_ID = os.environ.get("ANTIGRAVITY_PROJECT_ID", "").strip()
 
 def call_antigravity(method: str, payload: dict):
     if not LS_ADDRESS or not CSRF_TOKEN:
-        return {"ok": False, "error": "ANTIGRAVITY_LS_ADDRESS or ANTIGRAVITY_CSRF_TOKEN not set in bridge env."}
+        return {"ok": False, "error": "ANTIGRAVITY_LS_ADDRESS or ANTIGRAVITY_CSRF_TOKEN not set."}
 
     url = f"http://{LS_ADDRESS}/product.v1.ConversationService/{method}"
     data = json.dumps(payload).encode("utf-8")
@@ -45,9 +47,11 @@ def call_antigravity(method: str, payload: dict):
 
 class BridgeHandler(BaseHTTPRequestHandler):
     def _send_cors_headers(self):
-        self.send_header("Access-Control-Allow-Origin", "*")
+        origin = self.headers.get("Origin") or "*"
+        self.send_header("Access-Control-Allow-Origin", origin)
+        self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
         self.send_header("Access-Control-Allow-Private-Network", "true")
 
     def _send_json(self, code: int, obj: dict):
@@ -63,6 +67,29 @@ class BridgeHandler(BaseHTTPRequestHandler):
         self.send_response(204)
         self._send_cors_headers()
         self.end_headers()
+
+    def _serve_static(self, req_path: str):
+        rel = req_path.lstrip("/")
+        if not rel or rel.endswith("/"):
+            rel = "index.html"
+        full_path = os.path.abspath(os.path.join(ROOT_DIR, rel))
+        if not full_path.startswith(ROOT_DIR) or not os.path.isfile(full_path):
+            self._send_json(404, {"ok": False, "error": "File not found"})
+            return
+        ctype, _ = mimetypes.guess_type(full_path)
+        ctype = ctype or "application/octet-stream"
+        try:
+            with open(full_path, "rb") as f:
+                data = f.read()
+            self.send_response(200)
+            self._send_cors_headers()
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+        except Exception as e:
+            self._send_json(500, {"ok": False, "error": str(e)})
 
     def do_GET(self):
         parsed = urlparse(self.path)
@@ -95,7 +122,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
             })
             return
 
-        self._send_json(404, {"ok": False, "error": "Not found"})
+        self._serve_static(parsed.path)
 
     def do_POST(self):
         parsed = urlparse(self.path)
@@ -168,5 +195,5 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     server = ThreadingHTTPServer((HOST, PORT), BridgeHandler)
-    print(f"TradeMaster Antigravity Bridge listening on http://{HOST}:{PORT} (LS={bool(LS_ADDRESS)})", flush=True)
+    print(f"TradeMaster Local App & Antigravity Bridge listening on http://localhost:{PORT} (LS={bool(LS_ADDRESS)})", flush=True)
     server.serve_forever()
