@@ -126,6 +126,43 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
+
+        # Direct Telegram POST relay (supports long deep analysis up to 4096 chars with zero CORS/URL-limit issues)
+        if parsed.path == "/api/telegram":
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length).decode("utf-8", errors="replace") if length > 0 else "{}"
+            try:
+                body = json.loads(raw)
+            except Exception:
+                self._send_json(400, {"ok": False, "error": "Invalid JSON"})
+                return
+            token = (body.get("botToken") or "").strip()
+            if token.lower().startswith("bot"):
+                token = token[3:]
+            chat_id = str(body.get("chatId") or "").strip()
+            text = (body.get("text") or "").strip()
+            if not token or not chat_id or not text:
+                self._send_json(400, {"ok": False, "error": "Missing botToken, chatId, or text"})
+                return
+            tg_url = f"https://api.telegram.org/bot{token}/sendMessage"
+            payload = json.dumps({
+                "chat_id": chat_id,
+                "text": text[:4000],
+                "parse_mode": "HTML",
+                "disable_web_page_preview": True,
+            }).encode("utf-8")
+            req = urllib.request.Request(tg_url, data=payload, method="POST", headers={"Content-Type": "application/json"})
+            try:
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    res_data = json.loads(resp.read().decode("utf-8"))
+                    self._send_json(200, {"ok": bool(res_data.get("ok")), "result": res_data})
+            except urllib.error.HTTPError as e:
+                err_body = e.read().decode("utf-8", errors="replace")
+                self._send_json(e.code, {"ok": False, "error": f"Telegram HTTP {e.code}: {err_body}"})
+            except Exception as e:
+                self._send_json(500, {"ok": False, "error": str(e)})
+            return
+
         if parsed.path != "/api/dispatch":
             self._send_json(404, {"ok": False, "error": "Not found"})
             return
