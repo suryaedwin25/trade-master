@@ -458,13 +458,155 @@ window.TradeMasterAstronacci = (function() {
     }
   }
 
+  function renderBtcTimeSupportRoadmap(btcPrice, now = new Date()) {
+    const container = document.getElementById('astro-btc-reversal-roadmap');
+    const topBadge = document.getElementById('top-btc-reversal-badge');
+
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const daysTo = (isoDate) => Math.round((new Date(isoDate + 'T00:00:00').getTime() - todayStart) / 86400000);
+
+    const milestones = [
+      {
+        title: '1. Early Time Support (Uji Base)',
+        exactDate: '28 Nov 2026',
+        iso: '2026-11-28',
+        windowText: '27 – 29 Nov 2026',
+        type: 'TIME SUPPORT',
+        accent: '#4f46e5',
+        bg: '#eef2ff',
+        border: '#c7d2fe',
+        drivers: 'Fib 55 Hari (dari Drop 4 Okt) + Fib 418 Hari (dari ATH)',
+        priceAction: `Base Support $57,300 – $60,000 | Konfirmasi awal > $62,500`,
+        targetNote: 'Pelemahan tekanan jual November mulai teruji'
+      },
+      {
+        title: '2. PRIMARY TIME SUPPORT ⭐ (UTAMA)',
+        exactDate: '9 Des 2026',
+        iso: '2026-12-09',
+        windowText: '6 – 11 Des 2026',
+        type: 'MAJOR REVERSAL',
+        accent: '#059669',
+        bg: '#ecfdf5',
+        border: '#6ee7b7',
+        drivers: '🌑 New Moon (9 Des) + Fib 161 Hari (6 Des) + Mercury Direct',
+        priceAction: `Buy Zone $55,100 – $57,300 (SL $53,800) | Breakout > $65,400`,
+        targetNote: 'Jendela paling presisi untuk lahirnya reli naik pasca November!'
+      },
+      {
+        title: '3. Time Resistance / Target Puncak Reli',
+        exactDate: '24 Des 2026',
+        iso: '2026-12-24',
+        windowText: '21 – 26 Des 2026',
+        type: 'TIME RESISTANCE',
+        accent: '#d97706',
+        bg: '#fffbeb',
+        border: '#fcd34d',
+        drivers: '🌕 Full Moon (24 Des) + Winter Solstice (21 Des)',
+        priceAction: `Target Naik TP1: $68,550 (Fib 0.50) → TP2: $71,700 (Fib 0.618)`,
+        targetNote: 'Area Take Profit jangka pendek (atau Final Bottom jika $55k jebol)'
+      },
+      {
+        title: '4. Q1 2027 Impulse Window',
+        exactDate: '7 Jan 2027',
+        iso: '2027-01-07',
+        windowText: '1 – 9 Jan 2027',
+        type: 'BULLISH CYCLE',
+        accent: '#0284c7',
+        bg: '#f0f9ff',
+        border: '#bae6fd',
+        drivers: 'Fib 89 Hari (1 Jan) + 🌑 New Moon (7 Jan)',
+        priceAction: `Target Lanjutan Q1 2027: $76,000 – $85,000+`,
+        targetNote: 'Pola historis: Januari pasca Bear Desember (2019 & 2023) selalu meledak naik'
+      }
+    ];
+
+    // Update Topbar Pill with nearest upcoming primary reversal date
+    const nextUpcoming = milestones.find(m => daysTo(m.iso) >= 0) || milestones[1];
+    if (topBadge && nextUpcoming) {
+      const d = daysTo(nextUpcoming.iso);
+      const tag = d === 0 ? 'HARI INI 🔥' : `H-${d}`;
+      topBadge.innerHTML = `<span style="font-size: 0.85rem;">⏳</span><span>BTC Reversal: <b>${nextUpcoming.exactDate}</b> (${tag})</span>`;
+    }
+
+    if (!container) return;
+
+    container.innerHTML = milestones.map(m => {
+      const d = daysTo(m.iso);
+      let countdownBadge = '';
+      if (d === 0) {
+        countdownBadge = `<span style="background: #dc2626; color: #fff; padding: 3px 9px; border-radius: 999px; font-size: 0.68rem; font-weight: 900;">🔥 HARI INI (H-0)</span>`;
+      } else if (d > 0) {
+        countdownBadge = `<span style="background: ${m.accent}; color: #fff; padding: 3px 9px; border-radius: 999px; font-size: 0.68rem; font-weight: 800;">⏳ H-${d} Hari Lagi</span>`;
+      } else {
+        countdownBadge = `<span style="background: #e2e8f0; color: #475569; padding: 3px 9px; border-radius: 999px; font-size: 0.68rem; font-weight: 700;">✔ Lewat ${Math.abs(d)} Hari</span>`;
+      }
+
+      return `
+        <div style="background: #ffffff; border: 1px solid ${m.border}; border-top: 4px solid ${m.accent}; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 4px 14px rgba(15,23,42,0.04);">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;">
+            <span style="font-size: 0.66rem; font-weight: 800; color: ${m.accent}; background: ${m.bg}; padding: 2px 7px; border-radius: 5px;">${m.type}</span>
+            ${countdownBadge}
+          </div>
+          <div style="font-weight: 800; font-size: 0.86rem; color: var(--text-main);">${m.title}</div>
+          <div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;">
+            <span style="font-size: 1.35rem; font-weight: 900; color: ${m.accent};">${m.exactDate}</span>
+            <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">(Jendela: ${m.windowText})</span>
+          </div>
+          <div style="font-size: 0.72rem; color: var(--text-main); background: #f8fafc; padding: 7px 9px; border-radius: 7px; border: 1px solid #e2e8f0; line-height: 1.4;">
+            <b>Pemicu Waktu:</b> ${m.drivers}
+          </div>
+          <div style="font-size: 0.74rem; font-weight: 700; color: #0f172a; line-height: 1.4;">
+            🎯 ${m.priceAction}
+          </div>
+          <div style="font-size: 0.69rem; color: var(--text-muted);">${m.targetNote}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function sendBtcRoadmapToTelegram() {
+    let cfg = null;
+    try {
+      const raw = localStorage.getItem('trademaster_telegram_config');
+      cfg = raw ? JSON.parse(raw) : null;
+    } catch (e) {}
+
+    if (!cfg || !cfg.botToken || !cfg.chatId) {
+      alert('Bot Telegram belum dikonfigurasi. Silakan buka menu Telegram Alerts di sidebar kiri terlebih dahulu.');
+      if (typeof window.navigateTo === 'function') window.navigateTo('telegram');
+      return;
+    }
+
+    const msg = `🌙 <b>KALENDER TIME SUPPORT & REVERSAL BTC (METODE GEMA ASTRONACCI)</b>\n` +
+      `----------------------------------------\n` +
+      `⚡ <b>28 Nov 2026:</b> Early Time Support (Fib 55d + Fib 418d)\n` +
+      `🎯 <b>6 – 9 Des 2026 ⭐ (PRIMARY REVERSAL):</b> New Moon 9 Des + Fib 161d + Mercury Direct\n` +
+      `   • Buy Zone: <b>$55,100 – $57,300</b> (SL $53,800)\n` +
+      `   • Konfirmasi Breakout: <b>&gt; $65,400</b>\n` +
+      `🔥 <b>21 – 24 Des 2026 (TIME RESISTANCE):</b> Winter Solstice + Full Moon\n` +
+      `   • Target Naik: <b>TP1 $68,550 → TP2 $71,700</b>\n` +
+      `🚀 <b>1 – 7 Jan 2027:</b> Q1 Impulse Window (Target $76k–$85k+)\n` +
+      `----------------------------------------\n` +
+      `<i>TradeMaster Astronacci Eye of Future</i>`;
+
+    try {
+      const res = await window.TradeMasterAPI.sendTelegramMessage(cfg.botToken, cfg.chatId, msg);
+      if (res && res.success) {
+        alert('🎉 Kalender Tanggal Reversal BTC (Astronacci) berhasil dikirim ke Telegram Anda!');
+      }
+    } catch (err) {
+      alert(`Gagal mengirim ke Telegram: ${err.message}`);
+    }
+  }
+
   async function refresh() {
     const now = new Date();
     const lunar = getLunarInfo(now);
     const mercury = getMercuryStatus(now);
     const fibClusters = getUpcomingFibTimeClusters(now);
 
-    // Render astronomical & time-cycle cards immediately (0ms!)
+    // Render BTC Time Support Calendar & astronomical cards immediately (0ms!)
+    renderBtcTimeSupportRoadmap(60200, now);
     renderAstroHeader(lunar, mercury, fibClusters);
 
     // Fetch ALL 150+ live non-Binance crypto prices (~160ms via OKX / Hyperliquid)
@@ -477,6 +619,10 @@ window.TradeMasterAstronacci = (function() {
       }
     } catch (e) {}
 
+    const btc = (tickers || []).find(t => t.symbol === 'BTC');
+    if (btc && btc.price > 0) {
+      renderBtcTimeSupportRoadmap(btc.price, now);
+    }
     renderForecastTable(tickers, lunar, fibClusters);
   }
 
@@ -485,6 +631,7 @@ window.TradeMasterAstronacci = (function() {
     setFilter,
     setSearch,
     showMore,
-    sendToTelegram
+    sendToTelegram,
+    sendBtcRoadmapToTelegram
   };
 })();

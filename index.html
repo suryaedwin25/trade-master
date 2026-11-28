@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=5.4">
+  <link rel="stylesheet" href="src/styles/main.css?v=5.5">
 </head>
 <body>
   <div class="app-container">
@@ -99,7 +99,11 @@
           </div>
         </div>
         
-        <div style="display:flex; align-items:center; gap:12px;">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap: wrap;">
+          <button id="top-btc-reversal-badge" class="btn-topbar-lock" onclick="navigateTo('astronacci')" style="border-color: #6ee7b7; color: #047857; background: #ecfdf5; font-weight: 700; cursor: pointer;" title="Lihat Kalender Time Support & Reversal BTC (Astronacci)">
+            <span>⏳</span>
+            <span>BTC Reversal: <b>9 Des 2026</b></span>
+          </button>
           <button class="btn-topbar-lock" onclick="(window.openTelegramModal || (window.TradeMasterApp && TradeMasterApp.openTelegramModal))()" style="border-color: rgba(0, 136, 204, 0.4); color: #0088cc; background: rgba(0, 136, 204, 0.1); cursor: pointer;" title="Setup Notifikasi Telegram">
             <span>✈️</span>
             <span>Telegram Bot</span>
@@ -1350,9 +1354,32 @@
                 Sinergi <b>Price (Elliott Wave & Fibonacci)</b> + <b>Time (Lunar Cycle, Mercury Retrograde & Fibonacci Time Cluster)</b> untuk memetakan <i>KAPAN</i> dan <i>DI HARGA BERAPA</i> pasar berbalik arah.
               </p>
             </div>
-            <button type="button" onclick="TradeMasterAstronacci.refresh()" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; background: #ffffff; border: 1px solid #cbd5e1; color: var(--text-main); font-weight: 600; cursor: pointer;">
-              <i data-lucide="refresh-cw" style="width: 14px; height: 14px;"></i> Refresh Time & Price
-            </button>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" onclick="TradeMasterAstronacci.sendBtcRoadmapToTelegram()" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; background: #f0f9ff; border: 1px solid #0284c7; color: #0369a1; font-weight: 700; cursor: pointer;">
+                ✈️ Kirim Kalender BTC ke Telegram
+              </button>
+              <button type="button" onclick="TradeMasterAstronacci.refresh()" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; background: #ffffff; border: 1px solid #cbd5e1; color: var(--text-main); font-weight: 600; cursor: pointer;">
+                <i data-lucide="refresh-cw" style="width: 14px; height: 14px;"></i> Refresh Time & Price
+              </button>
+            </div>
+          </div>
+
+          <!-- Prominent BTC Time Support & Reversal Date Calendar (Eye of Future — Gema Goeyardi Style) -->
+          <div class="whale-hub-card" style="padding: 20px; margin-bottom: 22px; background: #f8fafc; border: 1px solid #cbd5e1;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
+              <div>
+                <h3 style="font-size: 1.08rem; font-weight: 900; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+                  <span>📅</span> Kalender Tanggal Reversal BTC — Time Support &amp; Target Naik (Eye of Future)
+                </h3>
+                <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">
+                  Menggunakan metode <b>Time Support Gema Goeyardi</b>: pertemuan <i>Fibonacci Time Zones</i> + <i>Lunar / Planetary Cycle</i> untuk memetakan tanggal pasti pembalikan BTC &amp; target kenaikannya.
+                </p>
+              </div>
+              <span class="whale-profit-badge">⭐ Primary Reversal: 9 Des 2026 (New Moon)</span>
+            </div>
+            <div id="astro-btc-reversal-roadmap" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 14px;">
+              <div style="color: var(--text-muted); font-size: 0.8rem;">Memuat kalender tanggal reversal BTC...</div>
+            </div>
           </div>
 
           <!-- Top 3 Financial Astrology & Time Cycle Cards -->
@@ -1860,15 +1887,15 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=5.4"></script>
-  <script src="src/js/api.js?v=5.4"></script>
-  <script src="src/js/ta.js?v=5.4"></script>
-  <script src="src/js/impact.js?v=5.4"></script>
-  <script src="src/js/macro.js?v=5.4"></script>
-  <script src="src/js/contrarian.js?v=5.4"></script>
-  <script src="src/js/astronacci.js?v=5.4"></script>
-  <script src="src/js/cycle.js?v=5.4"></script>
-  <script src="src/js/app.js?v=5.4"></script>
+  <script src="src/js/auth.js?v=5.5"></script>
+  <script src="src/js/api.js?v=5.5"></script>
+  <script src="src/js/ta.js?v=5.5"></script>
+  <script src="src/js/impact.js?v=5.5"></script>
+  <script src="src/js/macro.js?v=5.5"></script>
+  <script src="src/js/contrarian.js?v=5.5"></script>
+  <script src="src/js/astronacci.js?v=5.5"></script>
+  <script src="src/js/cycle.js?v=5.5"></script>
+  <script src="src/js/app.js?v=5.5"></script>
 
   <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
   <script>
