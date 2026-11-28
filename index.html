@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=6.4">
+  <link rel="stylesheet" href="src/styles/main.css?v=6.5">
 </head>
 <body>
   <div class="app-container">
@@ -58,6 +58,10 @@
         <div class="nav-item" onclick="navigateTo('telegram')">
           <i data-lucide="bell-ring"></i>
           <span>Telegram Alerts</span>
+        </div>
+        <div class="nav-item" onclick="navigateTo('warroom')">
+          <i data-lucide="bot"></i>
+          <span>AI War Room (3 Agents)</span>
         </div>
       </nav>
       
@@ -109,6 +113,10 @@
           <button id="top-btc-reversal-badge" class="btn-topbar-lock" onclick="navigateTo('astronacci')" style="border-color: #6ee7b7; color: #047857; background: #ecfdf5; font-weight: 700; cursor: pointer; padding: 6px 10px; border-radius: 8px; font-size: 0.78rem;" title="Lihat Kalender Time Support & Reversal BTC (Astronacci)">
             <span>⏳</span>
             <span>BTC Reversal: <b>9 Des</b></span>
+          </button>
+          <button class="btn-topbar-lock" onclick="navigateTo('warroom')" style="border-color: #c7d2fe; color: #4338ca; background: #eef2ff; font-weight: 800; cursor: pointer; padding: 6px 10px; border-radius: 8px; font-size: 0.78rem;" title="Pantau 3 AI Agent TradeMaster Bekerja Live">
+            <span>🤖</span>
+            <span>AI War Room</span>
           </button>
           <button id="btn-install-pwa" class="btn-topbar-lock" onclick="window.triggerPwaInstall()" style="border-color: #c7d2fe; color: #4338ca; background: #eef2ff; font-weight: 700; cursor: pointer; padding: 6px 10px; border-radius: 8px; font-size: 0.78rem;" title="Install TradeMaster ke Layar Utama HP Android Anda">
             <span>📲</span>
@@ -1764,6 +1772,57 @@
           </div>
         </div>
 
+        <!-- ================= PAGE: AI AGENT WAR ROOM (3 ROLES LIVE MONITOR) ================= -->
+        <div id="page-warroom" class="page-section">
+          <div class="page-header">
+            <h1 class="page-title">🤖 AI Agent War Room — Ruang Pantau Tim</h1>
+            <p class="page-subtitle">Pantau langsung 3 AI Agent (<b>Analyst / Trader</b>, <b>Product Manager</b>, dan <b>Full-Stack Engineer</b>) memperbarui analisa TradeMaster secara real-time.</p>
+          </div>
+
+          <!-- 1. Control Bar -->
+          <div id="warroom-control-bar" style="margin-bottom: 18px;"></div>
+
+          <!-- 2. 3 Agent Live Desks -->
+          <div id="warroom-agents-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 20px;"></div>
+
+          <!-- 3. Live Collaboration Feed + Deliverables Board -->
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px;">
+            <!-- Left: Live Discussion & Activity Room -->
+            <div class="whale-hub-card" style="padding: 18px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
+                <div>
+                  <h3 style="font-size: 1rem; font-weight: 800; color: var(--text-main); margin: 0;">💬 Ruang Diskusi & Aktivitas Live</h3>
+                  <p style="font-size: 0.72rem; color: var(--text-muted); margin: 2px 0 0 0;">Pantau komunikasi estafet antar agen setiap siklus update.</p>
+                </div>
+                <span style="font-size: 0.68rem; font-weight: 800; color: #059669; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 3px 8px; border-radius: 999px;">LIVE LOG</span>
+              </div>
+              <div id="warroom-live-feed" style="max-height: 440px; overflow-y: auto;"></div>
+            </div>
+
+            <!-- Right: Latest Deliverables + Sprint Backlog -->
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+              <div class="whale-hub-card" style="padding: 18px;">
+                <h3 style="font-size: 1rem; font-weight: 800; color: var(--text-main); margin: 0 0 12px 0;">📌 Hasil Kerja Terbaru (Deliverables)</h3>
+                <div id="warroom-latest-brief"></div>
+              </div>
+
+              <div class="whale-hub-card" style="padding: 18px;">
+                <h3 style="font-size: 1rem; font-weight: 800; color: var(--text-main); margin: 0 0 10px 0;">🗂️ Sprint Backlog & Instruksi ke Tim</h3>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
+                  <input type="text" id="warroom-new-task-input" placeholder="Tulis instruksi baru untuk AI Agent..." style="flex: 1; min-width: 160px; padding: 8px 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.78rem; outline: none;" onkeydown="if(event.key==='Enter') TradeMasterWarRoom.addTask()">
+                  <select id="warroom-new-task-owner" style="padding: 8px 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.76rem; font-weight: 700; background: #ffffff;">
+                    <option value="analyst">📊 Analyst</option>
+                    <option value="pm">📋 PM</option>
+                    <option value="engineer">💻 Engineer</option>
+                  </select>
+                  <button type="button" onclick="TradeMasterWarRoom.addTask()" style="padding: 8px 12px; border-radius: 8px; background: #4f46e5; color: #ffffff; border: none; font-size: 0.76rem; font-weight: 800; cursor: pointer;">+ Tugaskan</button>
+                </div>
+                <div id="warroom-sprint-tasks"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
       </section>
     </main>
 
@@ -2110,17 +2169,18 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=6.4"></script>
-  <script src="src/js/api.js?v=6.4"></script>
-  <script src="src/js/ta.js?v=6.4"></script>
-  <script src="src/js/impact.js?v=6.4"></script>
-  <script src="src/js/macro.js?v=6.4"></script>
-  <script src="src/js/contrarian.js?v=6.4"></script>
-  <script src="src/js/ephemeris.js?v=6.4"></script>
-  <script src="src/js/astronacci.js?v=6.4"></script>
-  <script src="src/js/idx-astronacci.js?v=6.4"></script>
-  <script src="src/js/cycle.js?v=6.4"></script>
-  <script src="src/js/app.js?v=6.4"></script>
+  <script src="src/js/auth.js?v=6.5"></script>
+  <script src="src/js/api.js?v=6.5"></script>
+  <script src="src/js/ta.js?v=6.5"></script>
+  <script src="src/js/impact.js?v=6.5"></script>
+  <script src="src/js/macro.js?v=6.5"></script>
+  <script src="src/js/contrarian.js?v=6.5"></script>
+  <script src="src/js/ephemeris.js?v=6.5"></script>
+  <script src="src/js/astronacci.js?v=6.5"></script>
+  <script src="src/js/idx-astronacci.js?v=6.5"></script>
+  <script src="src/js/warroom.js?v=6.5"></script>
+  <script src="src/js/cycle.js?v=6.5"></script>
+  <script src="src/js/app.js?v=6.5"></script>
 
   <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
   <script>
@@ -2187,6 +2247,11 @@
         // 4b2. Refresh Saham Indonesia (IHSG & Big Caps Astronacci) page
         if (pageId === 'idx-astronacci' && window.TradeMasterIDX) {
           window.TradeMasterIDX.refresh();
+        }
+
+        // 4b3. Refresh AI Agent War Room page
+        if (pageId === 'warroom' && window.TradeMasterWarRoom) {
+          window.TradeMasterWarRoom.refresh();
         }
 
         // 4c. Refresh BTC 4-Year Cycle & Bottom Estimator page
@@ -2536,6 +2601,7 @@
         if (window.TradeMasterContrarian) window.TradeMasterContrarian.refresh();
         if (window.TradeMasterAstronacci) window.TradeMasterAstronacci.refresh();
         if (window.TradeMasterIDX) window.TradeMasterIDX.refresh();
+        if (window.TradeMasterWarRoom) window.TradeMasterWarRoom.refresh();
         if (window.TradeMasterCycle) window.TradeMasterCycle.refresh();
 
         // Connect Real-Time WebSocket Push Stream (Zero-Lag Second-by-Second Ticks!)
