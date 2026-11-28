@@ -666,7 +666,8 @@ h1, h2, h3, h4, h5, h6, .page-title, .card-title, .logo-text {
 /* Crisp Touch, Tactile Active & Focus-Visible States Across Web & Android */
 button,
 .nav-item,
-.mobile-nav-btn,
+.mobile-drawer-item,
+.mobile-menu-trigger,
 select,
 .btn,
 .btn-topbar-lock,
@@ -683,7 +684,8 @@ select,
 
 button:focus-visible,
 .nav-item:focus-visible,
-.mobile-nav-btn:focus-visible,
+.mobile-drawer-item:focus-visible,
+.mobile-menu-trigger:focus-visible,
 select:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
@@ -702,7 +704,7 @@ textarea:focus-visible,
 .idx-sector-btn:active,
 .rrr-preset-btn:active,
 .whale-filter-tab:active,
-.mobile-nav-btn:active {
+.mobile-drawer-item:active {
   transform: scale(0.97);
 }
 
@@ -724,8 +726,14 @@ table tbody tr:hover {
   }
 }
 
-/* ================= MOBILE ANDROID PWA APP LAYOUT & FLOATING M3 BOTTOM NAV ================= */
-.mobile-bottom-nav {
+/* ================= UNIFIED MOBILE DRAWER & CLEAN RESPONSIVE LAYOUT (v8.4) ================= */
+.mobile-drawer-overlay,
+.mobile-drawer,
+.mobile-menu-trigger {
+  display: none;
+}
+
+.tm-guide-collapse summary::-webkit-details-marker {
   display: none;
 }
 
@@ -734,9 +742,15 @@ table tbody tr:hover {
     display: none !important;
   }
 
+  /* Hide top-bar action menu on mobile so there is ONLY ONE unified menu (no top+bottom split!) */
+  .top-bar-actions,
+  .topbar-actions {
+    display: none !important;
+  }
+
   .grid-2-responsive {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 14px;
   }
 
   .app-container {
@@ -745,8 +759,8 @@ table tbody tr:hover {
   }
 
   .top-bar {
-    padding: 10px 12px;
-    gap: 8px;
+    padding: 8px 12px;
+    gap: 7px;
   }
 
   .mobile-brand-bar {
@@ -772,103 +786,181 @@ table tbody tr:hover {
   }
 
   .mobile-brand-left .logo-text {
-    font-size: 1.05rem;
+    font-size: 1.02rem;
   }
 
   .mobile-live-pill {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    font-size: 0.68rem;
+    gap: 4px;
+    font-size: 0.65rem;
     font-weight: 800;
     color: #047857;
     background: #ecfdf5;
     border: 1px solid #a7f3d0;
-    padding: 3px 8px;
+    padding: 2px 7px;
     border-radius: 999px;
   }
 
-  .ticker-wrap {
-    width: 100%;
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    padding-bottom: 2px;
-    -webkit-overflow-scrolling: touch;
+  .mobile-menu-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-family: var(--font-family);
+    font-size: 0.8rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: var(--shadow-xs);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  .ticker-wrap::-webkit-scrollbar {
-    display: none;
+  .mobile-menu-trigger:active {
+    transform: scale(0.97);
+    background: #f8fafc;
+  }
+
+  /* Single Slide-In Navigation Drawer */
+  .mobile-drawer-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.42);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 99998;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.22s ease, visibility 0.22s ease;
+  }
+
+  .mobile-drawer-overlay.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .mobile-drawer {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(82vw, 310px);
+    background: #ffffff;
+    border-left: 1px solid #e2e8f0;
+    box-shadow: -12px 0 36px rgba(15, 23, 42, 0.16);
+    z-index: 99999;
+    transform: translateX(105%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    padding-bottom: env(safe-area-inset-bottom, 16px);
+  }
+
+  .mobile-drawer.open {
+    transform: translateX(0);
+  }
+
+  .mobile-drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .mobile-drawer-close {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 1rem;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mobile-drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .mobile-drawer-section-label {
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #94a3b8;
+    padding: 6px 10px 2px;
+  }
+
+  .mobile-drawer-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 12px;
+    border-radius: 11px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #334155;
+    font-family: var(--font-family);
+    font-size: 0.88rem;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    transition: var(--transition);
+    touch-action: manipulation;
+  }
+
+  .mobile-drawer-item .m-icon {
+    font-size: 1.1rem;
+    width: 24px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .mobile-drawer-item:hover {
+    background: #f8fafc;
+    color: #0f172a;
+  }
+
+  .mobile-drawer-item.active {
+    background: #eef2ff;
+    color: var(--primary);
+    border-color: rgba(79, 70, 229, 0.2);
   }
 
   .content-body {
-    padding: 14px 12px calc(104px + env(safe-area-inset-bottom, 0px)) 12px;
+    padding: 14px 12px 28px 12px;
   }
 
   .page-title {
-    font-size: 1.25rem !important;
+    font-size: 1.2rem !important;
   }
 
   .whale-hub-card {
     padding: 16px !important;
     border-radius: 14px;
   }
-
-  .mobile-bottom-nav {
-    display: flex;
-    position: fixed;
-    left: 8px;
-    right: 8px;
-    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-    z-index: 99999;
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border: 1px solid rgba(203, 213, 225, 0.9);
-    border-radius: 20px;
-    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06);
-    padding: 5px 4px;
-    justify-content: space-around;
-    align-items: center;
-    gap: 2px;
-  }
-
-  .mobile-nav-btn {
-    flex: 1;
-    min-width: 0;
-    min-height: 50px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    background: transparent;
-    border: none;
-    color: #64748b;
-    font-family: var(--font-family);
-    font-size: 0.63rem;
-    font-weight: 700;
-    padding: 5px 2px;
-    border-radius: 14px;
-    cursor: pointer;
-    transition: var(--transition);
-    white-space: nowrap;
-    position: relative;
-  }
-
-  .mobile-nav-btn .m-icon {
-    font-size: 1.15rem;
-    line-height: 1;
-  }
-
-  .mobile-nav-btn.active {
-    color: var(--primary);
-    background: #eef2ff;
-    font-weight: 800;
-    box-shadow: inset 0 0 0 1px rgba(79, 70, 229, 0.18);
-  }
 }
 
-/* ================= ZERO HORIZONTAL SCROLL ON MOBILE (AUTO-CARD TABLES) ================= */
+/* ================= ZERO HORIZONTAL SCROLL ON MOBILE (CLEAN CARD GRIDS) ================= */
 @media (max-width: 768px) {
   html,
   body,
@@ -887,92 +979,141 @@ table tbody tr:hover {
   .top-bar {
     position: relative !important;
     padding: 8px 10px !important;
-    gap: 7px !important;
+    gap: 6px !important;
     background: #ffffff !important;
   }
 
   .content-body {
-    padding: 12px 10px calc(100px + env(safe-area-inset-bottom, 0px)) 10px !important;
+    padding: 12px 10px 28px 10px !important;
+  }
+
+  .page-header {
+    margin-bottom: 14px !important;
+    gap: 8px !important;
+  }
+
+  .page-subtitle {
+    font-size: 0.78rem !important;
+    line-height: 1.42 !important;
   }
 
   .whale-hub-card,
   .card,
   .tm-combo-hero {
-    padding: 14px 12px !important;
-    border-radius: 14px !important;
+    padding: 12px 12px !important;
+    border-radius: 13px !important;
   }
 
-  /* Wrap topbar tickers cleanly into 2x2 grid so zero sideways swipe needed */
+  /* Compact 2x2 live ticker strip with zero sideways overflow */
   .ticker-wrap {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 6px !important;
+    gap: 5px !important;
     overflow-x: visible !important;
     width: 100% !important;
   }
 
   .ticker-item {
-    font-size: 0.72rem !important;
-    padding: 5px 8px !important;
+    font-size: 0.69rem !important;
+    padding: 4px 7px !important;
     background: #f8fafc !important;
     border: 1px solid #e2e8f0 !important;
-    border-radius: 9px !important;
+    border-radius: 8px !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
     justify-content: space-between !important;
   }
 
-  .top-bar-actions,
-  .topbar-actions {
-    width: 100%;
-    display: flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-    flex-wrap: nowrap !important;
+  /* Module 1: News & Market Hub clean mobile adjustments */
+  .news-filter-bar {
+    gap: 8px !important;
+    margin-bottom: 12px !important;
   }
 
-  /* Hide redundant topbar links on mobile since AI Team & Alert are pinned in the bottom nav */
-  .mobile-hide-topbar {
+  .news-filter-pills {
+    width: 100%;
+    gap: 5px !important;
+  }
+
+  .news-filter-pills .tm-pill-btn {
+    min-height: 32px !important;
+    height: 32px !important;
+    padding: 0 10px !important;
+    font-size: 0.71rem !important;
+  }
+
+  .news-side-impact {
     display: none !important;
   }
 
-  .top-bar-actions .btn-topbar-lock,
-  .topbar-actions .btn-topbar-lock {
-    min-height: 36px;
-    font-size: 0.71rem !important;
-    padding: 6px 8px !important;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    line-height: 1.2;
-    justify-content: center;
-  }
-
-  #top-btc-reversal-badge {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  #btn-install-pwa {
-    flex: 0 0 auto;
+  /* Module 2: Crypto Combo clean 3-tab segmented switcher */
+  .tm-combo-desc {
+    display: none;
   }
 
   .tm-segment-group {
     width: 100%;
-    display: grid;
+    display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 4px;
+    gap: 5px !important;
   }
 
   .combo-tab-btn {
-    padding: 8px 6px !important;
-    font-size: 0.7rem !important;
+    padding: 7px 4px !important;
+    font-size: 0.68rem !important;
     text-align: center;
-    min-height: 40px;
+    min-height: 38px;
     display: flex;
     align-items: center;
     justify-content: center;
+    line-height: 1.2;
+  }
+
+  .ephem-pos-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  /* Module 3 & 4: Clean 2-col header action buttons & compact KPIs */
+  .cycle-header-actions {
+    width: 100%;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px !important;
+  }
+
+  .cycle-header-actions > button {
+    width: 100%;
+    font-size: 0.74rem !important;
+    padding: 8px 10px !important;
+  }
+
+  .cycle-kpi-grid {
+    gap: 10px !important;
+    margin-bottom: 14px !important;
+  }
+
+  /* Module 5: Whale Radar 2-col pulse cards + 2x2 KPIs */
+  .dashboard-crypto-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .whale-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .whale-kpi-pill {
+    padding: 10px 11px !important;
+  }
+
+  .whale-header-actions {
+    width: 100%;
+  }
+
+  .market-gauges-grid > div > div[style*="1.8rem"] {
+    font-size: 1.35rem !important;
   }
 
   .idx-header-actions {
@@ -982,7 +1123,7 @@ table tbody tr:hover {
   .btn-sync-live {
     width: 100%;
     justify-content: center;
-    min-height: 42px;
+    min-height: 40px;
   }
 
   .idx-search-wrap {
@@ -993,7 +1134,7 @@ table tbody tr:hover {
     flex: 1 1 0;
   }
 
-  /* Touch-friendly 40px targets across mobile controls */
+  /* Touch-friendly controls */
   .btn,
   .btn-indicator,
   .whale-filter-tab,
@@ -1001,26 +1142,18 @@ table tbody tr:hover {
   .astro-filter-btn,
   .ephem-horizon-btn,
   .idx-sector-btn,
-  .rrr-preset-btn,
-  select {
-    min-height: 40px;
+  .rrr-preset-btn {
+    min-height: 36px;
   }
 
-  /* Collapse all multi-column grids cleanly to 1-col on mobile */
-  .grid-cols-4,
+  /* Collapse generic multi-column grids cleanly to 1-col on mobile (except dashboard-crypto-grid) */
+  .grid-cols-4:not(.dashboard-crypto-grid),
   .grid-cols-3,
   .grid-cols-2,
   .grid-dashboard,
   .grid-terminal {
     grid-template-columns: 1fr !important;
     gap: 12px !important;
-  }
-
-  .mobile-nav-btn {
-    min-width: 0;
-    min-height: 48px;
-    font-size: 0.59rem !important;
-    padding: 4px 2px !important;
   }
 
   .whale-modal-overlay {
@@ -1035,7 +1168,7 @@ table tbody tr:hover {
 
   .cycle-milestones-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px 8px;
+    gap: 8px;
   }
 
   .cycle-milestones-grid > div {
@@ -1067,12 +1200,10 @@ table tbody tr:hover {
     min-width: 0 !important;
   }
 
-  /* Convert ALL wide tables into clean vertical Mobile Cards (NO horizontal scrolling!) */
+  /* Clean 2-Column Mobile Card Grid for ALL Module Tables (Compact, Zero Horizontal Scroll!) */
   .content-body table,
   .content-body thead,
-  .content-body tbody,
-  .content-body tr,
-  .content-body td {
+  .content-body tbody {
     display: block !important;
     width: 100% !important;
     box-sizing: border-box !important;
@@ -1083,40 +1214,65 @@ table tbody tr:hover {
   }
 
   .content-body tbody tr {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px 12px !important;
+    width: 100% !important;
     background: #ffffff !important;
     border: 1px solid #e2e8f0 !important;
-    border-radius: 14px !important;
+    border-radius: 13px !important;
     margin-bottom: 10px !important;
     padding: 12px !important;
-    box-shadow: var(--shadow-sm) !important;
+    box-shadow: var(--shadow-xs) !important;
+    box-sizing: border-box !important;
   }
 
   .content-body tbody td {
-    padding: 6px 0 !important;
+    display: block !important;
+    width: 100% !important;
+    padding: 2px 0 !important;
     text-align: left !important;
     white-space: normal !important;
     min-width: 0 !important;
     border: none !important;
     word-break: break-word !important;
+    box-sizing: border-box !important;
+  }
+
+  .content-body tbody td:first-child,
+  .content-body tbody td[colspan] {
+    grid-column: 1 / -1 !important;
+  }
+
+  .content-body tbody td:first-child:not([colspan]) {
+    padding-bottom: 7px !important;
+    border-bottom: 1px solid #f1f5f9 !important;
   }
 
   .content-body tbody td[colspan] {
     text-align: center !important;
     padding: 10px 0 !important;
-    border-bottom: none !important;
-    margin-bottom: 0 !important;
   }
 
-  .content-body tbody td:not(:last-child):not([colspan]) {
-    border-bottom: 1px dashed #e2e8f0 !important;
-    padding-bottom: 7px !important;
-    margin-bottom: 3px !important;
+  /* Tailored spanning per table column count so metrics pair 2-by-2 cleanly */
+  .tm-table-4 tbody td:last-child,
+  .tm-table-6 tbody td:last-child,
+  .tm-table-7 tbody td:nth-child(6),
+  .tm-table-7 tbody td:last-child {
+    grid-column: 1 / -1 !important;
+    padding-top: 6px !important;
+    border-top: 1px dashed #e2e8f0 !important;
+  }
+
+  .tm-table-7 tbody td:last-child {
+    border-top: none !important;
+    padding-top: 2px !important;
   }
 
   .content-body tbody td[data-label]::before {
     content: attr(data-label);
     display: block;
-    font-size: 0.62rem;
+    font-size: 0.59rem;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.4px;
@@ -1129,7 +1285,7 @@ table tbody tr:hover {
     justify-content: flex-start !important;
   }
 
-  /* Remove sideways overflow wrapper on mobile since tables are now stacked cards */
+  /* Remove sideways overflow wrapper on mobile since tables are now compact 2-col cards */
   .content-body div[style*="overflow-x: auto"],
   .table-container {
     overflow-x: visible !important;
@@ -3243,10 +3399,6 @@ input:checked + .toggle-slider:before {
 
   .kpi-value {
     font-size: 1.45rem;
-  }
-
-  .mobile-nav-btn {
-    font-size: 0.64rem !important;
   }
 }
 
