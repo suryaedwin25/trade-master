@@ -341,36 +341,36 @@ window.TradeMasterAstronacci = (function() {
 
       return `
         <tr style="border-bottom: 1px solid var(--card-border);">
-          <td style="padding: 10px 12px;">
-            <div style="font-weight: 800; color: var(--text-main); font-size: 0.88rem; display: flex; align-items: center; gap: 6px;">
+          <td data-label="Aset & Live Spot" style="padding: 10px 12px;">
+            <div style="font-weight: 800; color: var(--text-main); font-size: 0.88rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
               <span>${f.symbol}</span>
               <span style="font-size: 0.7rem; font-weight: 700; color: ${chgColor};">${chgSign}${f.change.toFixed(2)}%</span>
             </div>
-            <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">Live: <b style="color: var(--text-main);">$${formatPrice(f.live)}</b></div>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">Live: <b style="color: var(--text-main); font-variant-numeric: tabular-nums;">$${formatPrice(f.live)}</b></div>
           </td>
-          <td style="padding: 10px 12px;">
-            <div style="font-weight: 700; color: var(--primary); font-size: 0.76rem;">${f.wave}</div>
-            <span style="display: inline-block; margin-top: 3px; ${badgeStyle} padding: 2px 7px; border-radius: 5px; font-size: 0.65rem; font-weight: 800;">${f.bias}</span>
+          <td data-label="Elliott Wave & Bias" style="padding: 10px 12px;">
+            <div style="font-weight: 700; color: var(--primary); font-size: 0.78rem;">${f.wave}</div>
+            <span style="display: inline-block; margin-top: 3px; ${badgeStyle} padding: 2px 7px; border-radius: 5px; font-size: 0.66rem; font-weight: 800;">${f.bias}</span>
           </td>
-          <td style="padding: 10px 12px;">
-            <div style="font-weight: 700; color: #b45309; font-size: 0.76rem;">${f.timeWindow}</div>
-            <div style="font-size: 0.66rem; color: var(--text-muted); margin-top: 2px;">Jendela Time Reversal (±2 Hari)</div>
+          <td data-label="Time Reversal Window" style="padding: 10px 12px;">
+            <div style="font-weight: 700; color: #b45309; font-size: 0.78rem;">${f.timeWindow}</div>
+            <div style="font-size: 0.68rem; color: var(--text-muted); margin-top: 2px;">Jendela Time Reversal (±2 Hari)</div>
           </td>
-          <td style="padding: 10px 12px; text-align: right; font-family: monospace;">
-            <div style="font-weight: 800; color: var(--text-main); font-size: 0.82rem;">$${formatPrice(f.zoneLow)} – $${formatPrice(f.zoneHigh)}</div>
-            <div style="font-size: 0.68rem; color: var(--danger); font-weight: 700;">SL: $${formatPrice(f.sl)}</div>
+          <td data-label="Price Buy Zone & Invalidasi" style="padding: 10px 12px; text-align: right; font-family: monospace;">
+            <div style="font-weight: 800; color: var(--text-main); font-size: 0.84rem;">$${formatPrice(f.zoneLow)} – $${formatPrice(f.zoneHigh)}</div>
+            <div style="font-size: 0.7rem; color: var(--danger); font-weight: 700;">SL: $${formatPrice(f.sl)}</div>
           </td>
-          <td style="padding: 10px 12px; text-align: right; font-family: monospace;">
-            <div style="font-weight: 700; color: var(--success); font-size: 0.8rem;">TP1: $${formatPrice(f.tp1)}</div>
-            <div style="font-size: 0.7rem; color: #047857; font-weight: 800;">TP2: $${formatPrice(f.tp2)}</div>
+          <td data-label="Target TP1 / TP2" style="padding: 10px 12px; text-align: right; font-family: monospace;">
+            <div style="font-weight: 700; color: var(--success); font-size: 0.82rem;">TP1: $${formatPrice(f.tp1)}</div>
+            <div style="font-size: 0.72rem; color: #047857; font-weight: 800;">TP2: $${formatPrice(f.tp2)}</div>
           </td>
-          <td style="padding: 10px 12px; text-align: center;">
-            <div style="display: flex; gap: 5px; justify-content: center; flex-wrap: wrap;">
-              <button type="button" onclick="TradeMasterAstronacci.openReal90DayAnalysis('${f.symbol}')" style="padding: 5px 9px; font-size: 0.7rem; font-weight: 700; border-radius: 6px; background: #eef2ff; border: 1px solid var(--primary); color: var(--primary); cursor: pointer;" title="Analisa 90 Candle Harian Asli (Swing High/Low + Fib + RSI)">
+          <td data-label="Analisa & Telegram" style="padding: 10px 12px; text-align: center;">
+            <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
+              <button type="button" onclick="TradeMasterAstronacci.openReal90DayAnalysis('${f.symbol}')" style="padding: 6px 10px; font-size: 0.72rem; font-weight: 700; border-radius: 6px; background: #eef2ff; border: 1px solid var(--primary); color: var(--primary); cursor: pointer;" title="Analisa 90 Candle Harian Asli (Swing High/Low + Fib + RSI)">
                 🔬 90H Live
               </button>
-              <button type="button" onclick="TradeMasterAstronacci.sendToTelegram(${origIdx})" style="padding: 5px 8px; font-size: 0.7rem; font-weight: 700; border-radius: 6px; background: #f0f9ff; border: 1px solid #0284c7; color: #0369a1; cursor: pointer;" title="Kirim Alert ke Telegram">
-                ✈️
+              <button type="button" onclick="TradeMasterAstronacci.sendToTelegram(${origIdx})" style="padding: 6px 10px; font-size: 0.72rem; font-weight: 700; border-radius: 6px; background: #f0f9ff; border: 1px solid #0284c7; color: #0369a1; cursor: pointer;" title="Kirim Alert ke Telegram">
+                ✈️ Alert
               </button>
             </div>
           </td>

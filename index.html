@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=7.6">
+  <link rel="stylesheet" href="src/styles/main.css?v=7.7">
 </head>
 <body>
   <div class="app-container">
@@ -86,6 +86,18 @@
       
       <!-- Top Bar -->
       <header class="top-bar">
+        <!-- Mobile Brand Strip (Only visible on Mobile / Android PWA) -->
+        <div class="mobile-brand-bar">
+          <div class="mobile-brand-left">
+            <div class="logo-icon">T</div>
+            <span class="logo-text">TradeMaster</span>
+          </div>
+          <span class="mobile-live-pill">
+            <span class="dot" style="width: 6px; height: 6px;"></span>
+            <span>Live OKX/HL</span>
+          </span>
+        </div>
+
         <div class="ticker-wrap" id="top-ticker-bar">
           <div class="ticker-item" id="top-crypto-ticker">
             <span class="ticker-label">BTC:</span>
@@ -105,7 +117,7 @@
           </div>
         </div>
         
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap: wrap;">
+        <div class="top-bar-actions topbar-actions">
           <button id="top-btc-reversal-badge" class="btn-topbar-lock" onclick="navigateTo('astronacci')" style="border-color: #6ee7b7; color: #047857; background: #ecfdf5; font-weight: 700; cursor: pointer; padding: 6px 10px; border-radius: 8px; font-size: 0.78rem;" title="Lihat Kalender Time Support & Reversal BTC (Astronacci)">
             <span>⏳</span>
             <span>BTC Reversal: <b>9 Des</b></span>
@@ -291,20 +303,20 @@
           <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
             <div>
               <h1 class="page-title" id="crypto-title">BTC/USDT</h1>
-              <p class="page-subtitle" id="crypto-subtitle">Real-time charts streaming directly via Binance WebSocket API.</p>
+              <p class="page-subtitle" id="crypto-subtitle">Real-time charts streaming directly via OKX & Hyperliquid Live Feed (Non-Binance).</p>
             </div>
             
-            <div style="display: flex; gap: 15px; align-items: center;">
+            <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
               <!-- Mode Toggle -->
-              <div style="display: flex; gap: 6px; background: rgba(255,255,255,0.03); padding: 4px; border-radius: 8px; border: 1px solid var(--card-border);">
-                <button id="btn-cex-mode" class="btn-indicator active" style="margin: 0; padding: 6px 12px;" onclick="TradeMasterApp.setCryptoMode('CEX')">CEX (Binance)</button>
+              <div style="display: flex; gap: 6px; background: #f8fafc; padding: 4px; border-radius: 8px; border: 1px solid var(--card-border);">
+                <button id="btn-cex-mode" class="btn-indicator active" style="margin: 0; padding: 6px 12px;" onclick="TradeMasterApp.setCryptoMode('CEX')">CEX (OKX / Spot)</button>
                 <button id="btn-dex-mode" class="btn-indicator" style="margin: 0; padding: 6px 12px;" onclick="TradeMasterApp.setCryptoMode('DEX')">DEX (DexScreener)</button>
               </div>
 
               <!-- CEX Exchange & Asset Selectors -->
               <div id="cex-selectors" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
                 <select class="select-asset" id="exchange-select" style="height: 32px; padding: 6px 10px; margin: 0;">
-                  <option value="Binance">Binance</option>
+                  <option value="OKX">OKX Live</option>
                   <option value="Bybit">Bybit</option>
                   <option value="Gate.io">Gate.io</option>
                 </select>
@@ -514,7 +526,7 @@
               </span>
               <div style="display: flex; gap: 10px; align-items: center;">
                 <select class="select-asset" id="scanner-exchange-select" style="padding: 6px 12px; font-size: 0.8rem; font-weight: normal; margin: 0;">
-                  <option value="Binance">Scan Binance Spot</option>
+                  <option value="OKX">Scan OKX Spot</option>
                   <option value="Bybit">Scan Bybit Spot</option>
                   <option value="Gate.io">Scan Gate.io Spot</option>
                 </select>
@@ -866,7 +878,7 @@
           <div id="macro-kpi-indo-grid" class="macro-kpi-grid"></div>
 
           <!-- Dual Panel Fund Flow Tracker -->
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px;">
+          <div class="grid-2-responsive" style="margin-top: 24px;">
             <!-- Left: BTC Fund Flow -->
             <div class="card" style="padding: 20px;">
               <div class="card-header" style="margin-bottom: 14px; padding: 0;">
@@ -1016,7 +1028,7 @@
             </div>
           </div>
 
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 24px;">
             
             <!-- Left Column: Form Setup -->
             <div class="whale-hub-card" style="padding: 24px; border-radius: 14px; background: var(--card-bg); border: 1px solid var(--card-border);">
@@ -1275,10 +1287,10 @@
               </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 24px;">
               <!-- Left: Inputs -->
               <div style="display: flex; flex-direction: column; gap: 12px;">
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="rrr-kpi-pair">
                   <div>
                     <label style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 4px;">Modal Trading (USD)</label>
                     <input type="number" id="rrr-capital" value="10000" min="100" step="100" oninput="TradeMasterContrarian.calculateRRR()" style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: var(--text-main); font-weight: 700;">
@@ -1289,7 +1301,7 @@
                   </div>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="rrr-kpi-pair">
                   <div>
                     <label style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 4px;">Arah Posisi</label>
                     <select id="rrr-direction" onchange="TradeMasterContrarian.calculateRRR()" style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: var(--text-main); font-weight: 700;">
@@ -1303,7 +1315,7 @@
                   </div>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="rrr-kpi-pair">
                   <div>
                     <label style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 4px;">Harga Entry (PRZ $)</label>
                     <input type="number" id="rrr-entry" value="86450" step="any" oninput="TradeMasterContrarian.calculateRRR()" style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: var(--text-main); font-family: monospace; font-weight: 700;">
@@ -1319,7 +1331,7 @@
 
               <!-- Right: Outputs -->
               <div style="display: flex; flex-direction: column; gap: 12px; background: #f8fafc; border: 1px solid var(--card-border); border-radius: 12px; padding: 18px;">
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="rrr-kpi-pair">
                   <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 12px;">
                     <div style="font-size: 0.68rem; color: #991b1b; font-weight: 700; text-transform: uppercase;">Max Risk ("Umpan")</div>
                     <div id="res-risk-usd" style="font-size: 1.25rem; font-weight: 900; color: var(--danger); margin-top: 2px;">-$100</div>
@@ -1332,7 +1344,7 @@
                   </div>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="rrr-kpi-pair">
                   <div style="background: #ffffff; border: 1px solid var(--card-border); border-radius: 10px; padding: 12px;">
                     <div style="font-size: 0.68rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Target Take Profit (TP)</div>
                     <div id="res-tp-price" style="font-size: 1.15rem; font-weight: 900; color: var(--success); font-family: monospace; margin-top: 2px;">$103,750</div>
@@ -1452,7 +1464,7 @@
           </div>
 
           <!-- Top 3 Financial Astrology & Time Cycle Cards -->
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin-bottom: 22px;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 16px; margin-bottom: 22px;">
             <div id="astro-lunar-card" class="whale-hub-card" style="padding: 18px;">
               <div style="color: var(--text-muted); font-size: 0.8rem;">Menghitung fase bulan astronomis...</div>
             </div>
@@ -1487,7 +1499,7 @@
             <div id="astro-ephemeris-summary" style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; font-size: 0.8rem;">
               Menghitung analisa dampak aspek planet terhadap harga crypto...
             </div>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px;">
               <div>
                 <div style="font-size: 0.72rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">Posisi Planet Hari Ini (Geosentris)</div>
                 <div id="astro-ephemeris-positions" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px;"></div>
@@ -1598,7 +1610,7 @@
             <div style="width: 100%; height: 14px; background: #e2e8f0; border-radius: 999px; overflow: hidden;">
               <div id="cycle-progress-fill" style="width: 65%; height: 100%; background: linear-gradient(90deg, #4f46e5, #059669); border-radius: 999px; transition: width 0.5s ease;"></div>
             </div>
-            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; font-size: 0.7rem; color: var(--text-muted);">
+            <div class="cycle-milestones-grid">
               <div><b>1. Halving 4</b><br>20 Apr 2024</div>
               <div><b>2. Cycle ATH</b><br>5 Okt 2025 ($126.2k)</div>
               <div style="color: #b45309;"><b>3. Bear Bottom 🔥</b><br>Q4 2026 (Saat Ini)</div>
@@ -1609,7 +1621,7 @@
           <!-- 3 Tiers of Estimated Bottom -->
           <div style="margin-bottom: 10px;">
             <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin-bottom: 12px;">🎯 Estimasi Harga Bottom BTC Berdasarkan 4-Year Cycle</h3>
-            <div id="cycle-bottom-tiers" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 22px;"></div>
+            <div id="cycle-bottom-tiers" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; margin-bottom: 22px;"></div>
           </div>
 
           <!-- 7-Indicator High-Accuracy On-Chain & Technical Bottom Confluence Matrix -->
@@ -1801,7 +1813,7 @@
           <div id="warroom-virtual-office" style="margin-bottom: 18px;"></div>
 
           <!-- 3. Inter-Room Live Communication Feed + Backlog -->
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px;">
             <!-- Left: Live Discussion & Activity Room -->
             <div class="whale-hub-card" style="padding: 18px;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
@@ -2169,6 +2181,10 @@
       <span class="m-icon">🐋</span>
       <span>Whale</span>
     </button>
+    <button type="button" class="mobile-nav-btn" data-page="warroom" onclick="navigateTo('warroom')">
+      <span class="m-icon">🤖</span>
+      <span>AI Team</span>
+    </button>
     <button type="button" class="mobile-nav-btn" data-page="telegram" onclick="navigateTo('telegram')">
       <span class="m-icon">✈️</span>
       <span>Alert</span>
@@ -2180,19 +2196,19 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=7.6"></script>
-  <script src="src/js/api.js?v=7.6"></script>
-  <script src="src/js/ta.js?v=7.6"></script>
-  <script src="src/js/impact.js?v=7.6"></script>
-  <script src="src/js/macro.js?v=7.6"></script>
-  <script src="src/js/contrarian.js?v=7.6"></script>
-  <script src="src/js/ephemeris.js?v=7.6"></script>
-  <script src="src/js/astronacci.js?v=7.6"></script>
-  <script src="src/js/idx-astronacci.js?v=7.6"></script>
-  <script src="src/js/warroom.js?v=7.6"></script>
-  <script src="src/js/whale-radar.js?v=7.6"></script>
-  <script src="src/js/cycle.js?v=7.6"></script>
-  <script src="src/js/app.js?v=7.6"></script>
+  <script src="src/js/auth.js?v=7.7"></script>
+  <script src="src/js/api.js?v=7.7"></script>
+  <script src="src/js/ta.js?v=7.7"></script>
+  <script src="src/js/impact.js?v=7.7"></script>
+  <script src="src/js/macro.js?v=7.7"></script>
+  <script src="src/js/contrarian.js?v=7.7"></script>
+  <script src="src/js/ephemeris.js?v=7.7"></script>
+  <script src="src/js/astronacci.js?v=7.7"></script>
+  <script src="src/js/idx-astronacci.js?v=7.7"></script>
+  <script src="src/js/warroom.js?v=7.7"></script>
+  <script src="src/js/whale-radar.js?v=7.7"></script>
+  <script src="src/js/cycle.js?v=7.7"></script>
+  <script src="src/js/app.js?v=7.7"></script>
 
   <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
   <script>
@@ -2609,16 +2625,36 @@
         el.innerHTML = `<span class="ticker-label">${label}:</span> <span class="ticker-val ${isUp ? 'up' : 'down'}">${arrow} $${priceStr} (${isUp ? '+' : ''}${item.change.toFixed(2)}%)</span>`;
       }
 
-      // Live Auto-Refresh + Real-Time WebSocket Stream for Topbar BTC / ETH / SOL Tickers
+      // Live Auto-Refresh + Real-Time WebSocket Stream for Topbar BTC / ETH / SOL / BTC Dom Tickers
       async function refreshLiveTopbarTickers() {
         try {
-          if (!window.TradeMasterAPI || typeof window.TradeMasterAPI.getCryptoTickers !== 'function') return;
-          const tickers = await window.TradeMasterAPI.getCryptoTickers(true);
-          if (!Array.isArray(tickers) || tickers.length === 0) return;
+          if (!window.TradeMasterAPI) return;
 
-          renderSingleTopbarTicker('top-crypto-ticker', 'BTC', tickers.find(t => t.symbol === 'BTC'));
-          renderSingleTopbarTicker('top-eth-ticker', 'ETH', tickers.find(t => t.symbol === 'ETH'));
-          renderSingleTopbarTicker('top-sol-ticker', 'SOL', tickers.find(t => t.symbol === 'SOL'));
+          const [tickersRes, globalRes] = await Promise.allSettled([
+            typeof window.TradeMasterAPI.getCryptoTickers === 'function'
+              ? window.TradeMasterAPI.getCryptoTickers(true)
+              : Promise.resolve([]),
+            typeof window.TradeMasterAPI.getGlobalCryptoStats === 'function'
+              ? window.TradeMasterAPI.getGlobalCryptoStats()
+              : Promise.resolve(null)
+          ]);
+
+          const tickers = tickersRes.status === 'fulfilled' ? tickersRes.value : [];
+          if (Array.isArray(tickers) && tickers.length > 0) {
+            renderSingleTopbarTicker('top-crypto-ticker', 'BTC', tickers.find(t => t.symbol === 'BTC'));
+            renderSingleTopbarTicker('top-eth-ticker', 'ETH', tickers.find(t => t.symbol === 'ETH'));
+            renderSingleTopbarTicker('top-sol-ticker', 'SOL', tickers.find(t => t.symbol === 'SOL'));
+          }
+
+          const domEl = document.getElementById('top-btc-dom');
+          const globalStats = globalRes.status === 'fulfilled' ? globalRes.value : null;
+          if (domEl) {
+            if (globalStats && globalStats.btcDominance) {
+              domEl.innerHTML = `<span class="ticker-label">BTC Dom:</span> <span class="ticker-val up">${globalStats.btcDominance.toFixed(1)}%</span>`;
+            } else if (domEl.textContent.includes('Loading')) {
+              domEl.innerHTML = `<span class="ticker-label">BTC Dom:</span> <span class="ticker-val" style="color: var(--text-muted);">—</span>`;
+            }
+          }
         } catch (e) {
           console.warn('Live topbar ticker refresh error:', e);
         }

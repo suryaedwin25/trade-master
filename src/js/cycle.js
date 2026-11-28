@@ -262,21 +262,21 @@ window.TradeMasterCycle = (function() {
 
       return `
         <tr style="border-bottom: 1px solid var(--card-border);">
-          <td style="padding: 11px 12px;">
+          <td data-label="Indikator Bottom" style="padding: 11px 12px;">
             <div style="font-weight: 800; color: var(--text-main); font-size: 0.82rem;">${ind.name}</div>
-            <div style="font-size: 0.68rem; color: var(--text-muted); margin-top: 2px;">${ind.note}</div>
+            <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">${ind.note}</div>
           </td>
-          <td style="padding: 11px 12px; text-align: center;">
+          <td data-label="Hit Rate" style="padding: 11px 12px; text-align: center;">
             <span style="background: #eef2ff; color: var(--primary); padding: 2px 7px; border-radius: 5px; font-size: 0.68rem; font-weight: 800;">${ind.accuracy}</span>
           </td>
-          <td style="padding: 11px 12px; font-family: monospace; font-weight: 700; color: var(--text-main); font-size: 0.78rem;">
+          <td data-label="Nilai Live Saat Ini" style="padding: 11px 12px; font-family: monospace; font-weight: 700; color: var(--text-main); font-size: 0.78rem;">
             ${ind.currentVal}
-            <div style="font-size: 0.66rem; color: var(--text-muted); font-family: var(--font-family);">Syarat: ${ind.triggerRule}</div>
+            <div style="font-size: 0.68rem; color: var(--text-muted); font-family: var(--font-family);">Syarat: ${ind.triggerRule}</div>
           </td>
-          <td style="padding: 11px 12px; text-align: right; font-family: monospace; font-weight: 800; color: #b45309; font-size: 0.82rem;">
+          <td data-label="Target Harga Bottom" style="padding: 11px 12px; text-align: right; font-family: monospace; font-weight: 800; color: #b45309; font-size: 0.82rem;">
             ${ind.targetBottomPrice}
           </td>
-          <td style="padding: 11px 12px; text-align: center;">
+          <td data-label="Status" style="padding: 11px 12px; text-align: center;">
             ${statusBadge}
           </td>
         </tr>
@@ -372,35 +372,35 @@ window.TradeMasterCycle = (function() {
 
     const histRows = HISTORICAL_CYCLES.map(c => `
       <tr style="border-bottom: 1px solid var(--card-border);">
-        <td style="padding: 11px 14px; font-weight: 800; color: var(--text-main);">${c.name}</td>
-        <td style="padding: 11px 14px; color: var(--text-muted);">${c.halving}</td>
-        <td style="padding: 11px 14px; font-family: monospace;">
+        <td data-label="Siklus" style="padding: 11px 14px; font-weight: 800; color: var(--text-main);">${c.name}</td>
+        <td data-label="Tanggal Halving" style="padding: 11px 14px; color: var(--text-muted);">${c.halving}</td>
+        <td data-label="Puncak ATH" style="padding: 11px 14px; font-family: monospace;">
           <b style="color: var(--text-main);">${fmtUsd(c.athPrice)}</b>
           <div style="font-size: 0.68rem; color: var(--text-muted);">${c.athDate} (+${c.daysHalvingToAth}h)</div>
         </td>
-        <td style="padding: 11px 14px; font-family: monospace;">
+        <td data-label="Bear Bottom" style="padding: 11px 14px; font-family: monospace;">
           <b style="color: var(--success);">${fmtUsd(c.bottomPrice)}</b>
           <div style="font-size: 0.68rem; color: var(--text-muted);">${c.bottomDate}</div>
         </td>
-        <td style="padding: 11px 14px; text-align: center; font-weight: 800; color: var(--primary);">${c.daysAthToBottom} Hari</td>
-        <td style="padding: 11px 14px; text-align: right; font-weight: 800; color: var(--danger);">${c.drawdownPct.toFixed(1)}%</td>
+        <td data-label="Durasi ATH → Bottom" style="padding: 11px 14px; text-align: center; font-weight: 800; color: var(--primary);">${c.daysAthToBottom} Hari</td>
+        <td data-label="Max Drawdown" style="padding: 11px 14px; text-align: right; font-weight: 800; color: var(--danger);">${c.drawdownPct.toFixed(1)}%</td>
       </tr>
     `).join('');
 
     const currentRow = `
       <tr style="background: #eef2ff; border-bottom: 2px solid var(--primary);">
-        <td style="padding: 12px 14px; font-weight: 900; color: var(--primary);">Cycle 4 (2024–2026) 🔥 LIVE</td>
-        <td style="padding: 12px 14px; font-weight: 700; color: var(--text-main);">20 Apr 2024</td>
-        <td style="padding: 12px 14px; font-family: monospace;">
+        <td data-label="Siklus" style="padding: 12px 14px; font-weight: 900; color: var(--primary);">Cycle 4 (2024–2026) 🔥 LIVE</td>
+        <td data-label="Tanggal Halving" style="padding: 12px 14px; font-weight: 700; color: var(--text-main);">20 Apr 2024</td>
+        <td data-label="Puncak ATH" style="padding: 12px 14px; font-family: monospace;">
           <b style="color: var(--text-main);">$126,200</b>
           <div style="font-size: 0.68rem; color: var(--text-muted);">5 Okt 2025 (+533h)</div>
         </td>
-        <td style="padding: 12px 14px; font-family: monospace;">
+        <td data-label="Bear Bottom" style="padding: 12px 14px; font-family: monospace;">
           <b style="color: #b45309;">Est: $44,200 – $55,100</b>
           <div style="font-size: 0.68rem; color: var(--text-muted);">Spot Live: ${fmtUsd(liveBtcPrice)} (Low Nov: $55,134)</div>
         </td>
-        <td style="padding: 12px 14px; text-align: center; font-weight: 900; color: var(--primary);">${m.daysSinceAth} Hari<div style="font-size: 0.66rem; color: #059669;">Di Zona Bottom!</div></td>
-        <td style="padding: 12px 14px; text-align: right; font-weight: 900; color: var(--danger);">${m.currentDrawdown.toFixed(1)}%<div style="font-size: 0.66rem; color: #b45309;">Est: -56% s/d -65%</div></td>
+        <td data-label="Durasi ATH → Bottom" style="padding: 12px 14px; text-align: center; font-weight: 900; color: var(--primary);">${m.daysSinceAth} Hari<div style="font-size: 0.66rem; color: #059669;">Di Zona Bottom!</div></td>
+        <td data-label="Max Drawdown" style="padding: 12px 14px; text-align: right; font-weight: 900; color: var(--danger);">${m.currentDrawdown.toFixed(1)}%<div style="font-size: 0.66rem; color: #b45309;">Est: -56% s/d -65%</div></td>
       </tr>
     `;
 

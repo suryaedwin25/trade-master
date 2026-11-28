@@ -199,41 +199,41 @@ window.TradeMasterContrarian = (function () {
 
       return `
         <tr style="border-bottom: 1px solid var(--card-border);">
-          <td style="padding: 10px 12px;">
-            <div style="font-weight: 800; color: var(--text-main); font-size: 0.88rem; display: flex; align-items: center; gap: 6px;">
+          <td data-label="Aset & Live Spot" style="padding: 10px 12px;">
+            <div style="font-weight: 800; color: var(--text-main); font-size: 0.88rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
               <span>${s.symbol}</span>
               <span style="font-size: 0.7rem; font-weight: 700; color: ${chgColor};">${chgSign}${s.change.toFixed(2)}%</span>
             </div>
-            <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">
-              Spot: <b style="color: var(--text-main);">$${formatPrice(s.live)}</b> • Vol: ${formatVol(s.volumeUsd)}
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">
+              Spot: <b style="color: var(--text-main); font-variant-numeric: tabular-nums;">$${formatPrice(s.live)}</b> • Vol: ${formatVol(s.volumeUsd)}
             </div>
           </td>
-          <td style="padding: 10px 12px;">
+          <td data-label="Pola Harmonic & Confluence" style="padding: 10px 12px;">
             <div style="font-weight: 700; color: var(--primary); font-size: 0.78rem;">${s.pattern}</div>
-            <div style="font-size: 0.68rem; color: var(--text-muted); margin-top: 2px;">${s.confluence}</div>
+            <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">${s.confluence}</div>
           </td>
-          <td style="padding: 10px 12px; text-align: center;">
+          <td data-label="Arah Mancing" style="padding: 10px 12px; text-align: center;">
             ${dirBadge}
           </td>
-          <td style="padding: 10px 12px; text-align: right; font-family: monospace;">
+          <td data-label="Zona PRZ (Entry)" style="padding: 10px 12px; text-align: right; font-family: monospace;">
             <div style="font-weight: 800; color: var(--text-main); font-size: 0.85rem;">$${formatPrice(s.entry)}</div>
-            <div style="font-size: 0.68rem; color: ${distColor}; font-weight: 600;">${distSign}${s.distToPrzPct.toFixed(1)}% dari spot</div>
+            <div style="font-size: 0.7rem; color: ${distColor}; font-weight: 600;">${distSign}${s.distToPrzPct.toFixed(1)}% dari spot</div>
           </td>
-          <td style="padding: 10px 12px; text-align: right; font-family: monospace;">
+          <td data-label="SL Ketat & Target TP" style="padding: 10px 12px; text-align: right; font-family: monospace;">
             <div style="font-weight: 700; color: var(--danger); font-size: 0.78rem;">SL: $${formatPrice(s.sl)}</div>
-            <div style="font-size: 0.72rem; color: var(--success); font-weight: 700;">TP (1:${s.rrr}): $${formatPrice(s.tp)}</div>
+            <div style="font-size: 0.74rem; color: var(--success); font-weight: 700;">TP (1:${s.rrr}): $${formatPrice(s.tp)}</div>
           </td>
-          <td style="padding: 10px 12px;">
-            <div style="font-size: 0.72rem; font-weight: 700; color: #b45309;">${s.crowdState}</div>
-            <div style="font-size: 0.68rem; color: var(--text-muted); margin-top: 2px;">${s.contrarianAction}</div>
+          <td data-label="Sentimen & Aksi Kontrarian" style="padding: 10px 12px;">
+            <div style="font-size: 0.74rem; font-weight: 700; color: #b45309;">${s.crowdState}</div>
+            <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">${s.contrarianAction}</div>
           </td>
-          <td style="padding: 10px 12px; text-align: center;">
-            <div style="display: flex; gap: 5px; justify-content: center;">
-              <button type="button" onclick="TradeMasterContrarian.loadToCalculator(${origIdx})" style="padding: 5px 9px; font-size: 0.7rem; font-weight: 700; border-radius: 6px; background: #eef2ff; border: 1px solid var(--primary); color: var(--primary); cursor: pointer;">
-                📐 RRR
+          <td data-label="Aksi Cepat" style="padding: 10px 12px; text-align: center;">
+            <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
+              <button type="button" onclick="TradeMasterContrarian.loadToCalculator(${origIdx})" style="padding: 6px 10px; font-size: 0.72rem; font-weight: 700; border-radius: 6px; background: #eef2ff; border: 1px solid var(--primary); color: var(--primary); cursor: pointer;">
+                📐 Hitung RRR
               </button>
-              <button type="button" onclick="TradeMasterContrarian.sendSetupToTelegram(${origIdx})" style="padding: 5px 8px; font-size: 0.7rem; font-weight: 700; border-radius: 6px; background: #f0f9ff; border: 1px solid #0284c7; color: #0369a1; cursor: pointer;" title="Kirim Setup ke Telegram">
-                ✈️
+              <button type="button" onclick="TradeMasterContrarian.sendSetupToTelegram(${origIdx})" style="padding: 6px 10px; font-size: 0.72rem; font-weight: 700; border-radius: 6px; background: #f0f9ff; border: 1px solid #0284c7; color: #0369a1; cursor: pointer;" title="Kirim Setup ke Telegram">
+                ✈️ Alert
               </button>
             </div>
           </td>

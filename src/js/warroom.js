@@ -111,7 +111,7 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '5/5 Modul Aktif',
-    pwaVersion: 'v6.9 (Zero-Scroll Mobile)',
+    pwaVersion: 'v7.7 (Clean White & Zero-Scroll)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -351,7 +351,7 @@ window.TradeMasterWarRoom = (function() {
         apiLatencyMs: latency,
         tickerCount: tickerCount || 150,
         modulesHealthy: `${healthyModules}/5 Modul Sehat`,
-        pwaVersion: 'v6.9 (Dual Room + Zero-Scroll)',
+        pwaVersion: 'v7.7 (Clean White & Mobile PWA)',
         lastDeploySync: nowTimeStr()
       };
 
@@ -1000,7 +1000,7 @@ window.TradeMasterWarRoom = (function() {
       el.innerHTML = devRoomHtml;
     } else {
       el.innerHTML = `
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px;">
           ${analysisRoomHtml}
           ${devRoomHtml}
         </div>
