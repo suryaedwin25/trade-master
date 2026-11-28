@@ -102,25 +102,71 @@ window.TradeMasterEphemeris = (function() {
     };
   }
 
+  function signedAngleDelta(lon2, lon1) {
+    let diff = (lon2 - lon1) % 360;
+    if (diff > 180) diff -= 360;
+    if (diff < -180) diff += 360;
+    return diff;
+  }
+
+  function getPlanetSpeed(name, d) {
+    const sunPrev = getSunHelioEarthPos(d - 0.5);
+    const sunNext = getSunHelioEarthPos(d + 0.5);
+    const lonPrev = getPlanetGeocentricLon(name, d - 0.5, sunPrev);
+    const lonNext = getPlanetGeocentricLon(name, d + 0.5, sunNext);
+    return signedAngleDelta(lonNext, lonPrev); // deg/day
+  }
+
   function getAllPositions(date = new Date()) {
     const d = daysSinceEpoch(date);
     const sunObj = getSunHelioEarthPos(d);
 
     const positions = [
-      { name: 'Sun', emoji: '☀️', lon: sunObj.sunLon, zodiac: formatZodiac(sunObj.sunLon) }
+      {
+        name: 'Sun',
+        emoji: '☀️',
+        lon: sunObj.sunLon,
+        speed: 0.9856,
+        isRetrograde: false,
+        isStationary: false,
+        motionLabel: 'Direct',
+        zodiac: formatZodiac(sunObj.sunLon)
+      }
     ];
 
     ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'].forEach(p => {
       const lon = getPlanetGeocentricLon(p, d, sunObj);
+      const speed = getPlanetSpeed(p, d);
+      const isStationary = Math.abs(speed) < 0.06;
+      const isRetrograde = speed < 0;
+      const motionLabel = isStationary ? '⚡ Stationary' : isRetrograde ? '℞ Retrograde' : 'Direct';
       positions.push({
         name: p,
         emoji: PLANET_ELEMENTS[p].emoji,
         lon,
+        speed: Number(speed.toFixed(3)),
+        isRetrograde,
+        isStationary,
+        motionLabel,
         zodiac: formatZodiac(lon)
       });
     });
 
     return positions;
+  }
+
+  function getMercuryMotion(date = new Date()) {
+    const d = daysSinceEpoch(date);
+    const sunObj = getSunHelioEarthPos(d);
+    const lon = getPlanetGeocentricLon('Mercury', d, sunObj);
+    const speed = getPlanetSpeed('Mercury', d);
+    return {
+      lon,
+      zodiac: formatZodiac(lon),
+      speed: Number(speed.toFixed(3)),
+      isRetrograde: speed < 0,
+      isStationary: Math.abs(speed) < 0.08
+    };
   }
 
   function angleDiff(a, b) {
@@ -188,8 +234,8 @@ window.TradeMasterEphemeris = (function() {
         for (let j = i + 1; j < pos.length; j++) {
           const p1 = pos[i];
           const p2 = pos[j];
-          // For long-range (>60 days), skip ultra-frequent Mercury-Sun/Venus noise so major market movers shine
-          if (totalDays > 60 && (p1.name === 'Mercury' || p2.name === 'Mercury')) continue;
+          // For long-range (>60 days), skip only ultra-frequent Mercury-Sun / Mercury-Venus noise while keeping Mercury-Outer Planet signals
+          if (totalDays > 60 && ((p1.name === 'Mercury' && (p2.name === 'Sun' || p2.name === 'Venus')) || (p2.name === 'Mercury' && (p1.name === 'Sun' || p1.name === 'Venus')))) continue;
 
           const diff = angleDiff(p1.lon, p2.lon);
           for (const asp of MAJOR_ASPECTS) {
@@ -230,6 +276,7 @@ window.TradeMasterEphemeris = (function() {
 
   return {
     getAllPositions,
+    getMercuryMotion,
     getUpcomingAspects,
     getAspectsInRange
   };

@@ -110,6 +110,23 @@ window.TradeMasterAstronacci = (function() {
 
   function getMercuryStatus(now = new Date()) {
     const todayMs = now.getTime();
+    // Cross-verify with live orbital velocity from TradeMasterEphemeris (Astronacci Stationary = strongest reversal!)
+    const liveMotion = (window.TradeMasterEphemeris && typeof window.TradeMasterEphemeris.getMercuryMotion === 'function')
+      ? window.TradeMasterEphemeris.getMercuryMotion(now)
+      : null;
+
+    if (liveMotion && liveMotion.isStationary) {
+      return {
+        isRetrograde: true,
+        isStationary: true,
+        label: `⚡ MERCURY STATIONARY (${liveMotion.zodiac.sign})`,
+        detail: `Kecepatan orbit ${liveMotion.speed}°/hari — titik belok paling kuat dalam Astronacci (±2 hari). Hindari kejar breakout!`,
+        color: '#dc2626',
+        bg: '#fef2f2',
+        border: '#fca5a5'
+      };
+    }
+
     for (const w of MERCURY_RETROGRADE_WINDOWS) {
       const s = new Date(w.start + 'T00:00:00Z').getTime();
       const e = new Date(w.end + 'T23:59:59Z').getTime();
@@ -126,10 +143,11 @@ window.TradeMasterAstronacci = (function() {
       }
       if (s > todayMs) {
         const daysUntil = Math.ceil((s - todayMs) / 86400000);
+        const speedNote = liveMotion ? ` · Orbit ${liveMotion.zodiac.text} (${liveMotion.speed > 0 ? '+' : ''}${liveMotion.speed}°/h)` : '';
         return {
           isRetrograde: false,
           label: `🟢 MERCURY DIRECT (Tren Bersih)`,
-          detail: `Retrograde berikutnya: ${formatDateID(new Date(s))} (${daysUntil} hari lagi di ${w.sign}).`,
+          detail: `Retrograde berikutnya: ${formatDateID(new Date(s))} (${daysUntil} hari lagi di ${w.sign})${speedNote}.`,
           color: '#059669',
           bg: '#ecfdf5',
           border: '#6ee7b7'
@@ -147,7 +165,8 @@ window.TradeMasterAstronacci = (function() {
   }
 
   function getUpcomingFibTimeClusters(now = new Date()) {
-    const fibDays = [55, 89, 144, 161, 233, 377, 418, 466, 610];
+    // Authentic Astronacci Fibonacci Time sequence (Gema Goeyardi)
+    const fibDays = [21, 34, 55, 89, 144, 233, 377, 610];
     const results = [];
     const todayMs = now.getTime();
 
@@ -248,43 +267,52 @@ window.TradeMasterAstronacci = (function() {
       ? `Fib ${fibClusters[0].fibNumber}d (${formatDateID(fibClusters[0].targetDate)})`
       : nextWindowDate;
 
-    let wave = 'Wave 2 / 4 Retracement (0.618–0.786)';
+    // Align Price Zone & Asymmetric RRR 1:10 (Arist MD Harmonic PRZ) with Astronacci Elliott Wave & Time Window
+    const rangePct = ticker.high && ticker.low && live > 0
+      ? Math.max(0.025, Math.min(0.12, (ticker.high - ticker.low) / live))
+      : 0.045;
+
+    let wave = 'Wave 2 / 4 Retracement (PRZ 0.786)';
     let bias = 'BUY ON REVERSAL WINDOW';
     let biasType = 'BUY';
-    let buyLow = 0.92;
-    let buyHigh = 0.96;
-    let tp1Mult = 1.20;
-    let tp2Mult = 1.45;
-    let slMult = 0.88;
+    let entryMult = 1 - Math.max(0.032, rangePct * 0.72);
+    let slMult = entryMult * (1 - Math.max(0.018, rangePct * 0.32));
+    let rrrRatio = 10;
 
     if (chg >= 6.0) {
-      wave = 'Wave 5 Blow-Off / Overextended';
-      bias = 'TAKE PROFIT / SELL WINDOW';
+      wave = 'Wave 5 Blow-Off (Bearish Crab 1.618)';
+      bias = 'TAKE PROFIT / SHORT WINDOW';
       biasType = 'SELL';
-      buyLow = 1.03;
-      buyHigh = 1.07;
-      tp1Mult = 0.88;
-      tp2Mult = 0.76;
-      slMult = 1.11;
+      entryMult = 1 + Math.max(0.04, rangePct * 0.65);
+      slMult = entryMult * (1 + Math.max(0.02, rangePct * 0.32));
+      rrrRatio = 10;
     } else if (chg >= 2.5) {
-      wave = 'Wave 3 Impulse Momentum';
+      wave = 'Wave 3 Impulse (Tunggu Pullback 0.618)';
       bias = 'HOLD / WAIT PULLBACK';
       biasType = 'BUY';
-      buyLow = 0.94;
-      buyHigh = 0.97;
-      tp1Mult = 1.18;
-      tp2Mult = 1.38;
-      slMult = 0.90;
+      entryMult = 1 - Math.max(0.035, rangePct * 0.75);
+      slMult = entryMult * (1 - Math.max(0.018, rangePct * 0.32));
+      rrrRatio = 10;
     } else if (chg <= -4.5) {
-      wave = 'Wave C Ending Diagonal (Kapitulasi)';
+      wave = 'Wave C Ending Diagonal (PRZ 0.886 Bat)';
       bias = 'STRONG BUY AT TIME CLUSTER';
       biasType = 'BUY';
-      buyLow = 0.94;
-      buyHigh = 0.98;
-      tp1Mult = 1.28;
-      tp2Mult = 1.60;
-      slMult = 0.89;
+      entryMult = 1 - Math.max(0.024, rangePct * 0.48);
+      slMult = entryMult * (1 - Math.max(0.018, rangePct * 0.30));
+      rrrRatio = 12;
     }
+
+    const entryPrice = live * entryMult;
+    const slPrice = live * slMult;
+    const riskDist = Math.abs(entryPrice - slPrice);
+    const zoneLow = biasType === 'SELL' ? entryPrice * 0.992 : entryPrice * 0.988;
+    const zoneHigh = biasType === 'SELL' ? entryPrice * 1.012 : entryPrice * 1.008;
+    const tp1 = biasType === 'SELL'
+      ? Math.max(entryPrice - riskDist * 4, entryPrice * 0.35)
+      : entryPrice + riskDist * 4;
+    const tp2 = biasType === 'SELL'
+      ? Math.max(entryPrice - riskDist * rrrRatio, entryPrice * 0.15)
+      : entryPrice + riskDist * rrrRatio;
 
     const timeWindow = ticker.symbol === 'BTC' ? `${nearestFib} & ${nextWindowDate}` : nextWindowDate;
 
@@ -297,11 +325,12 @@ window.TradeMasterAstronacci = (function() {
       bias,
       biasType,
       timeWindow,
-      zoneLow: live * buyLow,
-      zoneHigh: live * buyHigh,
-      tp1: live * tp1Mult,
-      tp2: live * tp2Mult,
-      sl: live * slMult,
+      zoneLow,
+      zoneHigh,
+      tp1,
+      tp2,
+      sl: slPrice,
+      rrrRatio,
       isMajor: ASTRO_MAJOR_SET.has(ticker.symbol)
     };
   }
@@ -360,9 +389,9 @@ window.TradeMasterAstronacci = (function() {
             <div style="font-weight: 800; color: var(--text-main); font-size: 0.84rem;">$${formatPrice(f.zoneLow)} – $${formatPrice(f.zoneHigh)}</div>
             <div style="font-size: 0.7rem; color: var(--danger); font-weight: 700;">SL: $${formatPrice(f.sl)}</div>
           </td>
-          <td data-label="Target TP1 / TP2" style="padding: 10px 12px; text-align: right; font-family: monospace;">
-            <div style="font-weight: 700; color: var(--success); font-size: 0.82rem;">TP1: $${formatPrice(f.tp1)}</div>
-            <div style="font-size: 0.72rem; color: #047857; font-weight: 800;">TP2: $${formatPrice(f.tp2)}</div>
+          <td data-label="Target TP1 / TP2 (Arist RRR)" style="padding: 10px 12px; text-align: right; font-family: monospace;">
+            <div style="font-weight: 700; color: var(--success); font-size: 0.8rem;">TP1 (1:4): $${formatPrice(f.tp1)}</div>
+            <div style="font-size: 0.72rem; color: #047857; font-weight: 800;">TP2 (1:${f.rrrRatio || 10}): $${formatPrice(f.tp2)}</div>
           </td>
           <td data-label="Analisa & Telegram" style="padding: 10px 12px; text-align: center;">
             <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
@@ -823,12 +852,19 @@ window.TradeMasterAstronacci = (function() {
     }
 
     if (posEl) {
-      posEl.innerHTML = positions.map(p => `
-        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center;">
-          <div style="font-weight: 800; font-size: 0.82rem; color: var(--text-main);">${p.emoji} ${p.name}</div>
-          <div style="font-family: monospace; font-size: 0.78rem; font-weight: 700; color: var(--primary);">${p.zodiac.text}</div>
+      posEl.innerHTML = positions.map(p => {
+        const motionBadge = p.isStationary
+          ? `<span style="font-size: 0.62rem; font-weight: 800; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; padding: 1px 5px; border-radius: 4px; margin-left: 4px;">⚡ STAT</span>`
+          : p.isRetrograde
+          ? `<span style="font-size: 0.62rem; font-weight: 800; color: #b45309; background: #fffbeb; border: 1px solid #fcd34d; padding: 1px 5px; border-radius: 4px; margin-left: 4px;">℞ RETRO</span>`
+          : '';
+        return `
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+          <div style="font-weight: 800; font-size: 0.8rem; color: var(--text-main);">${p.emoji} ${p.name}${motionBadge}</div>
+          <div style="font-family: monospace; font-size: 0.75rem; font-weight: 700; color: var(--primary); text-align: right;">${p.zodiac.text}</div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     if (aspEl) {
@@ -876,9 +912,28 @@ window.TradeMasterAstronacci = (function() {
       const fib382 = lo90.low + rng * 0.382;
       const fib500 = lo90.low + rng * 0.500;
       const fib618 = lo90.low + rng * 0.618;
-      const buyLow = lo90.low;
-      const buyHigh = lo90.low + rng * 0.15;
-      const slPrice = lo90.low * 0.965;
+      // Arist MD Harmonic PRZ Retracements from 90D High -> Low (0.786 Gartley / 0.886 Bat)
+      const prz786 = hi90.high - rng * 0.786;
+      const prz886 = hi90.high - rng * 0.886;
+      const buyLow = Math.min(prz886, lo90.low * 1.02);
+      const buyHigh = Math.max(prz786, lo90.low * 1.04);
+      const slPrice = lo90.low * 0.978; // Tight Arist MD stop loss (~2.2% below 90D swing low)
+      const riskDist = Math.max(prz886 - slPrice, spot * 0.015);
+      const tpArist10 = prz886 + riskDist * 10;
+
+      // Astronacci Time Window (Lunar + Nearest Planetary Aspect)
+      const now = new Date();
+      const lunarNow = getLunarInfo(now);
+      const nextMoonTxt = lunarNow.daysToNewMoon <= lunarNow.daysToFullMoon
+        ? `🌑 New Moon ${formatDateID(lunarNow.nextNewMoonDate)} (H-${lunarNow.daysToNewMoon})`
+        : `🌕 Full Moon ${formatDateID(lunarNow.nextFullMoonDate)} (H-${lunarNow.daysToFullMoon})`;
+      let nextAspectTxt = 'Pantau Lunar Window (±2 hari)';
+      if (window.TradeMasterEphemeris && typeof window.TradeMasterEphemeris.getUpcomingAspects === 'function') {
+        const up = window.TradeMasterEphemeris.getUpcomingAspects(now, 35);
+        if (up && up.length > 0) {
+          nextAspectTxt = `${up[0].pair} ${up[0].aspectName} (${formatDateID(up[0].date)})`;
+        }
+      }
 
       // Daily RSI(14)
       let gains = 0, losses = 0;
@@ -895,40 +950,42 @@ window.TradeMasterAstronacci = (function() {
       const loDate = formatDateID(new Date(lo90.time * 1000));
 
       bodyEl.innerHTML = `
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-bottom: 12px;">
           <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px;">
-            <div style="font-size: 0.68rem; color: var(--text-muted); font-weight: 700;">HARGA LIVE</div>
+            <div style="font-size: 0.66rem; color: var(--text-muted); font-weight: 700;">HARGA LIVE</div>
             <div style="font-size: 1.15rem; font-weight: 900; color: var(--text-main); font-family: monospace;">$${formatPrice(spot)}</div>
           </div>
           <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px;">
-            <div style="font-size: 0.68rem; color: var(--text-muted); font-weight: 700;">HIGH 90 HARI (${hiDate})</div>
-            <div style="font-size: 1.05rem; font-weight: 800; color: var(--success); font-family: monospace;">$${formatPrice(hi90.high)}</div>
+            <div style="font-size: 0.66rem; color: var(--text-muted); font-weight: 700;">HIGH 90H (${hiDate})</div>
+            <div style="font-size: 1.02rem; font-weight: 800; color: var(--success); font-family: monospace;">$${formatPrice(hi90.high)}</div>
           </div>
           <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px;">
-            <div style="font-size: 0.68rem; color: var(--text-muted); font-weight: 700;">LOW 90 HARI (${loDate})</div>
-            <div style="font-size: 1.05rem; font-weight: 800; color: var(--danger); font-family: monospace;">$${formatPrice(lo90.low)}</div>
+            <div style="font-size: 0.66rem; color: var(--text-muted); font-weight: 700;">LOW 90H (${loDate})</div>
+            <div style="font-size: 1.02rem; font-weight: 800; color: var(--danger); font-family: monospace;">$${formatPrice(lo90.low)}</div>
           </div>
         </div>
 
-        <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; font-size: 0.8rem; color: #0c4a6e;">
-          <b>Daily RSI (14):</b> <b>${rsi14.toFixed(1)}</b> — ${rsiLabel}
+        <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.78rem; color: #0c4a6e; line-height: 1.5;">
+          <div><b>Daily RSI (14):</b> <b>${rsi14.toFixed(1)}</b> — ${rsiLabel}</div>
+          <div style="margin-top: 3px;"><b>🌙 Astronacci Time Window:</b> ${nextMoonTxt} · <b>Planet:</b> ${nextAspectTxt}</div>
         </div>
 
-        <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.82rem;">
+        <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.8rem;">
           <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 12px;">
-            <div style="font-weight: 800; color: #047857;">🟢 Harga Beli / Reversal Asli (Area Low 90H): <span style="font-family: monospace; font-size: 0.95rem;">$${formatPrice(buyLow)} – $${formatPrice(buyHigh)}</span></div>
-            <div style="color: #065f46; font-size: 0.74rem; margin-top: 3px;">Area akumulasi terbaik jika memantul menjelang New Moon (9 Des).</div>
+            <div style="font-weight: 800; color: #047857;">🎯 Zona Mancing Arist MD (Harmonic PRZ 0.786 – 0.886):</div>
+            <div style="font-family: monospace; font-size: 0.96rem; font-weight: 900; color: #064e3b; margin-top: 4px;">$${formatPrice(buyLow)} – $${formatPrice(buyHigh)}</div>
+            <div style="color: #065f46; font-size: 0.73rem; margin-top: 3px;">Gartley 0.786 ($${formatPrice(prz786)}) &amp; Bat 0.886 ($${formatPrice(prz886)}) dari swing 90 hari asli.</div>
           </div>
           <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 12px;">
-            <div style="font-weight: 800; color: #b91c1c;">🔴 Batas Aman (Support / Cut Loss): <span style="font-family: monospace; font-size: 0.95rem;">$${formatPrice(slPrice)}</span></div>
-            <div style="color: #7f1d1d; font-size: 0.74rem; margin-top: 3px;">Jika tutup harian di bawah angka ini, tren turun masih berlanjut (tunda beli).</div>
+            <div style="font-weight: 800; color: #b91c1c;">🛡️ Stop Loss Ketat ("Umpan" Arist MD): <span style="font-family: monospace; font-size: 0.94rem;">$${formatPrice(slPrice)}</span></div>
+            <div style="color: #7f1d1d; font-size: 0.73rem; margin-top: 3px;">Jarak SL ketat di bawah Low 90H. Jika jebol close harian, pantulan dianggap gagal (cut loss disiplin).</div>
           </div>
           <div style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 10px; padding: 12px;">
-            <div style="font-weight: 800; color: #3730a3;">🚀 Konfirmasi Breakout &amp; Target Profit Asli (Fibonacci 90H):</div>
-            <div style="color: #312e81; font-size: 0.78rem; margin-top: 4px; font-family: monospace;">
+            <div style="font-weight: 800; color: #3730a3;">🚀 Target Profit Astronacci (Fib) &amp; Arist MD (Asymmetric 1:10):</div>
+            <div style="color: #312e81; font-size: 0.77rem; margin-top: 4px; font-family: monospace; line-height: 1.55;">
               • Konfirmasi Naik (Fib 0.382): <b>$${formatPrice(fib382)}</b><br>
-              • Target Profit 1 (Fib 0.500): <b>$${formatPrice(fib500)}</b><br>
-              • Target Profit 2 (Fib 0.618): <b>$${formatPrice(fib618)}</b>
+              • TP1 Konservatif (Fib 0.500 / 0.618): <b>$${formatPrice(fib500)}</b> / <b>$${formatPrice(fib618)}</b><br>
+              • 🏆 TP Asimetris Arist MD (RRR 1:10): <b>$${formatPrice(tpArist10)}</b> <span style="font-family: var(--font-family); font-size: 0.7rem;">(BEP WR: 9.1%)</span>
             </div>
           </div>
         </div>
