@@ -822,6 +822,59 @@ table tbody tr:hover {
   }
 }
 
+/* ================= AI AGENT VIRTUAL ROOM ANIMATIONS ================= */
+@keyframes vrAgentType {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes vrAgentIdle {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-1.5px); }
+}
+
+@keyframes vrPulseRing {
+  0% { transform: scale(0.95); opacity: 0.75; }
+  70% { transform: scale(1.12); opacity: 0.15; }
+  100% { transform: scale(0.95); opacity: 0.75; }
+}
+
+@keyframes vrLedBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.25; }
+}
+
+@keyframes vrBubblePop {
+  0% { opacity: 0; transform: translateY(6px) scale(0.95); }
+  100% { opacity: 1; transform: translateY(0px) scale(1); }
+}
+
+.vr-agent-working {
+  animation: vrAgentType 0.55s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.vr-agent-idle {
+  animation: vrAgentIdle 2.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.vr-pulse-ring {
+  animation: vrPulseRing 1.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.vr-led-1 { animation: vrLedBlink 1.1s infinite; }
+.vr-led-2 { animation: vrLedBlink 1.6s infinite 0.3s; }
+.vr-led-3 { animation: vrLedBlink 0.9s infinite 0.6s; }
+
+.vr-speech-bubble {
+  animation: vrBubblePop 0.25s ease-out forwards;
+}
+
 /* Header & Typography */
 .page-header {
   margin-bottom: 24px;

@@ -66,6 +66,12 @@ window.TradeMasterWarRoom = (function() {
   let isRunningCycle = false;
   let autoIntervalId = null;
   let autoEnabled = false;
+  let activeLink = ''; // 'analyst-pm' | 'pm-engineer' | 'engineer-screen' | ''
+  let activeSpeech = {
+    analyst: 'Siap scan BTC & IHSG!',
+    pm: 'Siap kawal UX & sprint!',
+    engineer: 'API & PWA 100% standby!'
+  };
   let lastBrief = {
     updatedAt: '--:-- WIB',
     btcPrice: 0,
@@ -126,13 +132,28 @@ window.TradeMasterWarRoom = (function() {
     renderFeed();
   }
 
-  function setAgentState(agentId, status, currentTask, progress) {
+  function setAgentState(agentId, status, currentTask, progress, speechBubble) {
     const ag = AGENTS[agentId];
     if (!ag) return;
     ag.status = status;
     ag.currentTask = currentTask;
     ag.progress = progress;
+    if (speechBubble) activeSpeech[agentId] = speechBubble;
     renderAgentCards();
+    renderVirtualRoom();
+  }
+
+  function pingAgent(agentId) {
+    const ag = AGENTS[agentId];
+    if (!ag) return;
+    const replies = {
+      analyst: `Halo Bos! BTC saat ini ${lastBrief.btcPrice > 0 ? formatUsd(lastBrief.btcPrice) : 'siap di-scan'}. Klik "Jalankan Siklus Update" untuk analisa live!`,
+      pm: `Halo! Semua tampilan sudah zero-scroll di HP Android & siap dipantau kapan saja.`,
+      engineer: `Server & API Non-Binance (OKX/Hyperliquid) sehat! Latensi terakhir ${lastBrief.apiLatencyMs || 165}ms.`
+    };
+    activeSpeech[agentId] = replies[agentId] || 'Siap bertugas!';
+    pushLog(agentId, replies[agentId], 'PING');
+    renderVirtualRoom();
   }
 
   function sleep(ms) {
@@ -151,7 +172,8 @@ window.TradeMasterWarRoom = (function() {
 
     try {
       // ================= STEP 1: ANALYST / TRADER =================
-      setAgentState('analyst', 'WORKING', 'Menarik harga live BTC/ETH/SOL & memindai aspek Ephemeris...', 35);
+      activeLink = '';
+      setAgentState('analyst', 'WORKING', 'Menarik harga live BTC/ETH/SOL & memindai aspek Ephemeris...', 35, 'Lagi tarik harga live BTC & IHSG...');
       pushLog('analyst', `Memulai siklus pembaruan analisa (${triggerSource === 'auto' ? 'Auto-Sync' : 'Permintaan User'}). Mengambil harga spot live dari OKX/Hyperliquid & cek posisi Time Support...`, 'SCAN MARKET');
 
       const t0 = performance.now();
@@ -204,23 +226,25 @@ window.TradeMasterWarRoom = (function() {
       }
 
       pushLog('analyst', `Analisa selesai: ${btcBiasNote} | ETH ${formatUsd(ethPrice)} · SOL ${formatUsd(solPrice)}. Aspek planet terdekat: ${nextAspectText}. Untuk BEI, IHSG bersiap menghadapi Time Support 9–15 Des (fokus pantau Big Banks: BBCA, BBRI, BMRI).`, 'HASIL ANALISA');
-      setAgentState('analyst', 'DONE', `Selesai update brief BTC (${formatUsd(btcPrice)}) & IHSG`, 100);
+      activeLink = 'analyst-pm';
+      setAgentState('analyst', 'DONE', `Selesai update brief BTC (${formatUsd(btcPrice)}) & IHSG`, 100, `BTC ${formatUsd(btcPrice)} — kirim ke PM!`);
 
       // ================= STEP 2: PRODUCT MANAGER =================
-      await sleep(600);
-      setAgentState('pm', 'WORKING', 'Mengevaluasi temuan Analyst & menyusun prioritas dashboard...', 45);
+      await sleep(700);
+      setAgentState('pm', 'WORKING', 'Mengevaluasi temuan Analyst & menyusun prioritas dashboard...', 45, 'Cek kejelasan sinyal & UX mobile...');
       pushLog('pm', `Diterima @AstraQuant! Saya verifikasi agar ringkasan BTC (${formatUsd(btcPrice)}) & sinyal IHSG tetap tampil dengan bahasa sederhana (sebab-akibat) dan bebas geser layar di HP Android.`, 'REVIEW UX');
 
-      await sleep(700);
+      await sleep(750);
       const pendingTasks = tasks.filter(t => t.status !== 'DONE');
       const nextPriority = pendingTasks.length > 0 ? pendingTasks[0].title : 'Semua item sprint selesai — fokus pemantauan harian';
-      setAgentState('pm', 'WORKING', `Mengunci prioritas sprint: ${nextPriority}`, 85);
+      setAgentState('pm', 'WORKING', `Mengunci prioritas sprint: ${nextPriority}`, 85, 'UX lolos! Teruskan ke Engineer...');
       pushLog('pm', `Quality Gate lolos ✅. Prioritas aktif tim saat ini: "${nextPriority}". Meneruskan instruksi sinkronisasi data ke @NovaDev untuk refresh seluruh tampilan dashboard.`, 'PRIORITAS SPRINT');
-      setAgentState('pm', 'DONE', `Backlog terverifikasi (${pendingTasks.length} tugas aktif)`, 100);
+      activeLink = 'pm-engineer';
+      setAgentState('pm', 'DONE', `Backlog terverifikasi (${pendingTasks.length} tugas aktif)`, 100, 'Approved! @NovaDev silakan sync.');
 
       // ================= STEP 3: FULL-STACK ENGINEER =================
-      await sleep(600);
-      setAgentState('engineer', 'WORKING', 'Mengecek kesehatan API non-Binance & refresh semua modul...', 40);
+      await sleep(700);
+      setAgentState('engineer', 'WORKING', 'Mengecek kesehatan API non-Binance & refresh semua modul...', 40, 'Refresh 5 modul & cek API...');
       pushLog('engineer', `Siap @VegaPM! Menjalankan sinkronisasi data ke modul Arist MD, Astronacci Crypto, Saham Indo (IDX), dan BTC 4-Year Cycle...`, 'DEPLOY & SYNC');
 
       // Actually refresh the live TradeMaster modules!
@@ -243,8 +267,9 @@ window.TradeMasterWarRoom = (function() {
       }
       if (window.TradeMasterEphemeris) healthyModules++;
 
-      await sleep(700);
-      setAgentState('engineer', 'DONE', `Semua ${healthyModules}/5 modul tersinkron (${latency}ms)`, 100);
+      await sleep(750);
+      activeLink = 'engineer-screen';
+      setAgentState('engineer', 'DONE', `Semua ${healthyModules}/5 modul tersinkron (${latency}ms)`, 100, `Live Sync OK (${latency}ms)! 🚀`);
       pushLog('engineer', `Sinkronisasi selesai ✅! ${tickerCount || 150}+ aset live terbarui (${latency}ms), ${healthyModules}/5 modul inti sehat, cache PWA aktif. Dashboard TradeMaster siap dipantau!`, 'SYSTEM OK');
 
       // Update Deliverables Summary
@@ -258,6 +283,7 @@ window.TradeMasterWarRoom = (function() {
         modulesHealthy: `${healthyModules}/5 Modul Sehat (${tickerCount || 150}+ Aset Live)`
       };
       renderDeliverables();
+      renderVirtualRoom();
 
     } finally {
       isRunningCycle = false;
@@ -481,6 +507,223 @@ window.TradeMasterWarRoom = (function() {
     }
   }
 
+  function renderVirtualRoom() {
+    const el = document.getElementById('warroom-virtual-office');
+    if (!el) return;
+
+    const btcDisp = lastBrief.btcPrice > 0 ? formatUsd(lastBrief.btcPrice) : 'LIVE SYNC';
+    const roomBadge = isRunningCycle ? '⚡ SPRINT UPDATE AKTIF' : '🟢 TRADING FLOOR LIVE';
+    const roomBadgeCol = isRunningCycle ? '#f59e0b' : '#10b981';
+
+    const aWork = AGENTS.analyst.status === 'WORKING';
+    const pWork = AGENTS.pm.status === 'WORKING';
+    const eWork = AGENTS.engineer.status === 'WORKING';
+
+    const trunc = (str, n = 34) => (str && str.length > n ? str.slice(0, n - 1) + '…' : (str || ''));
+
+    el.innerHTML = `
+      <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 16px; padding: 14px; box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 1.05rem;">🏢</span>
+            <span style="font-weight: 800; font-size: 0.92rem; color: #0f172a;">Virtual Office — TradeMaster AI Trading Floor</span>
+          </div>
+          <span style="font-size: 0.7rem; color: #64748b; font-weight: 600;">💡 Klik karakter agen di ruangan untuk menyapa / cek status</span>
+        </div>
+
+        <div style="width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; background: #f8fafc;">
+          <svg viewBox="0 0 900 410" style="width: 100%; height: auto; display: block;" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="vrFloorGrid" width="36" height="36" patternUnits="userSpaceOnUse">
+                <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#e2e8f0" stroke-width="1"/>
+              </pattern>
+              <linearGradient id="vrWallGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f1f5f9"/>
+                <stop offset="100%" stop-color="#e2e8f0"/>
+              </linearGradient>
+              <filter id="vrShadow" x="-10%" y="-10%" width="120%" height="120%">
+                <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.09"/>
+              </filter>
+            </defs>
+
+            <!-- Floor & Back Wall -->
+            <rect x="0" y="0" width="900" height="118" fill="url(#vrWallGrad)"/>
+            <rect x="0" y="118" width="900" height="292" fill="#f8fafc"/>
+            <rect x="0" y="118" width="900" height="292" fill="url(#vrFloorGrid)"/>
+            <line x1="0" y1="118" x2="900" y2="118" stroke="#cbd5e1" stroke-width="3"/>
+
+            <!-- Decorative Plants -->
+            <g transform="translate(36, 92)">
+              <rect x="6" y="20" width="22" height="20" rx="4" fill="#d97706"/>
+              <circle cx="17" cy="14" r="14" fill="#10b981"/>
+              <circle cx="8" cy="18" r="9" fill="#059669"/>
+              <circle cx="26" cy="18" r="9" fill="#34d399"/>
+            </g>
+            <g transform="translate(830, 92)">
+              <rect x="6" y="20" width="22" height="20" rx="4" fill="#d97706"/>
+              <circle cx="17" cy="14" r="14" fill="#10b981"/>
+              <circle cx="8" cy="18" r="9" fill="#059669"/>
+              <circle cx="26" cy="18" r="9" fill="#34d399"/>
+            </g>
+
+            <!-- BIG LIVE TRADING WALL SCREEN (Top Center) -->
+            <g transform="translate(265, 14)" filter="url(#vrShadow)">
+              <rect x="0" y="0" width="370" height="90" rx="10" fill="#0f172a" stroke="#334155" stroke-width="3"/>
+              <rect x="10" y="10" width="350" height="70" rx="6" fill="#1e293b"/>
+              <!-- Live Status Pill -->
+              <rect x="18" y="16" width="136" height="18" rx="9" fill="${roomBadgeCol}22" stroke="${roomBadgeCol}" stroke-width="1"/>
+              <text x="86" y="28" text-anchor="middle" fill="${roomBadgeCol}" font-size="9.5" font-weight="800" font-family="sans-serif">${roomBadge}</text>
+              <text x="350" y="28" text-anchor="end" fill="#94a3b8" font-size="9.5" font-weight="700" font-family="monospace">${lastBrief.updatedAt}</text>
+              <!-- Wall Metrics -->
+              <text x="20" y="54" fill="#34d399" font-size="16" font-weight="900" font-family="monospace">BTC ${btcDisp}</text>
+              <text x="20" y="71" fill="#94a3b8" font-size="10" font-weight="700" font-family="sans-serif">IHSG 7.320 · Astronacci Ephemeris Active</text>
+              <!-- Mini Candlestick Chart -->
+              <g transform="translate(248, 38)">
+                <rect x="0" y="18" width="8" height="16" rx="1.5" fill="#ef4444"/>
+                <rect x="14" y="12" width="8" height="20" rx="1.5" fill="#10b981"/>
+                <rect x="28" y="15" width="8" height="14" rx="1.5" fill="#10b981"/>
+                <rect x="42" y="8" width="8" height="22" rx="1.5" fill="#10b981"/>
+                <rect x="56" y="11" width="8" height="15" rx="1.5" fill="#ef4444"/>
+                <rect x="70" y="4" width="8" height="26" rx="1.5" fill="#34d399"/>
+                <rect x="84" y="0" width="8" height="28" rx="1.5" fill="#10b981"/>
+              </g>
+            </g>
+
+            <!-- Kanban Board (Left-Center Wall) -->
+            <g transform="translate(95, 24)">
+              <rect x="0" y="0" width="128" height="72" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+              <text x="64" y="15" text-anchor="middle" fill="#475569" font-size="8.5" font-weight="800" font-family="sans-serif">SPRINT KANBAN</text>
+              <rect x="10" y="22" width="32" height="16" rx="3" fill="#fef3c7"/>
+              <rect x="48" y="22" width="32" height="16" rx="3" fill="#e0e7ff"/>
+              <rect x="86" y="22" width="32" height="16" rx="3" fill="#d1fae5"/>
+              <rect x="10" y="44" width="32" height="16" rx="3" fill="#fee2e2"/>
+              <rect x="48" y="44" width="32" height="16" rx="3" fill="#d1fae5"/>
+              <rect x="86" y="44" width="32" height="16" rx="3" fill="#d1fae5"/>
+            </g>
+
+            <!-- Server Rack (Right Wall near Engineer) -->
+            <g transform="translate(690, 22)">
+              <rect x="0" y="0" width="110" height="78" rx="6" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+              <text x="55" y="14" text-anchor="middle" fill="#94a3b8" font-size="8" font-weight="800" font-family="monospace">OKX / HL API</text>
+              <rect x="10" y="20" width="90" height="12" rx="2" fill="#334155"/>
+              <circle cx="20" cy="26" r="3" fill="#10b981" class="vr-led-1"/>
+              <circle cx="30" cy="26" r="3" fill="#38bdf8" class="vr-led-2"/>
+              <rect x="10" y="38" width="90" height="12" rx="2" fill="#334155"/>
+              <circle cx="20" cy="44" r="3" fill="#10b981" class="vr-led-2"/>
+              <circle cx="30" cy="44" r="3" fill="#a855f7" class="vr-led-3"/>
+              <rect x="10" y="56" width="90" height="12" rx="2" fill="#334155"/>
+              <circle cx="20" cy="62" r="3" fill="#10b981" class="vr-led-3"/>
+              <circle cx="30" cy="62" r="3" fill="#f59e0b" class="vr-led-1"/>
+            </g>
+
+            <!-- FLOOR COLLABORATION PATHS (Connecting the 3 Desks) -->
+            <path d="M 245 275 L 365 275" stroke="${activeLink === 'analyst-pm' ? '#059669' : '#cbd5e1'}" stroke-width="${activeLink === 'analyst-pm' ? '4' : '2'}" stroke-dasharray="6 5"/>
+            <path d="M 535 275 L 655 275" stroke="${activeLink === 'pm-engineer' ? '#4f46e5' : '#cbd5e1'}" stroke-width="${activeLink === 'pm-engineer' ? '4' : '2'}" stroke-dasharray="6 5"/>
+            <path d="M 730 190 L 635 104" stroke="${activeLink === 'engineer-screen' ? '#0284c7' : '#cbd5e1'}" stroke-width="${activeLink === 'engineer-screen' ? '3.5' : '1.5'}" stroke-dasharray="5 5"/>
+
+            <!-- ==================== DESK 1: ANALYST / TRADER (LEFT) ==================== -->
+            <g transform="translate(75, 195)" style="cursor: pointer;" onclick="TradeMasterWarRoom.pingAgent('analyst')">
+              <!-- Active Glow Ring -->
+              ${aWork ? `<ellipse cx="95" cy="95" rx="92" ry="52" fill="#10b98122" stroke="#10b981" stroke-width="2" class="vr-pulse-ring"/>` : ''}
+              <!-- Rug -->
+              <rect x="10" y="38" width="170" height="125" rx="14" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1.5"/>
+              <!-- Agent Avatar -->
+              <g class="${aWork ? 'vr-agent-working' : 'vr-agent-idle'}" transform="translate(67, 20)">
+                <circle cx="28" cy="22" r="16" fill="#fde68a" stroke="#0f172a" stroke-width="2"/>
+                <path d="M 12 20 C 12 6, 44 6, 44 20" fill="#065f46"/>
+                <!-- Headset -->
+                <path d="M 10 22 C 10 4, 46 4, 46 22" fill="none" stroke="#059669" stroke-width="3"/>
+                <circle cx="22" cy="23" r="2" fill="#0f172a"/>
+                <circle cx="34" cy="23" r="2" fill="#0f172a"/>
+                <path d="M 24 29 Q 28 32 32 29" fill="none" stroke="#0f172a" stroke-width="1.5"/>
+                <!-- Body -->
+                <rect x="10" y="38" width="36" height="28" rx="10" fill="#059669"/>
+              </g>
+              <!-- Desk -->
+              <rect x="20" y="74" width="150" height="44" rx="8" fill="#ffffff" stroke="#059669" stroke-width="2" filter="url(#vrShadow)"/>
+              <!-- Dual Trading Monitors -->
+              <rect x="34" y="56" width="52" height="30" rx="4" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+              <path d="M 40 78 L 50 70 L 58 74 L 70 63 L 80 66" fill="none" stroke="#34d399" stroke-width="2"/>
+              <rect x="96" y="56" width="52" height="30" rx="4" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+              <circle cx="122" cy="71" r="8" fill="none" stroke="#fbbf24" stroke-width="1.5"/>
+              <circle cx="122" cy="71" r="3" fill="#38bdf8"/>
+              <!-- Nameplate -->
+              <rect x="24" y="128" width="142" height="26" rx="8" fill="#059669"/>
+              <text x="95" y="145" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" font-family="sans-serif">📊 AstraQuant · Analyst</text>
+              <!-- Speech Bubble -->
+              <g class="vr-speech-bubble" transform="translate(-8, -36)">
+                <rect x="0" y="0" width="206" height="32" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.8" filter="url(#vrShadow)"/>
+                <text x="103" y="20" text-anchor="middle" fill="#065f46" font-size="9.5" font-weight="700" font-family="sans-serif">${trunc(activeSpeech.analyst, 33)}</text>
+              </g>
+            </g>
+
+            <!-- ==================== DESK 2: PRODUCT MANAGER (CENTER) ==================== -->
+            <g transform="translate(355, 195)" style="cursor: pointer;" onclick="TradeMasterWarRoom.pingAgent('pm')">
+              ${pWork ? `<ellipse cx="95" cy="95" rx="92" ry="52" fill="#4f46e522" stroke="#4f46e5" stroke-width="2" class="vr-pulse-ring"/>` : ''}
+              <rect x="10" y="38" width="170" height="125" rx="14" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1.5"/>
+              <!-- Agent Avatar -->
+              <g class="${pWork ? 'vr-agent-working' : 'vr-agent-idle'}" transform="translate(67, 20)">
+                <circle cx="28" cy="22" r="16" fill="#fed7aa" stroke="#0f172a" stroke-width="2"/>
+                <path d="M 12 20 C 12 4, 44 4, 44 20" fill="#312e81"/>
+                <!-- Glasses -->
+                <rect x="17" y="19" width="9" height="6" rx="2" fill="none" stroke="#0f172a" stroke-width="1.5"/>
+                <rect x="30" y="19" width="9" height="6" rx="2" fill="none" stroke="#0f172a" stroke-width="1.5"/>
+                <line x1="26" y1="22" x2="30" y2="22" stroke="#0f172a" stroke-width="1.5"/>
+                <path d="M 24 29 Q 28 32 32 29" fill="none" stroke="#0f172a" stroke-width="1.5"/>
+                <rect x="10" y="38" width="36" height="28" rx="10" fill="#4f46e5"/>
+              </g>
+              <!-- Desk -->
+              <rect x="20" y="74" width="150" height="44" rx="8" fill="#ffffff" stroke="#4f46e5" stroke-width="2" filter="url(#vrShadow)"/>
+              <!-- Laptop & Notepad -->
+              <rect x="44" y="56" width="60" height="30" rx="4" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+              <rect x="50" y="62" width="22" height="6" rx="1.5" fill="#818cf8"/>
+              <rect x="50" y="72" width="46" height="4" rx="1.5" fill="#34d399"/>
+              <rect x="50" y="79" width="34" height="4" rx="1.5" fill="#94a3b8"/>
+              <rect x="116" y="66" width="28" height="22" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.2"/>
+              <!-- Nameplate -->
+              <rect x="24" y="128" width="142" height="26" rx="8" fill="#4f46e5"/>
+              <text x="95" y="145" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" font-family="sans-serif">📋 VegaPM · Product Mgr</text>
+              <!-- Speech Bubble -->
+              <g class="vr-speech-bubble" transform="translate(-8, -36)">
+                <rect x="0" y="0" width="206" height="32" rx="10" fill="#ffffff" stroke="#4f46e5" stroke-width="1.8" filter="url(#vrShadow)"/>
+                <text x="103" y="20" text-anchor="middle" fill="#3730a3" font-size="9.5" font-weight="700" font-family="sans-serif">${trunc(activeSpeech.pm, 33)}</text>
+              </g>
+            </g>
+
+            <!-- ==================== DESK 3: FULL-STACK ENGINEER (RIGHT) ==================== -->
+            <g transform="translate(635, 195)" style="cursor: pointer;" onclick="TradeMasterWarRoom.pingAgent('engineer')">
+              ${eWork ? `<ellipse cx="95" cy="95" rx="92" ry="52" fill="#0284c722" stroke="#0284c7" stroke-width="2" class="vr-pulse-ring"/>` : ''}
+              <rect x="10" y="38" width="170" height="125" rx="14" fill="#f0f9ff" stroke="#bae6fd" stroke-width="1.5"/>
+              <!-- Agent Avatar -->
+              <g class="${eWork ? 'vr-agent-working' : 'vr-agent-idle'}" transform="translate(67, 20)">
+                <circle cx="28" cy="22" r="16" fill="#fde68a" stroke="#0f172a" stroke-width="2"/>
+                <path d="M 12 20 C 12 5, 44 5, 44 20" fill="#0f172a"/>
+                <circle cx="22" cy="23" r="2" fill="#0f172a"/>
+                <circle cx="34" cy="23" r="2" fill="#0f172a"/>
+                <path d="M 24 29 Q 28 32 32 29" fill="none" stroke="#0f172a" stroke-width="1.5"/>
+                <rect x="10" y="38" width="36" height="28" rx="10" fill="#0284c7"/>
+              </g>
+              <!-- Desk -->
+              <rect x="20" y="74" width="150" height="44" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="2" filter="url(#vrShadow)"/>
+              <!-- Wide Coding Monitor -->
+              <rect x="34" y="54" width="114" height="32" rx="4" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+              <text x="42" y="67" fill="#38bdf8" font-size="8.5" font-family="monospace">&gt; sync_api.okx()</text>
+              <text x="42" y="79" fill="#34d399" font-size="8.5" font-family="monospace">OK ${lastBrief.apiLatencyMs || 165}ms ✓</text>
+              <!-- Nameplate -->
+              <rect x="24" y="128" width="142" height="26" rx="8" fill="#0284c7"/>
+              <text x="95" y="145" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" font-family="sans-serif">💻 NovaDev · Full-Stack</text>
+              <!-- Speech Bubble -->
+              <g class="vr-speech-bubble" transform="translate(-8, -36)">
+                <rect x="0" y="0" width="206" height="32" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.8" filter="url(#vrShadow)"/>
+                <text x="103" y="20" text-anchor="middle" fill="#0369a1" font-size="9.5" font-weight="700" font-family="sans-serif">${trunc(activeSpeech.engineer, 33)}</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+      </div>
+    `;
+  }
+
   let hasInitialized = false;
   function refresh() {
     if (!hasInitialized) {
@@ -488,6 +731,7 @@ window.TradeMasterWarRoom = (function() {
       hasInitialized = true;
     }
     renderControlBar();
+    renderVirtualRoom();
     renderAgentCards();
     renderFeed();
     renderDeliverables();
@@ -499,6 +743,7 @@ window.TradeMasterWarRoom = (function() {
     toggleAutoMode,
     addTask,
     toggleTaskStatus,
-    sendBriefToTelegram
+    sendBriefToTelegram,
+    pingAgent
   };
 })();
