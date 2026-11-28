@@ -3,8 +3,18 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TradeMaster — Personal Trading & Investing Strategy Terminal</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>TradeMaster — Crypto & Astronacci App</title>
+
+  <!-- Android / iOS PWA App Manifest & Native Meta Tags -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="TradeMaster">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
   
   <!-- Premium Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=5.8">
+  <link rel="stylesheet" href="src/styles/main.css?v=6.0">
 </head>
 <body>
   <div class="app-container">
@@ -91,14 +101,18 @@
           </div>
         </div>
         
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap: wrap;">
-          <button id="top-btc-reversal-badge" class="btn-topbar-lock" onclick="navigateTo('astronacci')" style="border-color: #6ee7b7; color: #047857; background: #ecfdf5; font-weight: 700; cursor: pointer; padding: 6px 12px; border-radius: 8px;" title="Lihat Kalender Time Support & Reversal BTC (Astronacci)">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap: wrap;">
+          <button id="top-btc-reversal-badge" class="btn-topbar-lock" onclick="navigateTo('astronacci')" style="border-color: #6ee7b7; color: #047857; background: #ecfdf5; font-weight: 700; cursor: pointer; padding: 6px 10px; border-radius: 8px; font-size: 0.78rem;" title="Lihat Kalender Time Support & Reversal BTC (Astronacci)">
             <span>⏳</span>
-            <span>BTC Reversal: <b>9 Des 2026</b></span>
+            <span>BTC Reversal: <b>9 Des</b></span>
           </button>
-          <button class="btn-topbar-lock" onclick="(window.openTelegramModal || (window.TradeMasterApp && TradeMasterApp.openTelegramModal))()" style="border-color: #bae6fd; color: #0369a1; background: #f0f9ff; font-weight: 700; cursor: pointer; padding: 6px 12px; border-radius: 8px;" title="Setup Notifikasi Telegram">
+          <button id="btn-install-pwa" class="btn-topbar-lock" onclick="window.triggerPwaInstall()" style="border-color: #c7d2fe; color: #4338ca; background: #eef2ff; font-weight: 700; cursor: pointer; padding: 6px 10px; border-radius: 8px; font-size: 0.78rem;" title="Install TradeMaster ke Layar Utama HP Android Anda">
+            <span>📲</span>
+            <span>Install App</span>
+          </button>
+          <button class="btn-topbar-lock" onclick="(window.openTelegramModal || (window.TradeMasterApp && TradeMasterApp.openTelegramModal))()" style="border-color: #bae6fd; color: #0369a1; background: #f0f9ff; font-weight: 700; cursor: pointer; padding: 6px 10px; border-radius: 8px; font-size: 0.78rem;" title="Setup Notifikasi Telegram">
             <span>✈️</span>
-            <span>Telegram Bot</span>
+            <span>Telegram</span>
           </button>
         </div>
       </header>
@@ -1412,7 +1426,7 @@
           </div>
 
           <!-- Top 3 Financial Astrology & Time Cycle Cards -->
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin-bottom: 24px;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin-bottom: 22px;">
             <div id="astro-lunar-card" class="whale-hub-card" style="padding: 18px;">
               <div style="color: var(--text-muted); font-size: 0.8rem;">Menghitung fase bulan astronomis...</div>
             </div>
@@ -1421,6 +1435,31 @@
             </div>
             <div id="astro-fibtime-card" class="whale-hub-card" style="padding: 18px;">
               <div style="color: var(--text-muted); font-size: 0.8rem;">Menghitung Fibonacci Time Cluster...</div>
+            </div>
+          </div>
+
+          <!-- Real Planetary Ephemeris & Aspect Radar (Sun, Mercury, Venus, Mars, Jupiter, Saturn) -->
+          <div class="whale-hub-card" style="padding: 22px; margin-bottom: 22px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
+              <div>
+                <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+                  <span>🪐</span> Planetary Ephemeris &amp; Aspek Planet Asli (35 Hari ke Depan)
+                </h3>
+                <p style="font-size: 0.76rem; color: var(--text-muted); margin-top: 2px;">
+                  Posisi zodiak geosentris &amp; sudut aspek mayor (<i>Conjunction 0°, Square 90°, Trine 120°, Opposition 180°</i>) yang dipakai di metode <b>Financial Astrology Astronacci</b>.
+                </p>
+              </div>
+              <span class="whale-gold-badge">Ephemeris Live</span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
+              <div>
+                <div style="font-size: 0.72rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">Posisi Planet Hari Ini (Geosentris)</div>
+                <div id="astro-ephemeris-positions" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px;"></div>
+              </div>
+              <div>
+                <div style="font-size: 0.72rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">Aspek Planet Terdekat (Pemicu Reversal / Volatilitas)</div>
+                <div id="astro-ephemeris-aspects" style="display: flex; flex-direction: column; gap: 8px;"></div>
+              </div>
             </div>
           </div>
 
@@ -1911,20 +1950,59 @@
     </div>
   </div>
 
+  <!-- Modal Analisa 90 Hari Asli Per Koin (Swing High/Low + Fib + RSI Live) -->
+  <div id="modal-coin-90d-analysis" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 99999999; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box;">
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 25px 60px rgba(15, 23, 42, 0.22); width: 100%; max-width: 560px; padding: 22px; max-height: 90vh; overflow-y: auto; color: #0f172a; box-sizing: border-box;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
+        <h3 id="modal-90d-title" style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0;">🔬 Analisa 90 Hari Asli</h3>
+        <button type="button" onclick="TradeMasterAstronacci.closeReal90DayModal()" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.25rem; font-weight: 700;">✕</button>
+      </div>
+      <div id="modal-90d-body"></div>
+      <div style="margin-top: 16px; text-align: right;">
+        <button type="button" onclick="TradeMasterAstronacci.closeReal90DayModal()" class="btn btn-secondary" style="padding: 8px 16px; border-radius: 8px; cursor: pointer;">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Native Android-Style Mobile Bottom Navigation Bar -->
+  <nav class="mobile-bottom-nav" aria-label="Navigasi Aplikasi">
+    <button type="button" class="mobile-nav-btn active" data-page="contrarian" onclick="navigateTo('contrarian')">
+      <span class="m-icon">🎯</span>
+      <span>Arist MD</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-page="astronacci" onclick="navigateTo('astronacci')">
+      <span class="m-icon">🌙</span>
+      <span>Astronacci</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-page="cycle" onclick="navigateTo('cycle')">
+      <span class="m-icon">⏳</span>
+      <span>4Y Cycle</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-page="dashboard" onclick="navigateTo('dashboard')">
+      <span class="m-icon">🐋</span>
+      <span>Whale</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-page="telegram" onclick="navigateTo('telegram')">
+      <span class="m-icon">✈️</span>
+      <span>Telegram</span>
+    </button>
+  </nav>
+
   <!-- CDN Third-Party Libraries -->
   <script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=5.8"></script>
-  <script src="src/js/api.js?v=5.8"></script>
-  <script src="src/js/ta.js?v=5.8"></script>
-  <script src="src/js/impact.js?v=5.8"></script>
-  <script src="src/js/macro.js?v=5.8"></script>
-  <script src="src/js/contrarian.js?v=5.8"></script>
-  <script src="src/js/astronacci.js?v=5.8"></script>
-  <script src="src/js/cycle.js?v=5.8"></script>
-  <script src="src/js/app.js?v=5.8"></script>
+  <script src="src/js/auth.js?v=6.0"></script>
+  <script src="src/js/api.js?v=6.0"></script>
+  <script src="src/js/ta.js?v=6.0"></script>
+  <script src="src/js/impact.js?v=6.0"></script>
+  <script src="src/js/macro.js?v=6.0"></script>
+  <script src="src/js/contrarian.js?v=6.0"></script>
+  <script src="src/js/ephemeris.js?v=6.0"></script>
+  <script src="src/js/astronacci.js?v=6.0"></script>
+  <script src="src/js/cycle.js?v=6.0"></script>
+  <script src="src/js/app.js?v=6.0"></script>
 
   <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
   <script>
@@ -1947,13 +2025,16 @@
       // Global Bulletproof Navigation Handler
       window.navigateTo = function(pageId, assetSymbol) {
         console.log('Navigating to page:', pageId);
-        // 1. Toggle Active Nav Item
+        // 1. Toggle Active Nav Item (Desktop Sidebar + Mobile Bottom Nav)
         document.querySelectorAll('.nav-item').forEach(item => {
           item.classList.remove('active');
           const oc = item.getAttribute('onclick') || '';
           if (oc.includes("'" + pageId + "'") || oc.includes('"' + pageId + '"')) {
             item.classList.add('active');
           }
+        });
+        document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-page') === pageId);
         });
 
         // 2. Toggle Active Page Section
@@ -2341,7 +2422,37 @@
             else if (tick.symbol === 'SOL') renderSingleTopbarTicker('top-sol-ticker', 'SOL', tick);
           });
         }
+
+        // Register PWA Service Worker for Android App Installability
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.register('./sw.js').catch((err) => {
+            console.warn('SW registration skipped:', err);
+          });
+        }
       });
+
+      // Native Android PWA Install Prompt Handler
+      let deferredInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const btn = document.getElementById('btn-install-pwa');
+        if (btn) btn.style.display = 'inline-flex';
+      });
+
+      window.triggerPwaInstall = async function() {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          const { outcome } = await deferredInstallPrompt.userChoice;
+          if (outcome === 'accepted') {
+            deferredInstallPrompt = null;
+            const btn = document.getElementById('btn-install-pwa');
+            if (btn) btn.innerHTML = '<span>✅</span><span>Terinstall</span>';
+          }
+        } else {
+          alert('📲 Cara Install TradeMaster di HP Android:\n\n1. Buka link ini menggunakan Google Chrome di HP Android Anda.\n2. Ketuk ikon titik tiga (⋮) di pojok kanan atas Chrome.\n3. Pilih "Tambahkan ke layar utama" atau "Install App" (Instal Aplikasi).\n4. Ikon aplikasi TradeMaster akan langsung muncul di layar HP Anda seperti aplikasi asli!');
+        }
+      };
     })();
   </script>
 

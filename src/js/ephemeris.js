@@ -1,0 +1,186 @@
+/* C:\Users\surya\.gemini\antigravity\scratch\trademaster\src\js\ephemeris.js */
+/* Pure-JS Astronomical Planetary Ephemeris Engine (Geocentric Ecliptic Longitudes, Zodiac Signs, Major Aspects & Ingresses) */
+
+window.TradeMasterEphemeris = (function() {
+  'use strict';
+
+  const DEG2RAD = Math.PI / 180;
+  const RAD2DEG = 180 / Math.PI;
+
+  const ZODIAC = [
+    { name: 'Aries', symbol: '♈' },
+    { name: 'Taurus', symbol: '♉' },
+    { name: 'Gemini', symbol: '♊' },
+    { name: 'Cancer', symbol: '♋' },
+    { name: 'Leo', symbol: '♌' },
+    { name: 'Virgo', symbol: '♍' },
+    { name: 'Libra', symbol: '♎' },
+    { name: 'Scorpio', symbol: '♏' },
+    { name: 'Sagittarius', symbol: '♐' },
+    { name: 'Capricorn', symbol: '♑' },
+    { name: 'Aquarius', symbol: '♒' },
+    { name: 'Pisces', symbol: '♓' }
+  ];
+
+  // Simplified J2000 Keplerian orbital elements (Paul Schlyter / NASA JPL approximations, accurate ~0.5°–1.5°)
+  const PLANET_ELEMENTS = {
+    Mercury: { N0: 48.3313, Nd: 3.24587e-5, i0: 7.0047, id: 5.00e-8, w0: 29.1241, wd: 1.01444e-5, a: 0.387098, e0: 0.205635, ed: 5.59e-10, M0: 168.6562, Md: 4.0923344368, emoji: '☿️' },
+    Venus:   { N0: 76.6799, Nd: 2.46590e-5, i0: 3.3946, id: 2.75e-8, w0: 54.8910, wd: 1.38374e-5, a: 0.723330, e0: 0.006773, ed: -1.302e-9, M0: 48.0052,  Md: 1.6021302244, emoji: '♀️' },
+    Mars:    { N0: 49.5574, Nd: 2.11081e-5, i0: 1.8497, id: -1.78e-8, w0: 286.5016, wd: 2.92961e-5, a: 1.523688, e0: 0.093405, ed: 2.516e-9, M0: 18.6021,  Md: 0.5240207766, emoji: '♂️' },
+    Jupiter: { N0: 100.4542, Nd: 2.76854e-5, i0: 1.3030, id: -1.557e-7, w0: 273.8777, wd: 1.64505e-5, a: 5.20256, e0: 0.048498, ed: 4.469e-9, M0: 19.8950,  Md: 0.0830853001, emoji: '♃' },
+    Saturn:  { N0: 113.6634, Nd: 2.38980e-5, i0: 2.4886, id: -1.081e-7, w0: 339.3939, wd: 2.97661e-5, a: 9.55475, e0: 0.055546, ed: -9.499e-9, M0: 316.9670, Md: 0.0334442282, emoji: '♄' }
+  };
+
+  function normDeg(deg) {
+    return ((deg % 360) + 360) % 360;
+  }
+
+  // Days since J2000.0 (2000-01-01 12:00 UTC -> Schlyter d = days from 1999-12-31 00:00 UTC)
+  function daysSinceEpoch(date) {
+    const ref = Date.UTC(1999, 11, 31, 0, 0, 0);
+    return (date.getTime() - ref) / 86400000;
+  }
+
+  function getSunHelioEarthPos(d) {
+    const w = 282.9404 + 4.70935e-5 * d;
+    const e = 0.016709 - 1.151e-9 * d;
+    const M = normDeg(356.0470 + 0.9856002585 * d);
+    const E = M + RAD2DEG * e * Math.sin(M * DEG2RAD) * (1 + e * Math.cos(M * DEG2RAD));
+    const xv = Math.cos(E * DEG2RAD) - e;
+    const yv = Math.sqrt(1 - e * e) * Math.sin(E * DEG2RAD);
+    const v = Math.atan2(yv, xv) * RAD2DEG;
+    const r = Math.sqrt(xv * xv + yv * yv);
+    const lonsun = normDeg(v + w);
+    return {
+      sunLon: lonsun,
+      xs: r * Math.cos(lonsun * DEG2RAD),
+      ys: r * Math.sin(lonsun * DEG2RAD)
+    };
+  }
+
+  function getPlanetGeocentricLon(name, d, sunObj) {
+    const el = PLANET_ELEMENTS[name];
+    const N = normDeg(el.N0 + el.Nd * d);
+    const i = el.i0 + el.id * d;
+    const w = normDeg(el.w0 + el.wd * d);
+    const a = el.a;
+    const e = el.e0 + el.ed * d;
+    const M = normDeg(el.M0 + el.Md * d);
+
+    // Solve Kepler's equation (2 iterations)
+    let E = M + RAD2DEG * e * Math.sin(M * DEG2RAD) * (1 + e * Math.cos(M * DEG2RAD));
+    for (let k = 0; k < 2; k++) {
+      E = E - (E - RAD2DEG * e * Math.sin(E * DEG2RAD) - M) / (1 - e * Math.cos(E * DEG2RAD));
+    }
+
+    const xv = a * (Math.cos(E * DEG2RAD) - e);
+    const yv = a * (Math.sqrt(1 - e * e) * Math.sin(E * DEG2RAD));
+    const v = Math.atan2(yv, xv) * RAD2DEG;
+    const r = Math.sqrt(xv * xv + yv * yv);
+
+    const vw = (v + w) * DEG2RAD;
+    const Nr = N * DEG2RAD;
+    const ir = i * DEG2RAD;
+
+    const xh = r * (Math.cos(Nr) * Math.cos(vw) - Math.sin(Nr) * Math.sin(vw) * Math.cos(ir));
+    const yh = r * (Math.sin(Nr) * Math.cos(vw) + Math.cos(Nr) * Math.sin(vw) * Math.cos(ir));
+
+    // Geocentric coordinates = heliocentric planet + geocentric sun
+    const xg = xh + sunObj.xs;
+    const yg = yh + sunObj.ys;
+    return normDeg(Math.atan2(yg, xg) * RAD2DEG);
+  }
+
+  function formatZodiac(lon) {
+    const idx = Math.floor(lon / 30) % 12;
+    const deg = (lon % 30).toFixed(1);
+    return {
+      sign: ZODIAC[idx].name,
+      symbol: ZODIAC[idx].symbol,
+      degree: deg,
+      text: `${ZODIAC[idx].symbol} ${ZODIAC[idx].name} ${deg}°`
+    };
+  }
+
+  function getAllPositions(date = new Date()) {
+    const d = daysSinceEpoch(date);
+    const sunObj = getSunHelioEarthPos(d);
+
+    const positions = [
+      { name: 'Sun', emoji: '☀️', lon: sunObj.sunLon, zodiac: formatZodiac(sunObj.sunLon) }
+    ];
+
+    ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'].forEach(p => {
+      const lon = getPlanetGeocentricLon(p, d, sunObj);
+      positions.push({
+        name: p,
+        emoji: PLANET_ELEMENTS[p].emoji,
+        lon,
+        zodiac: formatZodiac(lon)
+      });
+    });
+
+    return positions;
+  }
+
+  function angleDiff(a, b) {
+    let diff = Math.abs(a - b) % 360;
+    if (diff > 180) diff = 360 - diff;
+    return diff;
+  }
+
+  const MAJOR_ASPECTS = [
+    { name: 'Conjunction', angle: 0, symbol: '☌', impact: 'Titik Balik Energi Baru (Reversal Kuat)', color: '#4f46e5', bg: '#eef2ff' },
+    { name: 'Square', angle: 90, symbol: '□', impact: 'Tekanan & Volatilitas Tajam (Waspada Swing)', color: '#dc2626', bg: '#fef2f2' },
+    { name: 'Trine', angle: 120, symbol: '△', impact: 'Harmoni & Kelanjutan Tren Sehat (Bullish Flow)', color: '#059669', bg: '#ecfdf5' },
+    { name: 'Opposition', angle: 180, symbol: '☍', impact: 'Puncak Ketegangan Pasar (Major Top/Bottom)', color: '#d97706', bg: '#fffbeb' }
+  ];
+
+  // Scan active aspects today & upcoming exact planetary aspects in next 35 days
+  function getUpcomingAspects(startDate = new Date(), daysAhead = 35) {
+    const events = [];
+    const seenKeys = new Set();
+
+    for (let offset = 0; offset <= daysAhead; offset++) {
+      const checkDate = new Date(startDate.getTime() + offset * 86400000);
+      const pos = getAllPositions(checkDate);
+
+      for (let i = 0; i < pos.length; i++) {
+        for (let j = i + 1; j < pos.length; j++) {
+          const p1 = pos[i];
+          const p2 = pos[j];
+          // Focus on high-impact pairs (at least one fast/personal planet Sun/Venus/Mars + major planet)
+          const diff = angleDiff(p1.lon, p2.lon);
+
+          for (const asp of MAJOR_ASPECTS) {
+            const orb = Math.abs(diff - asp.angle);
+            if (orb <= 1.2) {
+              const key = `${p1.name}-${p2.name}-${asp.name}`;
+              if (!seenKeys.has(key)) {
+                seenKeys.add(key);
+                events.push({
+                  date: checkDate,
+                  daysAway: offset,
+                  pair: `${p1.emoji} ${p1.name} ${asp.symbol} ${p2.emoji} ${p2.name}`,
+                  aspectName: `${asp.name} (${asp.angle}°)`,
+                  orb: orb.toFixed(1),
+                  impact: asp.impact,
+                  color: asp.color,
+                  bg: asp.bg
+                });
+              }
+            }
+          }
+        }
+      }
+    }
+
+    events.sort((a, b) => a.daysAway - b.daysAway);
+    return events.slice(0, 8);
+  }
+
+  return {
+    getAllPositions,
+    getUpcomingAspects
+  };
+})();

@@ -365,9 +365,14 @@ window.TradeMasterAstronacci = (function() {
             <div style="font-size: 0.7rem; color: #047857; font-weight: 800;">TP2: $${formatPrice(f.tp2)}</div>
           </td>
           <td style="padding: 10px 12px; text-align: center;">
-            <button type="button" onclick="TradeMasterAstronacci.sendToTelegram(${origIdx})" style="padding: 5px 10px; font-size: 0.7rem; font-weight: 700; border-radius: 6px; background: #f0f9ff; border: 1px solid #0284c7; color: #0369a1; cursor: pointer;">
-              ✈️ Alert
-            </button>
+            <div style="display: flex; gap: 5px; justify-content: center; flex-wrap: wrap;">
+              <button type="button" onclick="TradeMasterAstronacci.openReal90DayAnalysis('${f.symbol}')" style="padding: 5px 9px; font-size: 0.7rem; font-weight: 700; border-radius: 6px; background: #eef2ff; border: 1px solid var(--primary); color: var(--primary); cursor: pointer;" title="Analisa 90 Candle Harian Asli (Swing High/Low + Fib + RSI)">
+                🔬 90H Live
+              </button>
+              <button type="button" onclick="TradeMasterAstronacci.sendToTelegram(${origIdx})" style="padding: 5px 8px; font-size: 0.7rem; font-weight: 700; border-radius: 6px; background: #f0f9ff; border: 1px solid #0284c7; color: #0369a1; cursor: pointer;" title="Kirim Alert ke Telegram">
+                ✈️
+              </button>
+            </div>
           </td>
         </tr>
       `;
@@ -603,15 +608,145 @@ window.TradeMasterAstronacci = (function() {
     }
   }
 
+  function renderPlanetaryEphemeris(now = new Date()) {
+    const posEl = document.getElementById('astro-ephemeris-positions');
+    const aspEl = document.getElementById('astro-ephemeris-aspects');
+    if (!window.TradeMasterEphemeris) return;
+
+    const positions = window.TradeMasterEphemeris.getAllPositions(now);
+    const aspects = window.TradeMasterEphemeris.getUpcomingAspects(now, 35);
+
+    if (posEl) {
+      posEl.innerHTML = positions.map(p => `
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center;">
+          <div style="font-weight: 800; font-size: 0.82rem; color: var(--text-main);">${p.emoji} ${p.name}</div>
+          <div style="font-family: monospace; font-size: 0.78rem; font-weight: 700; color: var(--primary);">${p.zodiac.text}</div>
+        </div>
+      `).join('');
+    }
+
+    if (aspEl) {
+      if (aspects.length === 0) {
+        aspEl.innerHTML = `<div style="font-size: 0.8rem; color: var(--text-muted); padding: 12px;">Tidak ada aspek mayor ekstrem dalam 35 hari ke depan.</div>`;
+      } else {
+        aspEl.innerHTML = aspects.map(a => {
+          const dayTag = a.daysAway === 0 ? '🔥 HARI INI' : `H-${a.daysAway} (${formatDateID(a.date)})`;
+          return `
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: ${a.bg}; border: 1px solid #e2e8f0; flex-wrap: wrap;">
+              <div>
+                <div style="font-weight: 800; font-size: 0.82rem; color: ${a.color};">${a.pair} — ${a.aspectName}</div>
+                <div style="font-size: 0.72rem; color: #334155; margin-top: 2px;">${a.impact}</div>
+              </div>
+              <span style="background: #ffffff; color: ${a.color}; border: 1px solid #cbd5e1; padding: 3px 9px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; white-space: nowrap;">${dayTag}</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+  }
+
+  async function openReal90DayAnalysis(symbol) {
+    const modal = document.getElementById('modal-coin-90d-analysis');
+    const titleEl = document.getElementById('modal-90d-title');
+    const bodyEl = document.getElementById('modal-90d-body');
+    if (!modal || !bodyEl) return;
+
+    if (titleEl) titleEl.textContent = `🔬 Analisa 90 Hari Asli — ${symbol}/USDT`;
+    bodyEl.innerHTML = `<div style="padding: 28px; text-align: center; color: var(--text-muted); font-size: 0.85rem;">⏳ Menarik 90 candle harian asli ${symbol} dari bursa live...</div>`;
+    modal.style.display = 'flex';
+
+    try {
+      const candles = await window.TradeMasterAPI.getCryptoChartData(symbol, '1d', 90);
+      if (!Array.isArray(candles) || candles.length < 15) throw new Error('Data candle tidak cukup.');
+
+      const spot = candles[candles.length - 1].close;
+      let hi90 = candles[0], lo90 = candles[0];
+      candles.forEach(c => {
+        if (c.high > hi90.high) hi90 = c;
+        if (c.low < lo90.low) lo90 = c;
+      });
+
+      const rng = Math.max(hi90.high - lo90.low, spot * 0.01);
+      const fib382 = lo90.low + rng * 0.382;
+      const fib500 = lo90.low + rng * 0.500;
+      const fib618 = lo90.low + rng * 0.618;
+      const buyLow = lo90.low;
+      const buyHigh = lo90.low + rng * 0.15;
+      const slPrice = lo90.low * 0.965;
+
+      // Daily RSI(14)
+      let gains = 0, losses = 0;
+      const start = Math.max(1, candles.length - 14);
+      const cnt = candles.length - start;
+      for (let i = start; i < candles.length; i++) {
+        const diff = candles[i].close - candles[i - 1].close;
+        if (diff > 0) gains += diff; else losses += Math.abs(diff);
+      }
+      const rsi14 = losses === 0 ? 100 : 100 - (100 / (1 + (gains / cnt) / (losses / cnt)));
+      const rsiLabel = rsi14 <= 32 ? '🟢 Oversold (Area Murah / Siap Pantul)' : rsi14 >= 68 ? '🔴 Overbought (Rawan Koreksi)' : '🟡 Netral / Konsolidasi';
+
+      const hiDate = formatDateID(new Date(hi90.time * 1000));
+      const loDate = formatDateID(new Date(lo90.time * 1000));
+
+      bodyEl.innerHTML = `
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px;">
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px;">
+            <div style="font-size: 0.68rem; color: var(--text-muted); font-weight: 700;">HARGA LIVE</div>
+            <div style="font-size: 1.15rem; font-weight: 900; color: var(--text-main); font-family: monospace;">$${formatPrice(spot)}</div>
+          </div>
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px;">
+            <div style="font-size: 0.68rem; color: var(--text-muted); font-weight: 700;">HIGH 90 HARI (${hiDate})</div>
+            <div style="font-size: 1.05rem; font-weight: 800; color: var(--success); font-family: monospace;">$${formatPrice(hi90.high)}</div>
+          </div>
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px;">
+            <div style="font-size: 0.68rem; color: var(--text-muted); font-weight: 700;">LOW 90 HARI (${loDate})</div>
+            <div style="font-size: 1.05rem; font-weight: 800; color: var(--danger); font-family: monospace;">$${formatPrice(lo90.low)}</div>
+          </div>
+        </div>
+
+        <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; font-size: 0.8rem; color: #0c4a6e;">
+          <b>Daily RSI (14):</b> <b>${rsi14.toFixed(1)}</b> — ${rsiLabel}
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.82rem;">
+          <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 12px;">
+            <div style="font-weight: 800; color: #047857;">🟢 Harga Beli / Reversal Asli (Area Low 90H): <span style="font-family: monospace; font-size: 0.95rem;">$${formatPrice(buyLow)} – $${formatPrice(buyHigh)}</span></div>
+            <div style="color: #065f46; font-size: 0.74rem; margin-top: 3px;">Area akumulasi terbaik jika memantul menjelang New Moon (9 Des).</div>
+          </div>
+          <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 12px;">
+            <div style="font-weight: 800; color: #b91c1c;">🔴 Batas Aman (Support / Cut Loss): <span style="font-family: monospace; font-size: 0.95rem;">$${formatPrice(slPrice)}</span></div>
+            <div style="color: #7f1d1d; font-size: 0.74rem; margin-top: 3px;">Jika tutup harian di bawah angka ini, tren turun masih berlanjut (tunda beli).</div>
+          </div>
+          <div style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 10px; padding: 12px;">
+            <div style="font-weight: 800; color: #3730a3;">🚀 Konfirmasi Breakout &amp; Target Profit Asli (Fibonacci 90H):</div>
+            <div style="color: #312e81; font-size: 0.78rem; margin-top: 4px; font-family: monospace;">
+              • Konfirmasi Naik (Fib 0.382): <b>$${formatPrice(fib382)}</b><br>
+              • Target Profit 1 (Fib 0.500): <b>$${formatPrice(fib500)}</b><br>
+              • Target Profit 2 (Fib 0.618): <b>$${formatPrice(fib618)}</b>
+            </div>
+          </div>
+        </div>
+      `;
+    } catch (err) {
+      bodyEl.innerHTML = `<div style="padding: 20px; color: #b91c1c; font-size: 0.84rem;">❌ Gagal memuat candle 90 hari untuk ${symbol}: ${err.message}</div>`;
+    }
+  }
+
+  function closeReal90DayModal() {
+    const modal = document.getElementById('modal-coin-90d-analysis');
+    if (modal) modal.style.display = 'none';
+  }
+
   async function refresh() {
     const now = new Date();
     const lunar = getLunarInfo(now);
     const mercury = getMercuryStatus(now);
     const fibClusters = getUpcomingFibTimeClusters(now);
 
-    // Render BTC Time Support Calendar & astronomical cards immediately (0ms!)
+    // Render BTC Time Support Calendar, Planetary Ephemeris & astronomical cards immediately (0ms!)
     renderBtcTimeSupportRoadmap(60200, now);
     renderAstroHeader(lunar, mercury, fibClusters);
+    renderPlanetaryEphemeris(now);
 
     // Fetch ALL 150+ live non-Binance crypto prices (~160ms via OKX / Hyperliquid)
     let tickers = [];
@@ -636,6 +771,8 @@ window.TradeMasterAstronacci = (function() {
     setSearch,
     showMore,
     sendToTelegram,
-    sendBtcRoadmapToTelegram
+    sendBtcRoadmapToTelegram,
+    openReal90DayAnalysis,
+    closeReal90DayModal
   };
 })();

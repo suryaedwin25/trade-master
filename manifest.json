@@ -1,0 +1,26 @@
+{
+  "name": "TradeMaster — Crypto & Astronacci Terminal",
+  "short_name": "TradeMaster",
+  "description": "Terminal analisa crypto live: Arist MD (PRZ & RRR 1:10), Gema Astronacci (Time & Price + Ephemeris), BTC 4-Year Cycle, & Whale Radar.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#ffffff",
+  "categories": ["finance", "business", "utilities"],
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
