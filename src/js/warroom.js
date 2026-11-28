@@ -16,7 +16,7 @@ window.TradeMasterWarRoom = (function() {
   let shiftConfig = { enabled: true, startHour: 8, endHour: 21, intervalMin: 60, lastAutoThinkAt: 0 };
   let shiftTimerId = null;
   let isAutonomousThinking = false;
-  const TM_APP_VERSION = 'v10.4';
+  const TM_APP_VERSION = 'v10.5';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let activeBridgeUrl = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
     ? window.location.origin
@@ -137,7 +137,7 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '6/6 Modul Aktif',
-    pwaVersion: 'v10.4 (1-Klik Export/Import PC↔HP)',
+    pwaVersion: 'v10.5 (Contextual Dev Dispatch)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -149,7 +149,7 @@ window.TradeMasterWarRoom = (function() {
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
     modules: { ok: true, label: '6/6 Modul + Alert Aktif', detail: 'News, Combo, Saham, Cycle, Whale & Price Alert Watcher' },
-    cache: { ok: true, label: 'PWA v10.4 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
+    cache: { ok: true, label: 'PWA v10.5 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
   };
 
   // ==================== LIVING LEGO STUDIO SIMULATION STATE ====================
@@ -396,7 +396,7 @@ window.TradeMasterWarRoom = (function() {
         agentId: 'engineer',
         time: tNow,
         tag: 'DEV STANDBY',
-        html: `Halo Bos! 💻 Saya <b>NovaDev</b> (Principal Engineer). Stack Non-Binance (OKX &amp; Hyperliquid) + PWA <b>v10.2</b> (Price Alert Watcher &amp; Sync PC↔HP) siap. Mau diskusi teknis, cek latensi API, atau eksekusi tiket dari VegaPM?`,
+        html: `Halo Bos! 💻 Saya <b>NovaDev</b> (Principal Engineer). Stack Non-Binance (OKX &amp; Hyperliquid) + PWA <b>${TM_APP_VERSION}</b> (1-Klik Export/Import PC↔HP &amp; Price Alert Watcher) siap. Mau diskusi teknis, cek latensi API, atau eksekusi tiket dari VegaPM?`,
         actions: [
           { label: '🔄 Sync 5 Modul Live', type: 'sync_modules' },
           { label: '🔗 Cek Bridge PC', type: 'check_bridge' }
@@ -1009,6 +1009,103 @@ window.TradeMasterWarRoom = (function() {
     renderFocusPanel();
   }
 
+  function stripHtmlPlain(html) {
+    return String(html || '')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
+  function isShortApprovalText(text) {
+    const q = String(text || '').toLowerCase().trim();
+    if (!q || q.includes('?')) return false;
+    const pureApproval = /^(cocok|pas|oke|ok|sip|siap|gas|gaspol|setuju|deal|acc|lanjut|lanjutkan|mantap|boleh|iya|ya|betul|benar|eksekusi|kerjakan|jalankan|kirim ke dev|kirim ke novadev|kirim ke github|gas ke dev|oke cocok|udah cocok|sudah cocok|cocok banget|oke gas|oke lanjut|sip gas|mantap gas|setuju gas|deal ya|acc ya|gas sekarang|langsung gas|langsung eksekusi|eksekusi sekarang)[!.,\s]*$/i;
+    if (pureApproval.test(q)) return true;
+    const words = q.replace(/[^a-z0-9\s]/gi, ' ').trim().split(/\s+/).filter(Boolean);
+    return words.length <= 4 && /\b(cocok|setuju|deal|acc|gas|gaspol|mantap|sip|oke)\b/i.test(q) && !/\b(fitur|tombol|halaman|chart|modal|alert|saham|btc|hype|tao|css|html|js|api|bug|error|tambah|buat|ubah|hapus|warna|tampilan|sync|export|import|telegram|journal|portfolio)\b/i.test(q);
+  }
+
+  function buildContextualTaskFromChat(agentId, userText, latestAiPlain = '') {
+    const thread = (chats[agentId] || []).filter(m => m && m.id && !String(m.id).startsWith('seed-'));
+    const cleanLatestAi = String(latestAiPlain || '').trim();
+    const pending = pendingProposals[agentId];
+
+    const substantiveUsers = [];
+    const substantiveAgents = [];
+    thread.forEach(m => {
+      const plain = stripHtmlPlain(m.html);
+      if (!plain) return;
+      if (m.sender === 'user') {
+        if (!isShortApprovalText(plain)) substantiveUsers.push(plain);
+      } else if (m.sender === 'agent') {
+        if (plain.length >= 60) substantiveAgents.push(plain);
+      }
+    });
+
+    if (cleanLatestAi.length >= 60) {
+      substantiveAgents.push(cleanLatestAi);
+    }
+
+    const lastUserTopic = !isShortApprovalText(userText)
+      ? String(userText || '').trim()
+      : (substantiveUsers[substantiveUsers.length - 1] || '');
+
+    // Prefer the most detailed recent proposal if the very latest reply is only a brief acknowledgment
+    let bestAgentPlan = cleanLatestAi;
+    if (substantiveAgents.length > 0) {
+      const lastAgent = substantiveAgents[substantiveAgents.length - 1];
+      const prevAgent = substantiveAgents.length > 1 ? substantiveAgents[substantiveAgents.length - 2] : '';
+      bestAgentPlan = (prevAgent && lastAgent.length < 180 && prevAgent.length > lastAgent.length)
+        ? `${prevAgent}\n\nCatatan konfirmasi: ${lastAgent}`
+        : lastAgent;
+    }
+
+    const hasSubstantiveContext = Boolean(pending || lastUserTopic || bestAgentPlan.length >= 80);
+
+    let title = '';
+    if (!isShortApprovalText(userText)) {
+      title = truncText(String(userText || '').trim(), 90);
+    } else if (pending && pending.title) {
+      title = pending.title;
+    } else if (lastUserTopic) {
+      title = truncText(lastUserTopic, 90);
+    } else if (bestAgentPlan) {
+      const firstLine = bestAgentPlan
+        .split('\n')
+        .map(l => l.replace(/[*#`•\-]+/g, ' ').replace(/\s+/g, ' ').trim())
+        .find(l => l.length >= 16 && !/^(halo|hai|oke|sip|siap|menarik)/i.test(l));
+      title = truncText(firstLine || 'Implementasi rencana teknis dari War Room', 90);
+    } else {
+      title = truncText(String(userText || '').trim() || 'Update TradeMaster', 90);
+    }
+
+    const combinedText = [title, lastUserTopic, bestAgentPlan].filter(Boolean).join(' ');
+    const targetFiles = detectTargetFiles(combinedText);
+    const agentName = (AGENTS[agentId] && AGENTS[agentId].name) ? AGENTS[agentId].name : 'NovaDev';
+
+    const planParts = [];
+    if (lastUserTopic) {
+      planParts.push(`Permintaan User: ${truncText(lastUserTopic, 260)}`);
+    }
+    if (pending && pending.plan && isShortApprovalText(userText)) {
+      planParts.push(pending.plan);
+    } else if (bestAgentPlan) {
+      planParts.push(`Rencana & Analisa ${agentName}:\n${truncText(bestAgentPlan, 850)}`);
+    }
+    planParts.push(`File Target Kode: ${targetFiles.join(', ')} + bump cache index.html & sw.js.`);
+
+    return {
+      title,
+      plan: planParts.join('\n\n'),
+      targetFiles,
+      hasSubstantiveContext
+    };
+  }
+
   async function callRealGeminiEmployee(agentId, userText) {
     const apiKey = getGeminiKey();
     if (!apiKey) return null;
@@ -1048,7 +1145,7 @@ window.TradeMasterWarRoom = (function() {
       `• Harga Crypto Live: ${liveMarketStr}\n` +
       `• IHSG BEI (Tutup 27 Nov 2026): ${(analysisReport.ihsgPrice || 5338).toLocaleString('id-ID')} (+1,84%) | BBCA 6.000, BBRI 3.100, BMRI 4.000, BBNI 3.580, ANTM 2.720, TLKM 2.040\n` +
       `• Aspek Planet Terdekat (Ephemeris): ${analysisReport.nextAspect}\n` +
-      `• Fitur Aktif v10.2: Smart Price Alert Otomatis (${activeAlertsCount} alert aktif -> Toast + Telegram), 1-Klik Sync Pengaturan PC<->HP, Live Watchlist Sidebar, & Stack 100% Non-Binance.\n` +
+      `• Fitur Aktif ${TM_APP_VERSION}: 1-Klik Export/Import Setting PC<->HP (.json & kode), Jadwal Kerja AI & Berpikir Mandiri, Smart Price Alert Otomatis (${activeAlertsCount} alert aktif -> Toast + Telegram), Live Watchlist Sidebar, & Stack 100% Non-Binance.\n` +
       `• Backlog Terbuka:\n${openBacklog}\n\n` +
       `ATURAN FORMAT: Jawab ringkas tapi berbobot (maks 2-4 paragraf pendek atau poin rapi bila perlu), pakai <b>bold</b> untuk penekanan penting, jangan pernah keluar dari peranmu, dan JANGAN menyapa berulang-ulang jika sedang di tengah percakapan.`;
 
@@ -1111,9 +1208,22 @@ window.TradeMasterWarRoom = (function() {
         .replace(/`([^`]+)`/g, '<code>$1</code>')
         .replace(/\n/g, '<br>');
 
-      const actions = agentId === 'analyst'
-        ? [{ label: '✈️ Kirim ke Telegram', type: 'send_telegram' }]
-        : [{ label: '🚀 Eksekusi ke Kode & GitHub', type: 'execute_custom_dev', payload: userText, primary: true }];
+      let actions;
+      if (agentId === 'analyst') {
+        actions = [{ label: '✈️ Kirim ke Telegram', type: 'send_telegram' }];
+      } else {
+        const ctxTask = buildContextualTaskFromChat(agentId, userText, rawText);
+        if (ctxTask.hasSubstantiveContext || !isShortApprovalText(userText)) {
+          actions = [{
+            label: '🚀 Eksekusi ke Kode & GitHub',
+            type: 'execute_custom_dev',
+            payload: ctxTask.title,
+            plan: ctxTask.plan,
+            owner: agentId === 'pm' ? 'pm' : 'engineer',
+            primary: true
+          }];
+        }
+      }
 
       if (agentId === 'analyst') {
         lastAnalystReply = { prompt: userText, time: nowTimeStr(), html: formattedHtml };
@@ -2298,11 +2408,11 @@ window.TradeMasterWarRoom = (function() {
       const activeAlerts = window.TradeMasterAlerts ? window.TradeMasterAlerts.getActiveCount() : 0;
       const topPickTitle = 'Trading Journal & Realized Win-Rate Tracker (Arist MD + Astronacci)';
       pendingProposals.pm = createProposalObj(topPickTitle, 'Trading Journal & Portfolio', '1', [
-        'Proactive pitch oleh VegaPM: Live Price Alert Watcher & Sync PC↔HP sudah aktif di v10.2 — langkah berikutnya melengkapi Trading Journal agar win-rate & PnL historis user terukur.'
+        `Proactive pitch oleh VegaPM: Live Price Alert Watcher & 1-Klik Export/Import PC↔HP sudah aktif di ${TM_APP_VERSION} — langkah berikutnya melengkapi Trading Journal agar win-rate & PnL historis user terukur.`
       ]);
       return {
         tag: 'IDE PROAKTIF PM',
-        html: `Jujur kalau saya lihat TradeMaster <b>v10.2</b> sekarang, pondasi datanya plus <b>Price Alert Otomatis (${activeAlerts} aktif)</b> &amp; <b>Sync PC↔HP</b> sudah jalan — yang masih kurang sekarang tinggal <b>pencatatan eksekusi &amp; PnL pribadi Anda</b>:<br><br>` +
+        html: `Jujur kalau saya lihat TradeMaster <b>${TM_APP_VERSION}</b> sekarang, pondasi datanya plus <b>Price Alert Otomatis (${activeAlerts} aktif)</b> &amp; <b>1-Klik Export/Import PC↔HP</b> sudah jalan — yang masih kurang sekarang tinggal <b>pencatatan eksekusi &amp; PnL pribadi Anda</b>:<br><br>` +
           `1. <b>📒 Trading Journal &amp; Win-Rate Tracker:</b> Catat entry, SL, TP, &amp; hasil profit/loss tiap setup Arist MD / Astronacci supaya Anda tahu strategi mana yang paling cuan konsisten. <i>(Rekomendasi #1 saya)</i>.<br>` +
           `2. <b>💼 Watchlist &amp; Portfolio PnL Pribadi:</b> Ringkasan saldo &amp; floating PnL khusus aset yang benar-benar Anda pegang (Crypto + Saham Indo) dalam 1 layar.<br>` +
           `3. <b>📊 Backtest Cepat 90 Hari di Combo:</b> Menampilkan hit-rate sinyal PRZ historis sebelum Anda pasang umpan.<br><br>` +
@@ -2339,8 +2449,12 @@ window.TradeMasterWarRoom = (function() {
       };
     }
 
-    const isConfirmExecute = /\b(gas|eksekusi|kerjakan|kirim ke dev|kirim ke novadev|acc|deal|setuju|jalankan|implementasi|gaspol)\b/i.test(q)
-      && !q.includes('?') && !/\b(gimana|bagaimana|menurut|kenapa|bahas bareng|belum)\b/i.test(q);
+    const hasPendingOrTopic = Boolean(activeTask || pendingProposals.pm);
+    const isConfirmExecute = (
+      /\b(gas|eksekusi|kerjakan|kirim ke dev|kirim ke novadev|acc|deal|setuju|jalankan|implementasi|gaspol)\b/i.test(q) ||
+      (hasPendingOrTopic && /\b(cocok|pas|mantap|sip|oke|ok|siap|lanjut|boleh)\b/i.test(q)) ||
+      isShortApprovalText(userText)
+    ) && !q.includes('?') && !/\b(gimana|bagaimana|menurut|kenapa|bahas bareng|belum)\b/i.test(q);
 
     if (isConfirmExecute) {
       let targetTask = activeTask;
@@ -2359,6 +2473,24 @@ window.TradeMasterWarRoom = (function() {
         activeBacklogId = targetTask.id;
         resetIdeationAndProposal();
         saveState();
+      }
+      if (!targetTask && isShortApprovalText(userText)) {
+        const ctxTask = buildContextualTaskFromChat('pm', userText, '');
+        if (ctxTask.hasSubstantiveContext) {
+          targetTask = {
+            id: Date.now(),
+            title: ctxTask.title,
+            owner: 'pm',
+            status: 'TODO',
+            priority: 'HIGH',
+            plan: ctxTask.plan,
+            notes: [userText],
+            result: ''
+          };
+          tasks.unshift(targetTask);
+          activeBacklogId = targetTask.id;
+          saveState();
+        }
       }
       if (targetTask) {
         setTimeout(() => executeTask(targetTask.id, { fromChat: true }), 250);
@@ -2669,17 +2801,22 @@ window.TradeMasterWarRoom = (function() {
     // Proactive independent Principal Full-Stack Engineer thinking!
     if (/\b(apa yang kurang|kurang apa|ada ide|ide apa|rekomendasi|saran|audit|kembangin|kembangkan|pikirin sendiri|inisiatif|optimasi|improve|arsitektur|performa)\b/i.test(q)) {
       const activeAlerts = window.TradeMasterAlerts ? window.TradeMasterAlerts.getActiveCount() : 0;
+      const topEngTitle = 'Tambahkan background Price Watcher 24/7 di antigravity-bridge.py untuk BTC, HYPE, TAO, dan Gold';
+      pendingProposals.engineer = {
+        title: topEngTitle,
+        plan: `1. Fokus Teknis: ${topEngTitle}.\n2. Target file: scripts/antigravity-bridge.py, src/js/warroom.js + bump sw.js.`
+      };
       return {
         tag: 'IDE PROAKTIF DEV',
-        html: `Dari sisi arsitektur &amp; engineering di <b>v10.2</b>, kita baru saja menutup 2 gap besar: <b>Live Price Alert Watcher (${activeAlerts} alert aktif → Telegram)</b>, <b>1-Klik Sync Setting PC↔HP</b>, serta pembersihan penuh sisa endpoint Binance di <code>app.js</code>.<br><br>` +
+        html: `Dari sisi arsitektur &amp; engineering di <b>${TM_APP_VERSION}</b>, kita baru saja menutup 2 gap besar: <b>Live Price Alert Watcher (${activeAlerts} alert aktif → Telegram)</b>, <b>1-Klik Export/Import Setting PC↔HP (.json &amp; kode)</b>, serta pembersihan penuh sisa endpoint Binance di <code>app.js</code>.<br><br>` +
           `Yang menurut saya masih kurang &amp; paling layak kita beresin berikutnya:<br>` +
           `1. <b>⚡ Background Price Watcher di PC (24/7):</b> Memindahkan pengecekan alert ke <code>antigravity-bridge.py</code> agar alert tetap jalan meski browser PC/HP sedang ditutup.<br>` +
           `2. <b>🧹 Modularisasi Legacy <code>app.js</code> (6.000+ baris):</b> Memecah kode terminal lama yang tidak terpakai agar loading awal PWA di HP Android lebih ringan lagi.<br>` +
           `3. <b>📒 Penyimpanan Trading Journal Lokal + Export CSV:</b> Mencatat riwayat setup &amp; hasil realisasi trade langsung dari kalkulator RRR 1:10.<br><br>` +
           `Pilih aja salah satu yang paling prioritas buat Anda, langsung saya kerjakan dan push ke GitHub!`,
         actions: [
-          { label: '⚡ Eksekusi #1: Watcher PC 24/7', type: 'execute_custom_dev', payload: 'Tambahkan background Price Watcher 24/7 di antigravity-bridge.py untuk BTC, HYPE, TAO, dan Gold yang otomatis kirim alert Telegram saat menyentuh support/resistance', primary: true },
-          { label: '📒 Eksekusi #3: Trading Journal CSV', type: 'execute_custom_dev', payload: 'Buat fitur Trading Journal lokal dengan export CSV dan win-rate tracker terhubung ke Kalkulator RRR 1:10' },
+          { label: '⚡ Eksekusi #1: Watcher PC 24/7', type: 'execute_custom_dev', payload: topEngTitle, plan: pendingProposals.engineer.plan, owner: 'engineer', primary: true },
+          { label: '📒 Eksekusi #3: Trading Journal CSV', type: 'execute_custom_dev', payload: 'Buat fitur Trading Journal lokal dengan export CSV dan win-rate tracker terhubung ke Kalkulator RRR 1:10', owner: 'engineer' },
           { label: '🔄 Sync Modul Live Sekarang', type: 'sync_modules' }
         ]
       };
@@ -2708,15 +2845,35 @@ window.TradeMasterWarRoom = (function() {
       };
     }
 
-    if (/\b(gas|eksekusi|kerjakan|fix|perbaiki|buat|deploy|push)\b/i.test(q) && !q.includes('?')) {
-      const targetFiles = detectTargetFiles(userText);
+    const isDevConfirm = (isShortApprovalText(userText) || /\b(gas|eksekusi|kerjakan|fix|perbaiki|buat|deploy|push|cocok|setuju|deal|acc|lanjut)\b/i.test(q)) && !q.includes('?');
+    if (isDevConfirm) {
+      const ctxTask = buildContextualTaskFromChat('engineer', userText, '');
+      if (isShortApprovalText(userText) && !ctxTask.hasSubstantiveContext && !pendingProposals.engineer) {
+        return {
+          tag: 'BUTUH DETAIL',
+          html: `Sip Bos! 👍 Tapi supaya saya nggak salah eksekusi di kode, fitur atau perbaikan teknis apa nih yang mau saya kerjakan sekarang? Ceritain singkat aja atau pilih ide rekomendasi saya dulu.`,
+          actions: [
+            { label: '💡 Ide Proaktif NovaDev', type: 'send_prompt', payload: 'Menurut kamu apa yang perlu di-improve secara teknis di TradeMaster?' },
+            { label: '⚡ Cek Status & Latensi', type: 'send_prompt', payload: 'Cek status API Non-Binance, latensi OKX, dan versi cache PWA' }
+          ]
+        };
+      }
+
+      const finalTitle = (pendingProposals.engineer && isShortApprovalText(userText))
+        ? pendingProposals.engineer.title
+        : ctxTask.title;
+      const finalPlan = (pendingProposals.engineer && isShortApprovalText(userText))
+        ? pendingProposals.engineer.plan
+        : ctxTask.plan;
+      pendingProposals.engineer = null;
+
       const newTask = {
         id: Date.now(),
-        title: userText,
+        title: finalTitle,
         owner: 'engineer',
         status: 'TODO',
         priority: 'NORMAL',
-        plan: `Target file kode: ${targetFiles.join(', ')} + bump sw.js`,
+        plan: finalPlan,
         notes: [userText],
         result: ''
       };
@@ -2725,20 +2882,24 @@ window.TradeMasterWarRoom = (function() {
       setTimeout(() => executeTask(newTask.id, { fromChat: true }), 250);
       return {
         tag: 'EKSEKUSI DEV',
-        html: `Siap, saya pegang ya! 💻 Saya langsung proses <b>"${escapeHtml(truncText(userText, 64))}"</b> (area kode: <code>${escapeHtml(targetFiles.join(', '))}</code>) dan dorong ke repo...`
+        html: `Siap, cocok Bos! 💻 Saya langsung kunci &amp; proses <b>"${escapeHtml(truncText(finalTitle, 72))}"</b> (area kode: <code>${escapeHtml(ctxTask.targetFiles.join(', '))}</code>) dan dorong ke repo...`
       };
     }
 
     const estFiles = detectTargetFiles(userText);
+    pendingProposals.engineer = {
+      title: truncText(userText, 90),
+      plan: `Permintaan Teknis User: ${userText}\nFile Target Kode: ${estFiles.join(', ')} + bump cache index.html & sw.js.`
+    };
     return {
       tag: 'DISKUSI TEKNIS',
-      html: `Menarik nih secara teknis 👍. Kalau ini kita bangun, paling kena di <code>${escapeHtml(estFiles.join(', '))}</code>.<br><br>` +
+      html: `Menarik nih secara teknis 👍. Kalau <b>"${escapeHtml(truncText(userText, 64))}"</b> ini kita bangun, paling kena di <code>${escapeHtml(estFiles.join(', '))}</code>.<br><br>` +
         `Saran saya dari sisi engineering: kita bikin modular dan ringan dulu biar nggak nambah beban loading di HP Android, baru dipoles detailnya setelah jalan mulus.<br><br>` +
         `Anda mau kita bedah dulu arsitekturnya di sini, atau langsung saya eksekusi &amp; push sekarang?`,
       actions: [
         { label: '💡 Ide Proaktif NovaDev', type: 'send_prompt', payload: 'Menurut kamu apa yang perlu di-improve secara teknis di TradeMaster?' },
         { label: '📌 Simpan ke Backlog', type: 'save_backlog_custom', payload: userText, owner: 'engineer' },
-        { label: '🚀 Eksekusi Langsung', type: 'execute_custom_dev', payload: userText, primary: true }
+        { label: '🚀 Eksekusi Langsung', type: 'execute_custom_dev', payload: truncText(userText, 90), plan: pendingProposals.engineer.plan, owner: 'engineer', primary: true }
       ]
     };
   }
@@ -2960,13 +3121,33 @@ window.TradeMasterWarRoom = (function() {
         actions: [{ label: '💬 Bahas dengan VegaPM', type: 'discuss_task', taskId: newTask.id }]
       });
     } else if (act.type === 'execute_custom_dev' && act.payload) {
+      const owner = act.owner || (selectedAgent === 'pm' ? 'pm' : 'engineer');
+      let finalTitle = act.payload;
+      let finalPlan = act.plan || '';
+      if (isShortApprovalText(act.payload)) {
+        const ctxTask = buildContextualTaskFromChat(owner, act.payload, '');
+        if (!ctxTask.hasSubstantiveContext) {
+          appendChatMsg(selectedAgent, {
+            sender: 'agent',
+            agentId: selectedAgent,
+            tag: 'BUTUH DETAIL',
+            html: `Supaya nggak salah eksekusi ke GitHub, tolong tuliskan dulu fitur atau perbaikan apa yang mau kita kerjakan ya Bos!`
+          });
+          return;
+        }
+        finalTitle = ctxTask.title;
+        if (!finalPlan) finalPlan = ctxTask.plan;
+      }
+      if (!finalPlan) {
+        finalPlan = `Target file: ${detectTargetFiles(finalTitle).join(', ')} + bump cache index.html & sw.js.`;
+      }
       const newTask = {
         id: Date.now(),
-        title: act.payload,
-        owner: 'engineer',
+        title: finalTitle,
+        owner,
         status: 'IN_PROGRESS',
         priority: 'NORMAL',
-        plan: `Target file: ${detectTargetFiles(act.payload).join(', ')}`,
+        plan: finalPlan,
         notes: [act.payload],
         result: ''
       };
