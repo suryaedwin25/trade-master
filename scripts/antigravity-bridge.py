@@ -1,0 +1,172 @@
+# C:\Users\surya\.gemini\antigravity\scratch\trademaster\scripts\antigravity-bridge.py
+# Local CORS Bridge connecting TradeMaster AI War Room (Browser) -> Antigravity ConversationService (Zero Copy-Paste)
+
+import json
+import os
+import urllib.request
+import urllib.error
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse, parse_qs
+
+HOST = "127.0.0.1"
+PORT = 8787
+
+LS_ADDRESS = os.environ.get("ANTIGRAVITY_LS_ADDRESS", "").strip()
+CSRF_TOKEN = os.environ.get("ANTIGRAVITY_CSRF_TOKEN", "").strip()
+PROJECT_ID = os.environ.get("ANTIGRAVITY_PROJECT_ID", "").strip()
+
+
+def call_antigravity(method: str, payload: dict):
+    if not LS_ADDRESS or not CSRF_TOKEN:
+        return {"ok": False, "error": "ANTIGRAVITY_LS_ADDRESS or ANTIGRAVITY_CSRF_TOKEN not set in bridge env."}
+
+    url = f"http://{LS_ADDRESS}/product.v1.ConversationService/{method}"
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=data,
+        method="POST",
+        headers={
+            "Content-Type": "application/json",
+            "Connect-Protocol-Version": "1",
+            "x-antigravity-csrf-token": CSRF_TOKEN,
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            body = resp.read().decode("utf-8")
+            return {"ok": True, "data": json.loads(body) if body else {}}
+    except urllib.error.HTTPError as e:
+        err_body = e.read().decode("utf-8", errors="replace")
+        return {"ok": False, "error": f"HTTP {e.code}: {err_body}"}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+class BridgeHandler(BaseHTTPRequestHandler):
+    def _send_cors_headers(self):
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
+
+    def _send_json(self, code: int, obj: dict):
+        body = json.dumps(obj).encode("utf-8")
+        self.send_response(code)
+        self._send_cors_headers()
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self._send_cors_headers()
+        self.end_headers()
+
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        if parsed.path == "/api/health":
+            self._send_json(200, {
+                "ok": True,
+                "connected": bool(LS_ADDRESS and CSRF_TOKEN),
+                "hasProjectId": bool(PROJECT_ID),
+                "port": PORT,
+            })
+            return
+
+        if parsed.path == "/api/status":
+            qs = parse_qs(parsed.query)
+            conv_id = (qs.get("id") or [""])[0].strip()
+            if not conv_id:
+                self._send_json(400, {"ok": False, "error": "Missing id"})
+                return
+            res = call_antigravity("GetConversation", {"conversationId": conv_id})
+            if not res["ok"]:
+                self._send_json(500, res)
+                return
+            conv = res["data"].get("conversation") or res["data"]
+            state = conv.get("state") or {}
+            self._send_json(200, {
+                "ok": True,
+                "conversationId": conv_id,
+                "runState": state.get("runState", "RUN_STATE_IDLE"),
+                "summary": state.get("summary", ""),
+            })
+            return
+
+        self._send_json(404, {"ok": False, "error": "Not found"})
+
+    def do_POST(self):
+        parsed = urlparse(self.path)
+        if parsed.path != "/api/dispatch":
+            self._send_json(404, {"ok": False, "error": "Not found"})
+            return
+
+        length = int(self.headers.get("Content-Length", "0"))
+        raw = self.rfile.read(length).decode("utf-8", errors="replace") if length > 0 else "{}"
+        try:
+            body = json.loads(raw)
+        except Exception:
+            self._send_json(400, {"ok": False, "error": "Invalid JSON"})
+            return
+
+        title = (body.get("title") or "").strip()
+        owner = (body.get("owner") or "pm").strip()
+        plan = (body.get("plan") or "").strip()
+        if not title:
+            self._send_json(400, {"ok": False, "error": "Missing task title"})
+            return
+
+        role_map = {
+            "pm": "Head of Product Trading (VegaPM) + Principal Full-Stack Engineer (NovaDev)",
+            "engineer": "Principal Full-Stack Engineer (NovaDev)",
+            "analyst": "Elite Quant & Astronacci Analyst (AstraQuant) + Principal Full-Stack Engineer (NovaDev)",
+        }
+        role_desc = role_map.get(owner, role_map["pm"])
+
+        prompt_text = (
+            f"[AUTO-DISPATCH DARI TRADEMASTER AI WAR ROOM]\n"
+            f"Role Aktif: {role_desc}\n"
+            f"Workspace: c:\\Users\\surya\\.gemini\\antigravity\\scratch\\trademaster\n"
+            f"Repo: https://github.com/suryaedwin25/trade-master.git (branch main)\n\n"
+            f"TUGAS USER:\n{title}\n\n"
+            f"PRODUCT PLAN AWAL:\n{plan or 'Susun rencana UI/UX yang sangat rapi dan langsung implementasikan.'}\n\n"
+            f"INSTRUKSI WAJIB:\n"
+            f"1. Kerjakan langsung perubahan kode pada file terkait di workspace TradeMaster (tetap pertahankan tema putih bersih, mobile zero-scroll, bahasa Indonesia jelas, dan stack Non-Binance).\n"
+            f"2. Naikkan nomor versi cache di index.html (?v=...) dan sw.js.\n"
+            f"3. Jalankan git add -A; git commit; git push origin main agar langsung live di GitHub Pages.\n"
+            f"4. Laporkan ringkasan hasil pengerjaan secara singkat."
+        )
+
+        req_payload = {
+            "title": f"[War Room] {title[:60]}",
+            "model": "flash",
+            "tags": ["trademaster-warroom", owner],
+            "prompt": [{"text": prompt_text}],
+        }
+        if PROJECT_ID:
+            req_payload["projectId"] = PROJECT_ID
+
+        res = call_antigravity("CreateConversation", req_payload)
+        if not res["ok"]:
+            self._send_json(500, res)
+            return
+
+        conv = res["data"].get("conversation") or {}
+        conv_id = conv.get("id", "")
+        state = conv.get("state") or {}
+        self._send_json(200, {
+            "ok": True,
+            "conversationId": conv_id,
+            "runState": state.get("runState", "RUN_STATE_RUNNING"),
+        })
+
+    def log_message(self, format, *args):
+        pass
+
+
+if __name__ == "__main__":
+    server = ThreadingHTTPServer((HOST, PORT), BridgeHandler)
+    print(f"TradeMaster Antigravity Bridge listening on http://{HOST}:{PORT} (LS={bool(LS_ADDRESS)})", flush=True)
+    server.serve_forever()

@@ -8,6 +8,8 @@ window.TradeMasterWarRoom = (function() {
   const STORAGE_TASKS_KEY = 'trademaster_warroom_tasks_v2';
   const STORAGE_GH_TOKEN_KEY = 'trademaster_github_pat_v1';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
+  const LOCAL_BRIDGE_URL = 'http://127.0.0.1:8787';
+  let localBridgeOnline = false;
 
   const AGENTS = {
     analyst: {
@@ -374,6 +376,79 @@ window.TradeMasterWarRoom = (function() {
     try { return localStorage.getItem(STORAGE_GH_TOKEN_KEY) || ''; } catch (e) { return ''; }
   }
 
+  async function checkLocalBridge() {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1800);
+    try {
+      const res = await fetch(`${LOCAL_BRIDGE_URL}/api/health`, { signal: controller.signal });
+      clearTimeout(timer);
+      if (res.ok) {
+        const json = await res.json();
+        localBridgeOnline = !!(json && json.ok && json.connected);
+      } else {
+        localBridgeOnline = false;
+      }
+    } catch (e) {
+      clearTimeout(timer);
+      localBridgeOnline = false;
+    }
+    renderControlBar();
+    return localBridgeOnline;
+  }
+
+  async function dispatchToAntigravityBridge(task) {
+    try {
+      const res = await fetch(`${LOCAL_BRIDGE_URL}/api/dispatch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: task.title,
+          owner: task.owner || 'pm',
+          plan: task.plan || ''
+        })
+      });
+      if (!res.ok) return { ok: false };
+      const json = await res.json();
+      if (json && json.ok && json.conversationId) {
+        localBridgeOnline = true;
+        return { ok: true, conversationId: json.conversationId };
+      }
+      return { ok: false };
+    } catch (e) {
+      localBridgeOnline = false;
+      return { ok: false };
+    }
+  }
+
+  function pollAntigravityTask(taskId, conversationId) {
+    let attempts = 0;
+    const poll = async () => {
+      attempts++;
+      const t = tasks.find(x => x.id === taskId);
+      if (!t || attempts > 60) return;
+      try {
+        const res = await fetch(`${LOCAL_BRIDGE_URL}/api/status?id=${encodeURIComponent(conversationId)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.ok) {
+          if (data.runState === 'RUN_STATE_IDLE') {
+            t.status = 'DONE';
+            t.isExecuting = false;
+            t.completedAt = nowTimeStr();
+            t.result = `🚀 SELESAI DI ANTIGRAVITY & PUSHED KE GITHUB! ${data.summary ? `(${data.summary})` : 'Silakan refresh ~30 detik lagi untuk melihat hasil perubahan kode.'}`;
+            saveState();
+            pushLog('engineer', `🎉 [ANTIGRAVITY SELESAI] Tugas "${t.title}" sudah selesai dikerjakan & di-push ke GitHub! Refresh browser dalam 30 detik untuk melihat perubahannya.`, 'AUTO-DEPLOY OK', true);
+            setAgentState('engineer', 'DONE', `Selesai push ke GitHub! 🚀`, 100, 'Kode sudah live di GitHub! 🚀');
+            renderDeliverables();
+            return;
+          }
+        }
+      } catch (e) {}
+      setTimeout(poll, 5000);
+    };
+    setTimeout(poll, 5000);
+  }
+
   function configureGitHubToken() {
     const current = getGitHubToken();
     const token = prompt(
@@ -482,13 +557,25 @@ window.TradeMasterWarRoom = (function() {
         await sleep(650);
 
         t.plan = planText;
+        const bridgeRes = await dispatchToAntigravityBridge(t);
+        if (bridgeRes.ok) {
+          t.conversationId = bridgeRes.conversationId;
+          t.status = 'IN_PROGRESS';
+          t.result = `🚀 AUTO-RUN DI ANTIGRAVITY AKTIF (Tanpa Copy-Paste)! Principal Full-Stack Dev sedang mengedit kode & push ke GitHub (ID: ${bridgeRes.conversationId.slice(0, 8)}...).`;
+          pushLog('engineer', `🚀 [AUTO-RUN ANTIGRAVITY] Tugas "${t.title}" langsung dikirim ke Antigravity (ID: ${bridgeRes.conversationId.slice(0, 8)}). Kode sedang diedit & akan otomatis di-push ke GitHub!`, 'ANTIGRAVITY LIVE', true);
+          setAgentState('engineer', 'WORKING', `Antigravity sedang mengedit kode & push ke GitHub...`, 85, 'Coding di Antigravity... 🚀');
+          saveState();
+          pollAntigravityTask(t.id, bridgeRes.conversationId);
+          return;
+        }
+
         const ghRes = await pushTaskToGitHub(t);
         if (ghRes.pushed) {
           resultText = `PRD Head of Product selesai & otomatis dibuatkan GitHub Issue di repo (${ghRes.url}). Modul live browser juga sudah disegarkan.`;
           pushLog('engineer', `🚀 [GITHUB PUSHED] Tiket kode untuk "${t.title}" berhasil masuk ke repo suryaedwin25/trade-master!`, 'GITHUB ISSUE OK', true);
         } else {
-          resultText = `PRD Head of Product selesai (File target: ${targetFiles.join(', ')}). Data live browser sudah disegarkan. Klik "📋 Kirim ke Antigravity" di bawah agar Principal Dev langsung mengubah kode & git push, atau hubungkan GitHub PAT di atas.`;
-          pushLog('engineer', `✅ PRD diterima & modul live disegarkan. Catatan keamanan browser: untuk edit file & git push permanen ke repo, klik "📋 Kirim ke Antigravity" atau hubungkan GitHub PAT.`, 'SIAP PUSH KODE', true);
+          resultText = `PRD Head of Product selesai (File target: ${targetFiles.join(', ')}). Data live browser sudah disegarkan. (Bridge lokal PC tidak terdeteksi — aktifkan di PC atau klik Salin ke Antigravity).`;
+          pushLog('engineer', `✅ PRD diterima & modul live disegarkan. Bridge lokal PC sedang offline, silakan klik "📋 Kirim ke Antigravity" jika sedang buka dari HP.`, 'BRIDGE OFFLINE', true);
         }
         setAgentState('engineer', 'DONE', `Siap implementasi: ${targetFiles[0]}`, 100, 'PRD & sync siap! 💻');
       } else if (owner === 'analyst') {
@@ -509,10 +596,20 @@ window.TradeMasterWarRoom = (function() {
         if (window.TradeMasterCycle) window.TradeMasterCycle.refresh();
         planText = `Target file: ${targetFiles.join(', ')} + bump sw.js.`;
         t.plan = planText;
+        const bridgeRes = await dispatchToAntigravityBridge(t);
+        if (bridgeRes.ok) {
+          t.conversationId = bridgeRes.conversationId;
+          t.status = 'IN_PROGRESS';
+          t.result = `🚀 AUTO-RUN DI ANTIGRAVITY AKTIF (Tanpa Copy-Paste)! NovaDev sedang mengedit kode & push ke GitHub (ID: ${bridgeRes.conversationId.slice(0, 8)}...).`;
+          pushLog('engineer', `🚀 [AUTO-RUN ANTIGRAVITY] Tugas "${t.title}" langsung dijalankan di Antigravity (ID: ${bridgeRes.conversationId.slice(0, 8)})!`, 'ANTIGRAVITY LIVE', true);
+          saveState();
+          pollAntigravityTask(t.id, bridgeRes.conversationId);
+          return;
+        }
         const ghRes = await pushTaskToGitHub(t);
         resultText = ghRes.pushed
           ? `Eksekusi teknis selesai & tiket otomatis masuk GitHub (${ghRes.url}). Semua 5 modul live tersinkron.`
-          : `Semua 5 modul live tersinkron. Target file kode: ${targetFiles.join(', ')}. Klik "📋 Kirim ke Antigravity" untuk eksekusi edit kode + git push permanen.`;
+          : `Semua 5 modul live tersinkron. Target file kode: ${targetFiles.join(', ')}. (Bridge lokal PC sedang offline).`;
         pushLog('engineer', resultText, 'SELESAI ENGINEER', true);
         setAgentState('engineer', 'DONE', `Sync selesai: ${t.title}`, 100, 'Eksekusi teknis beres! 💻');
       }
@@ -634,6 +731,9 @@ window.TradeMasterWarRoom = (function() {
             </button>
             <button type="button" onclick="TradeMasterWarRoom.toggleAutoMode()" style="padding: 8px 12px; border-radius: 8px; background: ${autoEnabled ? '#ecfdf5' : '#f8fafc'}; color: ${autoEnabled ? '#047857' : '#334155'}; border: 1px solid ${autoEnabled ? '#6ee7b7' : '#cbd5e1'}; font-size: 0.76rem; font-weight: 700; cursor: pointer;">
               ${autoEnabled ? '🔄 Auto-Check: ON (60d)' : '⏸️ Auto-Check: OFF'}
+            </button>
+            <button type="button" onclick="TradeMasterWarRoom.checkLocalBridge()" style="padding: 8px 12px; border-radius: 8px; background: ${localBridgeOnline ? '#ecfdf5' : '#fef2f2'}; color: ${localBridgeOnline ? '#047857' : '#b91c1c'}; border: 1px solid ${localBridgeOnline ? '#6ee7b7' : '#fecaca'}; font-size: 0.76rem; font-weight: 800; cursor: pointer;" title="Status koneksi otomatis ke Antigravity PC Anda">
+              ${localBridgeOnline ? '🟢 Antigravity Auto-Run: ON' : '⚪ Antigravity Bridge: Offline'}
             </button>
             <button type="button" onclick="TradeMasterWarRoom.configureGitHubToken()" style="padding: 8px 12px; border-radius: 8px; background: ${getGitHubToken() ? '#ecfdf5' : '#f8fafc'}; color: ${getGitHubToken() ? '#047857' : '#0f172a'}; border: 1px solid ${getGitHubToken() ? '#6ee7b7' : '#cbd5e1'}; font-size: 0.76rem; font-weight: 700; cursor: pointer;">
               ${getGitHubToken() ? '🔗 GitHub: Terhubung' : '⚙️ Connect GitHub'}
@@ -1032,6 +1132,7 @@ window.TradeMasterWarRoom = (function() {
     }
     renderAll();
     hydrateInitialAnalysis();
+    checkLocalBridge();
   }
 
   return {
@@ -1046,6 +1147,7 @@ window.TradeMasterWarRoom = (function() {
     sendBriefToTelegram,
     pingAgent,
     configureGitHubToken,
-    copyAntigravityPrompt
+    copyAntigravityPrompt,
+    checkLocalBridge
   };
 })();
