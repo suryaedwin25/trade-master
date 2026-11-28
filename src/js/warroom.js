@@ -18,6 +18,9 @@ window.TradeMasterWarRoom = (function() {
   let lastAutoTgSig = '';
   let lastTelegramStatus = 'Siap auto-kirim hasil Analyst ke Telegram';
   let lastAnalystReply = null;
+  let selectedAgent = 'analyst';
+  let showSettings = false;
+  let showDrawer = false;
 
   const AGENTS = {
     analyst: {
@@ -1080,54 +1083,100 @@ window.TradeMasterWarRoom = (function() {
     await autoSendAnalystToTelegram('Kirim Manual', '', true);
   }
 
+  function selectAgent(agentId) {
+    if (!AGENTS[agentId]) return;
+    selectedAgent = agentId;
+    renderVirtualRooms();
+    setTimeout(() => {
+      const inp = document.getElementById('warroom-direct-cmd-input');
+      if (inp) inp.focus();
+    }, 50);
+  }
+
+  function toggleSettings() {
+    showSettings = !showSettings;
+    renderControlBar();
+  }
+
+  function toggleDrawer() {
+    showDrawer = !showDrawer;
+    const panel = document.getElementById('warroom-drawer-panel');
+    if (panel) panel.style.display = showDrawer ? 'block' : 'none';
+    renderControlBar();
+  }
+
+  function sendDirectAgentCommand(presetText) {
+    const input = document.getElementById('warroom-direct-cmd-input');
+    const text = (presetText || (input ? input.value : '')).trim();
+    if (!text) return;
+    if (input && !presetText) input.value = '';
+
+    const owner = selectedAgent || 'analyst';
+    const newTask = { id: Date.now(), title: text, owner, status: 'IN_PROGRESS', result: '' };
+    tasks.unshift(newTask);
+    saveState();
+    renderDeliverables();
+    executeTask(newTask.id);
+  }
+
   // ==================== RENDERERS ====================
   function renderControlBar() {
     const el = document.getElementById('warroom-control-bar');
     if (!el) return;
 
-    const tabBtn = (key, label) => {
-      const active = activeRoomView === key;
-      return `<button type="button" onclick="TradeMasterWarRoom.setRoomView('${key}')" style="padding: 7px 12px; border-radius: 8px; border: 1px solid ${active ? '#4f46e5' : '#cbd5e1'}; background: ${active ? '#4f46e5' : '#f8fafc'}; color: ${active ? '#ffffff' : '#334155'}; font-size: 0.76rem; font-weight: 800; cursor: pointer;">${label}</button>`;
-    };
+    const bridgeBadge = localBridgeOnline
+      ? `<span class="tm-badge tm-badge-bull">🟢 Auto-Run PC: ON</span>`
+      : getGitHubToken()
+        ? `<span class="tm-badge tm-badge-bull">🟢 HP→PC Cloud Queue: ON</span>`
+        : `<span class="tm-badge tm-badge-warn">⚪ Bridge Offline</span>`;
+
+    const tgBadge = autoTelegramEnabled && getTelegramConfig()
+      ? `<span class="tm-badge tm-badge-info">✈️ Auto-TG: ON</span>`
+      : `<span class="tm-badge tm-badge-warn">⚠️ TG Belum Setup</span>`;
 
     el.innerHTML = `
-      <div style="display: flex; flex-direction: column; gap: 10px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 14px; padding: 14px 16px;">
-        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;">
-          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-            ${tabBtn('BOTH', '🏢 Kedua Ruangan (Bridge)')}
-            ${tabBtn('ANALYSIS', '📊 Analysis Room')}
-            ${tabBtn('DEV', '💻 Development Room')}
+      <div class="card" style="padding: 12px 16px;">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            ${bridgeBadge}
+            ${tgBadge}
+            <span style="font-size: 0.74rem; color: #64748b; font-weight: 600;">${isRunningCycle ? '⚡ Tim sedang sinkronisasi...' : `Update ${analysisReport.updatedAt}`}</span>
           </div>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button type="button" onclick="TradeMasterWarRoom.runUpdateCycle('manual')" ${isRunningCycle ? 'disabled' : ''} style="padding: 8px 14px; border-radius: 8px; background: #059669; color: #ffffff; border: none; font-size: 0.78rem; font-weight: 800; cursor: pointer; opacity: ${isRunningCycle ? '0.6' : '1'};">
-              ${isRunningCycle ? '⏳ Cek Lintas Ruangan...' : '▶️ Jalankan Cek Lintas Ruangan'}
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button type="button" onclick="TradeMasterWarRoom.runUpdateCycle('manual')" ${isRunningCycle ? 'disabled' : ''} style="height: 34px; padding: 0 14px; border-radius: 999px; background: #0f172a; color: #ffffff; border: none; font-size: 0.76rem; font-weight: 700; cursor: pointer; opacity: ${isRunningCycle ? '0.6' : '1'};">
+              ${isRunningCycle ? '⏳ Sync...' : '▶️ Sync Live'}
             </button>
-            <button type="button" onclick="TradeMasterWarRoom.toggleAutoMode()" style="padding: 8px 12px; border-radius: 8px; background: ${autoEnabled ? '#ecfdf5' : '#f8fafc'}; color: ${autoEnabled ? '#047857' : '#334155'}; border: 1px solid ${autoEnabled ? '#6ee7b7' : '#cbd5e1'}; font-size: 0.76rem; font-weight: 700; cursor: pointer;">
-              ${autoEnabled ? '🔄 Auto-Check: ON (60d)' : '⏸️ Auto-Check: OFF'}
+            <button type="button" onclick="TradeMasterWarRoom.toggleDrawer()" class="tm-pill-btn ${showDrawer ? 'active' : ''}" style="font-size: 0.76rem;">
+              💬 Log &amp; Riwayat (${tasks.length})
             </button>
-            <button type="button" onclick="TradeMasterWarRoom.checkLocalBridge()" style="padding: 8px 12px; border-radius: 8px; background: ${(localBridgeOnline || getGitHubToken()) ? '#ecfdf5' : '#fef2f2'}; color: ${(localBridgeOnline || getGitHubToken()) ? '#047857' : '#b91c1c'}; border: 1px solid ${(localBridgeOnline || getGitHubToken()) ? '#6ee7b7' : '#fecaca'}; font-size: 0.76rem; font-weight: 800; cursor: pointer;" title="Status koneksi otomatis ke Antigravity PC Anda">
-              ${localBridgeOnline ? '🟢 Antigravity Auto-Run: ON' : (getGitHubToken() ? '🟢 HP→PC Cloud Queue: ON' : '⚪ Bridge Offline (Klik Connect GitHub untuk HP)')}
-            </button>
-            <button type="button" onclick="TradeMasterWarRoom.configureGitHubToken()" style="padding: 8px 12px; border-radius: 8px; background: ${getGitHubToken() ? '#ecfdf5' : '#f8fafc'}; color: ${getGitHubToken() ? '#047857' : '#0f172a'}; border: 1px solid ${getGitHubToken() ? '#6ee7b7' : '#cbd5e1'}; font-size: 0.76rem; font-weight: 700; cursor: pointer;">
-              ${getGitHubToken() ? '🔗 GitHub: Terhubung' : '⚙️ Connect GitHub'}
-            </button>
-            <button type="button" onclick="TradeMasterWarRoom.toggleAutoTelegram()" style="padding: 8px 12px; border-radius: 8px; background: ${autoTelegramEnabled && getTelegramConfig() ? '#ecfdf5' : '#f0f9ff'}; color: ${autoTelegramEnabled && getTelegramConfig() ? '#047857' : '#0369a1'}; border: 1px solid ${autoTelegramEnabled && getTelegramConfig() ? '#6ee7b7' : '#bae6fd'}; font-size: 0.76rem; font-weight: 800; cursor: pointer;" title="Otomatis kirim setiap hasil analisa Analyst ke Telegram Anda">
-              ${autoTelegramEnabled ? (getTelegramConfig() ? '✈️ Auto-Telegram: ON' : '⚠️ Auto-TG: Setup Dulu') : '⏸️ Auto-Telegram: OFF'}
-            </button>
-            <button type="button" onclick="TradeMasterWarRoom.sendBriefToTelegram()" style="padding: 8px 12px; border-radius: 8px; background: #0284c7; color: #ffffff; border: none; font-size: 0.76rem; font-weight: 800; cursor: pointer;">
-              ✈️ Kirim Sekarang
+            <button type="button" onclick="TradeMasterWarRoom.toggleSettings()" class="tm-pill-btn ${showSettings ? 'active' : ''}" style="font-size: 0.76rem;">
+              ⚙️ Pengaturan
             </button>
           </div>
         </div>
 
-        <!-- Live Inter-Room Auto-Bridge Banner -->
-        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 10px; background: ${bridgeState.active ? '#eef2ff' : '#f8fafc'}; border: 1px solid ${bridgeState.active ? '#818cf8' : '#e2e8f0'};">
-          <div style="display: flex; align-items: center; gap: 8px; font-size: 0.76rem; font-weight: 700; color: #1e293b;">
-            <span style="padding: 2px 8px; border-radius: 999px; font-size: 0.66rem; font-weight: 800; background: ${bridgeState.active ? '#4f46e5' : '#64748b'}; color: #ffffff;">📡 AUTO-BRIDGE</span>
-            <span>${bridgeState.statusText}</span>
+        ${showSettings ? `
+          <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #f1f5f9; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+            <button type="button" onclick="TradeMasterWarRoom.toggleAutoMode()" class="tm-pill-btn ${autoEnabled ? 'active' : ''}" style="font-size: 0.74rem;">
+              ${autoEnabled ? '🔄 Auto-Check 60d: ON' : '⏸️ Auto-Check 60d: OFF'}
+            </button>
+            <button type="button" onclick="TradeMasterWarRoom.toggleAutoTelegram()" class="tm-pill-btn ${autoTelegramEnabled ? 'active' : ''}" style="font-size: 0.74rem;">
+              ${autoTelegramEnabled ? '✈️ Auto-Telegram Analyst: ON' : '⏸️ Auto-Telegram: OFF'}
+            </button>
+            <button type="button" onclick="TradeMasterWarRoom.sendBriefToTelegram()" class="tm-pill-btn" style="font-size: 0.74rem;">
+              ✈️ Kirim Laporan ke Telegram
+            </button>
+            <button type="button" onclick="TradeMasterWarRoom.configureGitHubToken()" class="tm-pill-btn" style="font-size: 0.74rem;">
+              ${getGitHubToken() ? '🔗 GitHub PAT: Terhubung' : '⚙️ Connect GitHub (Untuk HP)'}
+            </button>
+            <button type="button" onclick="TradeMasterWarRoom.checkLocalBridge()" class="tm-pill-btn" style="font-size: 0.74rem;">
+              🔄 Cek Bridge PC
+            </button>
+            <button type="button" onclick="(window.openTelegramModal || (() => navigateTo('telegram')))()" class="tm-pill-btn" style="font-size: 0.74rem;">
+              🔧 Setup Bot Telegram
+            </button>
           </div>
-          <span style="font-size: 0.7rem; color: #64748b;">Cek terakhir: <b>${bridgeState.lastCheck}</b></span>
-        </div>
+        ` : ''}
       </div>
     `;
   }
@@ -1136,202 +1185,147 @@ window.TradeMasterWarRoom = (function() {
     const el = document.getElementById('warroom-virtual-office');
     if (!el) return;
 
-    const trunc = (str, n = 34) => (str && str.length > n ? str.slice(0, n - 1) + '…' : (str || ''));
-    const btcDisp = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'LIVE SYNC';
+    const trunc = (str, n = 30) => (str && str.length > n ? str.slice(0, n - 1) + '…' : (str || ''));
+    const btcDisp = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'LIVE';
     const ihsgDisp = (analysisReport.ihsgPrice || 5338).toLocaleString('id-ID');
     const aWork = AGENTS.analyst.status === 'WORKING';
     const pWork = AGENTS.pm.status === 'WORKING';
     const eWork = AGENTS.engineer.status === 'WORKING';
 
-    const analysisRoomHtml = `
-      <div style="background: #ffffff; border: 1px solid #a7f3d0; border-top: 4px solid #059669; border-radius: 16px; padding: 14px; box-shadow: 0 4px 16px rgba(5, 150, 105, 0.06);">
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
-          <div>
-            <div style="font-weight: 900; font-size: 0.96rem; color: #065f46;">📊 ROOM 1: ANALYSIS ROOM (Trading & Astronacci Desk)</div>
-            <div style="font-size: 0.72rem; color: #475569;">Fokus 100% pada riset harga live BTC, Ephemeris Planet, & IHSG/Big Caps.</div>
+    const sel = AGENTS[selectedAgent] || AGENTS.analyst;
+    const latestAgentTask = tasks.find(t => t.owner === selectedAgent && t.result);
+
+    // Build focused, uncrowded context + quick prompts ONLY for the clicked agent
+    let agentContextHtml = '';
+    let quickPrompts = [];
+    let placeholder = '';
+
+    if (selectedAgent === 'analyst') {
+      placeholder = 'Tanya AstraQuant... misal: Analisa ETH, SOL, dan BBRI sekarang';
+      quickPrompts = [
+        { label: '🪙 Analisa BTC & ETH', prompt: 'Analisa BTC dan ETH sekarang secara mendalam' },
+        { label: '🇮🇩 Bedah BBCA & BBRI', prompt: 'Bedah saham BBCA, BBRI, dan BMRI sekarang' },
+        { label: '🪐 Aspek Planet Terdekat', prompt: 'Cek 4 aspek planet terdekat dan dampaknya ke BTC' },
+        { label: '🔥 Altcoin Diskon PRZ', prompt: 'Cari altcoin diskon PRZ terbaik hari ini' }
+      ];
+      agentContextHtml = `
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 12px;">
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px;">
+            <div style="font-size: 0.64rem; color: #64748b; font-weight: 700;">BTC LIVE</div>
+            <div style="font-size: 0.96rem; font-weight: 900; color: #0f172a; font-variant-numeric: tabular-nums;">${btcDisp}</div>
+            <div style="font-size: 0.68rem; color: #059669; font-weight: 700;">Time Support: 9 Des ⭐</div>
           </div>
-          <span style="font-size: 0.68rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: ${aWork ? '#fef3c7' : '#ecfdf5'}; color: ${aWork ? '#b45309' : '#047857'};">${aWork ? '⚡ ANALISA LIVE...' : '🟢 MEMANTAU PASAR'}</span>
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px;">
+            <div style="font-size: 0.64rem; color: #64748b; font-weight: 700;">IHSG (BEI)</div>
+            <div style="font-size: 0.96rem; font-weight: 900; color: #0f172a; font-variant-numeric: tabular-nums;">${ihsgDisp}</div>
+            <div style="font-size: 0.68rem; color: #0369a1; font-weight: 700;">Big Banks Diskon</div>
+          </div>
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px;">
+            <div style="font-size: 0.64rem; color: #64748b; font-weight: 700;">ASPEK PLANET</div>
+            <div style="font-size: 0.72rem; font-weight: 700; color: #334155; margin-top: 2px;">${trunc(analysisReport.nextAspect, 36)}</div>
+          </div>
         </div>
+      `;
+    } else if (selectedAgent === 'pm') {
+      placeholder = 'Beri tugas UI / Fitur ke VegaPM... misal: Rapikan tampilan kartu Whale Radar';
+      quickPrompts = [
+        { label: '🎨 Audit & Rapikan UI', prompt: 'Audit dan rapikan UI agar lebih modern & mudah dibaca di HP' },
+        { label: '📊 Evaluasi Menu Crypto', prompt: 'Evaluasi keterbacaan menu Crypto Combo dan sarankan perbaikan' },
+        { label: '🇮🇩 Review Menu Saham', prompt: 'Cek menu Saham Indo apakah sudah mudah dipahami pemula' }
+      ];
+      agentContextHtml = `
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.78rem; color: #334155; line-height: 1.5;">
+          <b>📋 Fokus Head of Product Trading:</b> Menyusun Product Plan (PRD), mengaudit UI Desktop &amp; HP Android, lalu langsung meneruskan eksekusi kode ke <b>NovaDev &amp; Antigravity</b>.
+        </div>
+      `;
+    } else {
+      placeholder = 'Beri tugas teknis ke NovaDev... misal: Perbaiki bug atau tambah fitur baru';
+      quickPrompts = [
+        { label: '🔄 Sync Semua Modul', prompt: 'Sync seluruh modul live dan cek kesehatan API Non-Binance' },
+        { label: '⚡ Cek Latensi API', prompt: 'Cek latensi OKX, Hyperliquid, dan sinkronisasi data BEI' }
+      ];
+      agentContextHtml = `
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.78rem; color: #334155; line-height: 1.5;">
+          <b>💻 Telemetry Sistem:</b> <b>${devTelemetry.modulesHealthy}</b> · API ${devTelemetry.apiLatencyMs || 165}ms · Stack 100% Non-Binance · ${localBridgeOnline ? '🟢 Terhubung langsung ke Antigravity PC' : (getGitHubToken() ? '🟢 HP→PC Cloud Queue Aktif' : '⚪ Mode Browser Lokal')}.
+        </div>
+      `;
+    }
 
-        <div style="width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid #d1fae5; background: #f8fafc;">
-          <svg viewBox="0 0 560 300" style="width: 100%; height: auto; display: block;" xmlns="http://www.w3.org/2000/svg">
-            <rect x="0" y="0" width="560" height="92" fill="#ecfdf5"/>
-            <rect x="0" y="92" width="560" height="208" fill="#f8fafc"/>
-            <line x1="0" y1="92" x2="560" y2="92" stroke="#a7f3d0" stroke-width="2.5"/>
+    const latestOutputHtml = selectedAgent === 'analyst' && lastAnalystReply
+      ? `<div style="margin-top: 12px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 12px 14px; font-size: 0.78rem; color: #064e3b; line-height: 1.6;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
+            <span style="font-size: 0.7rem; font-weight: 800; color: #047857;">📩 Jawaban AstraQuant (${lastAnalystReply.time})</span>
+            <span style="font-size: 0.68rem; color: #0369a1; font-weight: 700;">${lastTelegramStatus}</span>
+          </div>
+          <div>${lastAnalystReply.html}</div>
+        </div>`
+      : latestAgentTask
+        ? `<div style="margin-top: 12px; background: ${sel.bg}; border: 1px solid ${sel.border}; border-radius: 12px; padding: 12px 14px; font-size: 0.78rem; color: #1e293b; line-height: 1.55;">
+            <div style="font-size: 0.7rem; font-weight: 800; color: ${sel.color}; margin-bottom: 4px;">📌 Hasil Terakhir ${sel.name}: "${latestAgentTask.title}"</div>
+            <div>${latestAgentTask.result}</div>
+          </div>`
+        : '';
 
-            <!-- Dual Wall Screens: BTC + IHSG -->
-            <rect x="24" y="14" width="246" height="66" rx="8" fill="#0f172a" stroke="#059669" stroke-width="2"/>
-            <text x="36" y="33" fill="#34d399" font-size="11" font-weight="800" font-family="monospace">BTC LIVE: ${btcDisp}</text>
-            <text x="36" y="50" fill="#94a3b8" font-size="9" font-family="sans-serif">Time Support: 9 Des 2026 ⭐</text>
-            <text x="36" y="66" fill="#fbbf24" font-size="8.5" font-family="sans-serif">${trunc(analysisReport.nextAspect, 34)}</text>
+    el.innerHTML = `
+      <!-- 1. ONE SPACIOUS MODERN VIRTUAL WORKSPACE -->
+      <div class="card" style="padding: 14px; margin-bottom: 14px;">
+        <div style="width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; background: #f8fafc;">
+          <svg viewBox="0 0 920 380" style="width: 100%; height: auto; display: block;" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="vrCleanGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#eef2f6" stroke-width="1"/>
+              </pattern>
+            </defs>
 
-            <rect x="290" y="14" width="246" height="66" rx="8" fill="#0f172a" stroke="#0284c7" stroke-width="2"/>
-            <text x="302" y="33" fill="#38bdf8" font-size="11" font-weight="800" font-family="monospace">IHSG BEI: ${ihsgDisp}</text>
-            <text x="302" y="50" fill="#94a3b8" font-size="9" font-family="sans-serif">BBCA 6.000 · BBRI 3.100 · BMRI 4.000</text>
-            <text x="302" y="66" fill="#34d399" font-size="8.5" font-family="sans-serif">16 Big Caps Astronacci Active</text>
+            <!-- Bright Architectural Studio Wall & Floor -->
+            <rect x="0" y="0" width="920" height="108" fill="#f1f5f9"/>
+            <rect x="0" y="108" width="920" height="272" fill="#f8fafc"/>
+            <rect x="0" y="108" width="920" height="272" fill="url(#vrCleanGrid)"/>
+            <line x1="0" y1="108" x2="920" y2="108" stroke="#cbd5e1" stroke-width="2"/>
 
-            <!-- Bridge Port to Dev Room (Right Wall) -->
-            <path d="M 380 205 L 545 205" stroke="${bridgeState.direction === 'ANALYSIS_TO_DEV' ? '#059669' : '#cbd5e1'}" stroke-width="${bridgeState.direction === 'ANALYSIS_TO_DEV' ? '4' : '2'}" stroke-dasharray="6 4"/>
-            <rect x="444" y="180" width="106" height="22" rx="6" fill="${bridgeState.direction === 'ANALYSIS_TO_DEV' ? '#059669' : '#e2e8f0'}"/>
-            <text x="497" y="194" text-anchor="middle" fill="${bridgeState.direction === 'ANALYSIS_TO_DEV' ? '#ffffff' : '#475569'}" font-size="8.5" font-weight="800" font-family="sans-serif">📡 KE DEV ROOM →</text>
+            <!-- Big Clean Live Studio Wall Display (Center Top) -->
+            <g transform="translate(230, 14)">
+              <rect x="0" y="0" width="460" height="80" rx="12" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+              <text x="20" y="30" fill="#34d399" font-size="14" font-weight="900" font-family="monospace">BTC ${btcDisp}</text>
+              <text x="175" y="30" fill="#38bdf8" font-size="14" font-weight="900" font-family="monospace">IHSG ${ihsgDisp}</text>
+              <text x="440" y="30" text-anchor="end" fill="#94a3b8" font-size="10" font-weight="700" font-family="sans-serif">${isRunningCycle ? '⚡ SYNC AKTIF' : '🟢 STUDIO LIVE'}</text>
+              <text x="20" y="54" fill="#cbd5e1" font-size="10.5" font-family="sans-serif">Klik langsung salah satu karakter agen di bawah untuk chat &amp; beri perintah</text>
+              <circle cx="24" cy="68" r="3" fill="#10b981" class="vr-led-1"/>
+              <text x="34" y="71" fill="#94a3b8" font-size="9" font-family="monospace">${trunc(analysisReport.nextAspect, 46)}</text>
+            </g>
 
-            <!-- Analyst Desk & Character -->
-            <g transform="translate(155, 130)" style="cursor: pointer;" onclick="TradeMasterWarRoom.pingAgent('analyst')">
-              ${aWork ? `<ellipse cx="110" cy="88" rx="108" ry="50" fill="#10b98122" stroke="#10b981" stroke-width="2" class="vr-pulse-ring"/>` : ''}
-              <rect x="10" y="32" width="200" height="122" rx="14" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1.5"/>
-              <g class="${aWork ? 'vr-agent-working' : 'vr-agent-idle'}" transform="translate(82, 14)">
+            <!-- Subtle Collaboration Lines Between Desks -->
+            <path d="M 265 258 L 365 258" stroke="${bridgeState.active ? '#4f46e5' : '#cbd5e1'}" stroke-width="${bridgeState.active ? '3' : '1.5'}" stroke-dasharray="6 5"/>
+            <path d="M 555 258 L 655 258" stroke="${bridgeState.active ? '#4f46e5' : '#cbd5e1'}" stroke-width="${bridgeState.active ? '3' : '1.5'}" stroke-dasharray="6 5"/>
+
+            <!-- AGENT 1: ASTRAQUANT (ANALYST) -->
+            <g transform="translate(70, 168)" style="cursor: pointer;" onclick="TradeMasterWarRoom.selectAgent('analyst')">
+              ${(aWork || selectedAgent === 'analyst') ? `<rect x="4" y="26" width="192" height="142" rx="18" fill="#ecfdf5" stroke="#059669" stroke-width="${selectedAgent === 'analyst' ? '3' : '1.5'}" class="${aWork ? 'vr-pulse-ring' : ''}"/>` : `<rect x="4" y="26" width="192" height="142" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>`}
+              <g class="${aWork ? 'vr-agent-working' : 'vr-agent-idle'}" transform="translate(72, 16)">
                 <circle cx="28" cy="22" r="16" fill="#fde68a" stroke="#0f172a" stroke-width="2"/>
                 <path d="M 12 20 C 12 6, 44 6, 44 20" fill="#065f46"/>
                 <path d="M 10 22 C 10 4, 46 4, 46 22" fill="none" stroke="#059669" stroke-width="3"/>
                 <circle cx="22" cy="23" r="2" fill="#0f172a"/>
                 <circle cx="34" cy="23" r="2" fill="#0f172a"/>
-                <path d="M 24 29 Q 28 32 32 29" fill="none" stroke="#0f172a" stroke-width="1.5"/>
                 <rect x="10" y="38" width="36" height="28" rx="10" fill="#059669"/>
               </g>
-              <rect x="24" y="68" width="172" height="44" rx="8" fill="#ffffff" stroke="#059669" stroke-width="2"/>
-              <rect x="38" y="50" width="66" height="30" rx="4" fill="#0f172a"/>
-              <path d="M 44 72 L 56 64 L 66 68 L 80 56 L 96 60" fill="none" stroke="#34d399" stroke-width="2"/>
-              <rect x="116" y="50" width="66" height="30" rx="4" fill="#0f172a"/>
-              <circle cx="149" cy="65" r="9" fill="none" stroke="#fbbf24" stroke-width="1.5"/>
-              <circle cx="149" cy="65" r="3" fill="#38bdf8"/>
-              <rect x="34" y="122" width="152" height="24" rx="8" fill="#059669"/>
-              <text x="110" y="138" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800" font-family="sans-serif">📊 AstraQuant · Analyst</text>
-              <g class="vr-speech-bubble" transform="translate(-14, -26)">
-                <rect x="0" y="0" width="248" height="30" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.8"/>
-                <text x="124" y="19" text-anchor="middle" fill="#065f46" font-size="9.5" font-weight="700" font-family="sans-serif">${trunc(activeSpeech.analyst, 38)}</text>
+              <rect x="24" y="72" width="152" height="42" rx="8" fill="#ffffff" stroke="#059669" stroke-width="1.8"/>
+              <rect x="38" y="54" width="56" height="28" rx="4" fill="#0f172a"/>
+              <path d="M 44 74 L 54 66 L 64 70 L 76 60 L 88 63" fill="none" stroke="#34d399" stroke-width="2"/>
+              <rect x="106" y="54" width="56" height="28" rx="4" fill="#0f172a"/>
+              <circle cx="134" cy="68" r="8" fill="none" stroke="#fbbf24" stroke-width="1.5"/>
+              <rect x="24" y="126" width="152" height="28" rx="8" fill="#059669"/>
+              <text x="100" y="144" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" font-family="sans-serif">📊 AstraQuant · Analyst</text>
+              <g class="vr-speech-bubble" transform="translate(-6, -24)">
+                <rect x="0" y="0" width="212" height="28" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.6"/>
+                <text x="106" y="18" text-anchor="middle" fill="#065f46" font-size="9.5" font-weight="700" font-family="sans-serif">${trunc(activeSpeech.analyst, 31)}</text>
               </g>
             </g>
-          </svg>
-        </div>
 
-        <!-- Detailed Full Analysis Board inside Room 1 (Always Visible) -->
-        <div style="margin-top: 14px; border-top: 1px solid #d1fae5; padding-top: 12px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
-            <span style="font-size: 0.76rem; font-weight: 900; color: #065f46; text-transform: uppercase; letter-spacing: 0.3px;">📑 Hasil Analisa Lengkap AstraQuant (Live)</span>
-            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-              <span style="font-size: 0.68rem; color: #0369a1; font-weight: 700; background: #f0f9ff; border: 1px solid #bae6fd; padding: 2px 8px; border-radius: 999px;">${lastTelegramStatus}</span>
-              <span style="font-size: 0.68rem; color: #64748b; font-weight: 700;">Update: ${analysisReport.updatedAt}</span>
-            </div>
-          </div>
-
-          <!-- 4 Quick Live Metrics -->
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 10px;">
-            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px;">
-              <div style="font-size: 0.64rem; color: #64748b; font-weight: 700;">BTC LIVE</div>
-              <div style="font-size: 0.96rem; font-weight: 900; color: #0f172a; font-family: monospace;">${btcDisp}</div>
-              <div style="font-size: 0.66rem; font-weight: 800; color: ${(analysisReport.btcChange || 0) >= 0 ? '#059669' : '#dc2626'};">${(analysisReport.btcChange || 0) >= 0 ? '▲ +' : '▼ '}${(analysisReport.btcChange || 0).toFixed(2)}% (24j)</div>
-            </div>
-            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px;">
-              <div style="font-size: 0.64rem; color: #64748b; font-weight: 700;">ETH & SOL</div>
-              <div style="font-size: 0.82rem; font-weight: 800; color: #0f172a; font-family: monospace;">ETH ${analysisReport.ethPrice > 0 ? formatUsd(analysisReport.ethPrice) : '...'}</div>
-              <div style="font-size: 0.74rem; font-weight: 700; color: #4f46e5; font-family: monospace;">SOL ${analysisReport.solPrice > 0 ? formatUsd(analysisReport.solPrice) : '...'}</div>
-            </div>
-            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px;">
-              <div style="font-size: 0.64rem; color: #64748b; font-weight: 700;">IHSG (BEI)</div>
-              <div style="font-size: 0.96rem; font-weight: 900; color: #0f172a; font-family: monospace;">${ihsgDisp}</div>
-              <div style="font-size: 0.66rem; font-weight: 800; color: #059669;">▲ +1,84% · Sup 5.100</div>
-            </div>
-            <div style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 8px; padding: 8px 10px;">
-              <div style="font-size: 0.64rem; color: #4338ca; font-weight: 800;">🪐 ASPEK PLANET</div>
-              <div style="font-size: 0.7rem; font-weight: 700; color: #1e293b; margin-top: 2px; line-height: 1.3;">${trunc(analysisReport.nextAspect, 44)}</div>
-            </div>
-          </div>
-
-          <!-- 2 Detailed Analysis Cards: Crypto + IDX -->
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px;">
-            <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 11px 12px;">
-              <div style="font-size: 0.72rem; font-weight: 900; color: #047857; text-transform: uppercase; margin-bottom: 5px;">🪙 Analisa Crypto (BTC & Astronacci)</div>
-              <div style="font-size: 0.77rem; color: #064e3b; line-height: 1.5; margin-bottom: 6px;">${analysisReport.btcDetail}</div>
-              <div style="font-size: 0.72rem; color: #065f46; background: #ffffff; border: 1px solid #a7f3d0; border-radius: 7px; padding: 7px 9px; line-height: 1.5;">
-                <b>🎯 Area Beli Aman:</b> $55,100 – $57,300 (SL &lt; $53,800)<br>
-                <b>🚀 Konfirmasi Naik:</b> Tembus &gt; $65,400 → TP $68.5k – $71.7k<br>
-                <b>⏳ Tanggal Utama:</b> 9 Des 2026 ⭐ (New Moon + Time Support)
-              </div>
-            </div>
-
-            <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 11px 12px;">
-              <div style="font-size: 0.72rem; font-weight: 900; color: #0369a1; text-transform: uppercase; margin-bottom: 5px;">🇮🇩 Analisa Saham Indo (IHSG & Big Caps)</div>
-              <div style="font-size: 0.77rem; color: #0c4a6e; line-height: 1.5; margin-bottom: 6px;">${analysisReport.idxDetail}</div>
-              <div style="font-size: 0.72rem; color: #0369a1; background: #ffffff; border: 1px solid #bae6fd; border-radius: 7px; padding: 7px 9px; line-height: 1.5;">
-                <b>🟢 Zona Beli (Diskon):</b> BBCA (6.000), BBRI (3.100), BMRI (4.000), BBNI (3.580), ICBP (7.125)<br>
-                <b>🔴 Dekat Resistensi (Tunggu Pullback):</b> ANTM (2.720), TLKM (3.730), ASII (5.750)<br>
-                <b>🛡️ Batas Bahaya IHSG:</b> &lt; 4.980 · Target Relief: 5.550 – 5.850
-              </div>
-            </div>
-          </div>
-
-          <!-- Direct Interactive Chat Box with AstraQuant (Analyst) -->
-          <div style="margin-top: 12px; background: #ffffff; border: 1px solid #a7f3d0; border-radius: 12px; padding: 12px;">
-            ${!getTelegramConfig() ? `
-              <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; font-size: 0.74rem; color: #92400e;">
-                <span>⚠️ <b>Telegram belum terhubung di ${window.location.host}</b> (data browser terpisah antara localhost &amp; github.io).</span>
-                <button type="button" onclick="(window.openTelegramModal || (() => navigateTo('telegram')))()" style="padding: 4px 10px; border-radius: 6px; background: #d97706; color: #ffffff; border: none; font-size: 0.72rem; font-weight: 800; cursor: pointer;">⚙️ Setup Telegram di Sini</button>
-              </div>
-            ` : ''}
-            <div style="font-size: 0.74rem; font-weight: 800; color: #065f46; margin-bottom: 6px;">💬 Tanya / Beri Tugas Langsung ke AstraQuant (Analyst — 90D Candle + Fib + RSI + Ephemeris):</div>
-            <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px;">
-              <button type="button" onclick="TradeMasterWarRoom.askAnalystDirect('Analisa ETH dan SOL sekarang, entry di berapa?')" class="tm-pill-btn" style="height: 28px; font-size: 0.7rem; padding: 0 10px;">🪙 Analisa ETH &amp; SOL</button>
-              <button type="button" onclick="TradeMasterWarRoom.askAnalystDirect('Bedah saham BBCA, BBRI, dan BMRI sekarang')" class="tm-pill-btn" style="height: 28px; font-size: 0.7rem; padding: 0 10px;">🇮🇩 Bedah Big Banks</button>
-              <button type="button" onclick="TradeMasterWarRoom.askAnalystDirect('Cek 4 aspek planet terdekat dan dampaknya ke BTC')" class="tm-pill-btn" style="height: 28px; font-size: 0.7rem; padding: 0 10px;">🪐 Aspek Planet</button>
-              <button type="button" onclick="TradeMasterWarRoom.askAnalystDirect('Cari 3 altcoin diskon PRZ terbaik hari ini')" class="tm-pill-btn" style="height: 28px; font-size: 0.7rem; padding: 0 10px;">🔥 Altcoin Diskon</button>
-            </div>
-            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-              <input type="text" id="warroom-analyst-chat-input" placeholder="Contoh: Analisa SOL, SUI, dan BBRI sekarang..." style="flex: 1; min-width: 180px; padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.8rem; outline: none;" onkeydown="if(event.key==='Enter') TradeMasterWarRoom.askAnalystDirect()">
-              <button type="button" onclick="TradeMasterWarRoom.askAnalystDirect()" style="padding: 8px 14px; border-radius: 8px; background: #059669; color: #ffffff; border: none; font-size: 0.78rem; font-weight: 800; cursor: pointer;">📊 Minta Analisa</button>
-            </div>
-            ${lastAnalystReply ? `
-              <div style="margin-top: 10px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 10px 12px; font-size: 0.77rem; color: #064e3b; line-height: 1.55;">
-                <div style="font-size: 0.68rem; color: #047857; font-weight: 800; margin-bottom: 4px;">📩 Jawaban AstraQuant untuk "${lastAnalystReply.prompt}" (${lastAnalystReply.time}):</div>
-                <div>${lastAnalystReply.html}</div>
-              </div>
-            ` : ''}
-          </div>
-        </div>
-      </div>
-    `;
-
-    const devRoomHtml = `
-      <div style="background: #ffffff; border: 1px solid #c7d2fe; border-top: 4px solid #4f46e5; border-radius: 16px; padding: 14px; box-shadow: 0 4px 16px rgba(79, 70, 229, 0.06);">
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
-          <div>
-            <div style="font-weight: 900; font-size: 0.96rem; color: #3730a3;">💻 ROOM 2: DEVELOPMENT ROOM (Product & Engineering Studio)</div>
-            <div style="font-size: 0.72rem; color: #475569;">VegaPM & NovaDev menerima sinyal dari Analysis Room untuk update sistem & UX.</div>
-          </div>
-          <span style="font-size: 0.68rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: ${(pWork || eWork) ? '#fef3c7' : '#eef2ff'}; color: ${(pWork || eWork) ? '#b45309' : '#4338ca'};">${(pWork || eWork) ? '⚡ UPDATE BERJALAN...' : '🟢 STUDIO STANDBY'}</span>
-        </div>
-
-        <div style="width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid #e0e7ff; background: #f8fafc;">
-          <svg viewBox="0 0 560 300" style="width: 100%; height: auto; display: block;" xmlns="http://www.w3.org/2000/svg">
-            <rect x="0" y="0" width="560" height="92" fill="#eef2ff"/>
-            <rect x="0" y="92" width="560" height="208" fill="#f8fafc"/>
-            <line x1="0" y1="92" x2="560" y2="92" stroke="#c7d2fe" stroke-width="2.5"/>
-
-            <!-- Kanban Board & Server Rack -->
-            <rect x="24" y="14" width="246" height="66" rx="8" fill="#ffffff" stroke="#c7d2fe" stroke-width="2"/>
-            <text x="36" y="30" fill="#4338ca" font-size="9.5" font-weight="800" font-family="sans-serif">SPRINT KANBAN · ${devTelemetry.pwaVersion}</text>
-            <rect x="36" y="38" width="66" height="14" rx="3" fill="#fef3c7"/>
-            <rect x="110" y="38" width="66" height="14" rx="3" fill="#e0e7ff"/>
-            <rect x="184" y="38" width="72" height="14" rx="3" fill="#d1fae5"/>
-            <rect x="36" y="58" width="140" height="14" rx="3" fill="#d1fae5"/>
-            <rect x="184" y="58" width="72" height="14" rx="3" fill="#d1fae5"/>
-
-            <rect x="290" y="14" width="246" height="66" rx="8" fill="#0f172a" stroke="#0284c7" stroke-width="2"/>
-            <text x="304" y="32" fill="#38bdf8" font-size="10" font-weight="800" font-family="monospace">TELEMETRY: ${devTelemetry.modulesHealthy}</text>
-            <text x="304" y="49" fill="#34d399" font-size="9.5" font-family="monospace">API OKX/HL: ${devTelemetry.apiLatencyMs || 165}ms · ${devTelemetry.tickerCount || 150}+ Aset</text>
-            <circle cx="310" cy="65" r="3.5" fill="#10b981" class="vr-led-1"/>
-            <circle cx="324" cy="65" r="3.5" fill="#38bdf8" class="vr-led-2"/>
-            <circle cx="338" cy="65" r="3.5" fill="#a855f7" class="vr-led-3"/>
-            <text x="350" y="68" fill="#94a3b8" font-size="8.5" font-family="monospace">NON-BINANCE STACK OK</text>
-
-            <!-- Bridge Connector from Analysis Room -->
-            <path d="M 10 205 L 80 205" stroke="${bridgeState.direction === 'ANALYSIS_TO_DEV' ? '#4f46e5' : '#cbd5e1'}" stroke-width="${bridgeState.direction === 'ANALYSIS_TO_DEV' ? '4' : '2'}" stroke-dasharray="6 4"/>
-            <path d="M 248 205 L 312 205" stroke="${(pWork || eWork) ? '#4f46e5' : '#cbd5e1'}" stroke-width="${(pWork || eWork) ? '4' : '2'}" stroke-dasharray="6 4"/>
-
-            <!-- Desk PM (Left) -->
-            <g transform="translate(46, 130)" style="cursor: pointer;" onclick="TradeMasterWarRoom.pingAgent('pm')">
-              ${pWork ? `<ellipse cx="95" cy="88" rx="92" ry="48" fill="#4f46e522" stroke="#4f46e5" stroke-width="2" class="vr-pulse-ring"/>` : ''}
-              <rect x="8" y="32" width="174" height="122" rx="14" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1.5"/>
-              <g class="${pWork ? 'vr-agent-working' : 'vr-agent-idle'}" transform="translate(67, 14)">
+            <!-- AGENT 2: VEGAPM (HEAD OF PRODUCT) -->
+            <g transform="translate(360, 168)" style="cursor: pointer;" onclick="TradeMasterWarRoom.selectAgent('pm')">
+              ${(pWork || selectedAgent === 'pm') ? `<rect x="4" y="26" width="192" height="142" rx="18" fill="#eef2ff" stroke="#4f46e5" stroke-width="${selectedAgent === 'pm' ? '3' : '1.5'}" class="${pWork ? 'vr-pulse-ring' : ''}"/>` : `<rect x="4" y="26" width="192" height="142" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>`}
+              <g class="${pWork ? 'vr-agent-working' : 'vr-agent-idle'}" transform="translate(72, 16)">
                 <circle cx="28" cy="22" r="16" fill="#fed7aa" stroke="#0f172a" stroke-width="2"/>
                 <path d="M 12 20 C 12 4, 44 4, 44 20" fill="#312e81"/>
                 <rect x="17" y="19" width="9" height="6" rx="2" fill="none" stroke="#0f172a" stroke-width="1.5"/>
@@ -1339,69 +1333,79 @@ window.TradeMasterWarRoom = (function() {
                 <line x1="26" y1="22" x2="30" y2="22" stroke="#0f172a" stroke-width="1.5"/>
                 <rect x="10" y="38" width="36" height="28" rx="10" fill="#4f46e5"/>
               </g>
-              <rect x="20" y="68" width="150" height="44" rx="8" fill="#ffffff" stroke="#4f46e5" stroke-width="2"/>
-              <rect x="44" y="52" width="58" height="28" rx="4" fill="#0f172a"/>
-              <rect x="50" y="58" width="24" height="5" rx="1.5" fill="#818cf8"/>
-              <rect x="50" y="67" width="44" height="4" rx="1.5" fill="#34d399"/>
-              <rect x="24" y="122" width="142" height="24" rx="8" fill="#4f46e5"/>
-              <text x="95" y="138" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800" font-family="sans-serif">📋 VegaPM · Product</text>
-              <g class="vr-speech-bubble" transform="translate(-14, -26)">
-                <rect x="0" y="0" width="218" height="30" rx="10" fill="#ffffff" stroke="#4f46e5" stroke-width="1.8"/>
-                <text x="109" y="19" text-anchor="middle" fill="#3730a3" font-size="9" font-weight="700" font-family="sans-serif">${trunc(activeSpeech.pm, 34)}</text>
+              <rect x="24" y="72" width="152" height="42" rx="8" fill="#ffffff" stroke="#4f46e5" stroke-width="1.8"/>
+              <rect x="48" y="54" width="66" height="28" rx="4" fill="#0f172a"/>
+              <rect x="54" y="60" width="26" height="5" rx="1.5" fill="#818cf8"/>
+              <rect x="54" y="69" width="48" height="4" rx="1.5" fill="#34d399"/>
+              <rect x="124" y="62" width="24" height="20" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.2"/>
+              <rect x="24" y="126" width="152" height="28" rx="8" fill="#4f46e5"/>
+              <text x="100" y="144" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" font-family="sans-serif">📋 VegaPM · Head Product</text>
+              <g class="vr-speech-bubble" transform="translate(-6, -24)">
+                <rect x="0" y="0" width="212" height="28" rx="10" fill="#ffffff" stroke="#4f46e5" stroke-width="1.6"/>
+                <text x="106" y="18" text-anchor="middle" fill="#3730a3" font-size="9.5" font-weight="700" font-family="sans-serif">${trunc(activeSpeech.pm, 31)}</text>
               </g>
             </g>
 
-            <!-- Desk Engineer (Right) -->
-            <g transform="translate(316, 130)" style="cursor: pointer;" onclick="TradeMasterWarRoom.pingAgent('engineer')">
-              ${eWork ? `<ellipse cx="95" cy="88" rx="92" ry="48" fill="#0284c722" stroke="#0284c7" stroke-width="2" class="vr-pulse-ring"/>` : ''}
-              <rect x="8" y="32" width="174" height="122" rx="14" fill="#f0f9ff" stroke="#bae6fd" stroke-width="1.5"/>
-              <g class="${eWork ? 'vr-agent-working' : 'vr-agent-idle'}" transform="translate(67, 14)">
+            <!-- AGENT 3: NOVADEV (PRINCIPAL FULL-STACK) -->
+            <g transform="translate(650, 168)" style="cursor: pointer;" onclick="TradeMasterWarRoom.selectAgent('engineer')">
+              ${(eWork || selectedAgent === 'engineer') ? `<rect x="4" y="26" width="192" height="142" rx="18" fill="#f0f9ff" stroke="#0284c7" stroke-width="${selectedAgent === 'engineer' ? '3' : '1.5'}" class="${eWork ? 'vr-pulse-ring' : ''}"/>` : `<rect x="4" y="26" width="192" height="142" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>`}
+              <g class="${eWork ? 'vr-agent-working' : 'vr-agent-idle'}" transform="translate(72, 16)">
                 <circle cx="28" cy="22" r="16" fill="#fde68a" stroke="#0f172a" stroke-width="2"/>
                 <path d="M 12 20 C 12 5, 44 5, 44 20" fill="#0f172a"/>
                 <circle cx="22" cy="23" r="2" fill="#0f172a"/>
                 <circle cx="34" cy="23" r="2" fill="#0f172a"/>
                 <rect x="10" y="38" width="36" height="28" rx="10" fill="#0284c7"/>
               </g>
-              <rect x="20" y="68" width="150" height="44" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="2"/>
-              <rect x="34" y="50" width="122" height="30" rx="4" fill="#0f172a"/>
-              <text x="42" y="63" fill="#38bdf8" font-size="8" font-family="monospace">&gt; sync_all_modules()</text>
-              <text x="42" y="74" fill="#34d399" font-size="8" font-family="monospace">OK ${devTelemetry.apiLatencyMs || 165}ms ✓</text>
-              <rect x="24" y="122" width="142" height="24" rx="8" fill="#0284c7"/>
-              <text x="95" y="138" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800" font-family="sans-serif">💻 NovaDev · Engineer</text>
-              <g class="vr-speech-bubble" transform="translate(-14, -26)">
-                <rect x="0" y="0" width="218" height="30" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
-                <text x="109" y="19" text-anchor="middle" fill="#0369a1" font-size="9" font-weight="700" font-family="sans-serif">${trunc(activeSpeech.engineer, 34)}</text>
+              <rect x="24" y="72" width="152" height="42" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
+              <rect x="38" y="54" width="124" height="28" rx="4" fill="#0f172a"/>
+              <text x="46" y="66" fill="#38bdf8" font-size="8.5" font-family="monospace">&gt; deploy_v8.8()</text>
+              <text x="46" y="76" fill="#34d399" font-size="8.5" font-family="monospace">OK ${devTelemetry.apiLatencyMs || 165}ms ✓</text>
+              <rect x="24" y="126" width="152" height="28" rx="8" fill="#0284c7"/>
+              <text x="100" y="144" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" font-family="sans-serif">💻 NovaDev · Full-Stack</text>
+              <g class="vr-speech-bubble" transform="translate(-6, -24)">
+                <rect x="0" y="0" width="212" height="28" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.6"/>
+                <text x="106" y="18" text-anchor="middle" fill="#0369a1" font-size="9.5" font-weight="700" font-family="sans-serif">${trunc(activeSpeech.engineer, 31)}</text>
               </g>
             </g>
           </svg>
         </div>
+      </div>
 
-        <!-- Detailed Dev Telemetry inside Room 2 -->
-        <div style="margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;">
-          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px;">
-            <div style="font-size: 0.68rem; font-weight: 800; color: #4338ca; text-transform: uppercase;">📋 Status Pengecekan Update (PM)</div>
-            <div style="font-size: 0.78rem; color: #1e293b; margin-top: 4px; line-height: 1.5;">${analysisReport.updateReason}</div>
+      <!-- 2. CLEAN CLICK-TO-CHAT AGENT FOCUS PANEL -->
+      <div class="card" style="padding: 18px 20px; border-top: 4px solid ${sel.color};">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="width: 38px; height: 38px; border-radius: 10px; background: ${sel.bg}; border: 1px solid ${sel.border}; display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem;">${sel.emoji}</span>
+            <div>
+              <div style="font-weight: 900; font-size: 0.98rem; color: #0f172a;">${sel.name} <span style="font-size: 0.76rem; font-weight: 700; color: ${sel.color};">· ${sel.role}</span></div>
+              <div style="font-size: 0.74rem; color: #64748b;">${sel.currentTask}</div>
+            </div>
           </div>
-          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px;">
-            <div style="font-size: 0.68rem; font-weight: 800; color: #0369a1; text-transform: uppercase;">⚙️ Kesehatan Sistem (Engineer)</div>
-            <div style="font-size: 0.78rem; color: #1e293b; margin-top: 4px; line-height: 1.5;"><b>${devTelemetry.modulesHealthy}</b> · API ${devTelemetry.apiLatencyMs || 165}ms · Sync terakhir ${devTelemetry.lastDeploySync}</div>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button type="button" onclick="TradeMasterWarRoom.selectAgent('analyst')" class="tm-pill-btn ${selectedAgent === 'analyst' ? 'active' : ''}" style="font-size: 0.74rem;">📊 Analyst</button>
+            <button type="button" onclick="TradeMasterWarRoom.selectAgent('pm')" class="tm-pill-btn ${selectedAgent === 'pm' ? 'active' : ''}" style="font-size: 0.74rem;">📋 PM</button>
+            <button type="button" onclick="TradeMasterWarRoom.selectAgent('engineer')" class="tm-pill-btn ${selectedAgent === 'engineer' ? 'active' : ''}" style="font-size: 0.74rem;">💻 Dev</button>
           </div>
         </div>
+
+        ${agentContextHtml}
+
+        <!-- Quick Prompts for Selected Agent -->
+        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;">
+          ${quickPrompts.map(qp => `<button type="button" onclick="TradeMasterWarRoom.sendDirectAgentCommand('${qp.prompt.replace(/'/g, "\\'")}')" class="tm-pill-btn" style="height: 30px; font-size: 0.72rem; padding: 0 11px;">${qp.label}</button>`).join('')}
+        </div>
+
+        <!-- Unified Direct Command Input -->
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <input type="text" id="warroom-direct-cmd-input" placeholder="${placeholder}" style="flex: 1; min-width: 200px; padding: 10px 14px; border-radius: 10px; border: 1px solid #cbd5e1; font-size: 0.84rem; outline: none;" onkeydown="if(event.key==='Enter') TradeMasterWarRoom.sendDirectAgentCommand()">
+          <button type="button" onclick="TradeMasterWarRoom.sendDirectAgentCommand()" style="padding: 10px 18px; border-radius: 10px; background: ${sel.color}; color: #ffffff; border: none; font-size: 0.82rem; font-weight: 800; cursor: pointer;">
+            Kirim ke ${sel.name} →
+          </button>
+        </div>
+
+        ${latestOutputHtml}
       </div>
     `;
-
-    if (activeRoomView === 'ANALYSIS') {
-      el.innerHTML = analysisRoomHtml;
-    } else if (activeRoomView === 'DEV') {
-      el.innerHTML = devRoomHtml;
-    } else {
-      el.innerHTML = `
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px;">
-          ${analysisRoomHtml}
-          ${devRoomHtml}
-        </div>
-      `;
-    }
   }
 
   function renderFeed() {
@@ -1553,6 +1557,10 @@ window.TradeMasterWarRoom = (function() {
     toggleAutoTelegram,
     sendBriefToTelegram,
     pingAgent,
+    selectAgent,
+    toggleSettings,
+    toggleDrawer,
+    sendDirectAgentCommand,
     askAnalystDirect,
     configureGitHubToken,
     copyAntigravityPrompt,

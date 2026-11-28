@@ -1813,55 +1813,38 @@
           </div>
         </div>
 
-        <!-- ================= PAGE: AI AGENT WAR ROOM (DUAL VIRTUAL ROOMS) ================= -->
+        <!-- ================= PAGE: AI AGENT STUDIO (SIMPLIFIED CLICK-TO-CHAT VIRTUAL ROOM) ================= -->
         <div id="page-warroom" class="page-section">
-          <div class="page-header">
-            <h1 class="page-title">🏢 AI War Room — Analysis Room & Development Room</h1>
-            <p class="page-subtitle">Dua ruangan terpisah agar riset pasar lebih dalam dan pengembangan lebih rapi, terhubung dengan <b>Auto-Bridge</b> untuk komunikasi & pengecekan update otomatis.</p>
+          <div class="page-header" style="margin-bottom: 14px;">
+            <h1 class="page-title">🏢 AI Trading &amp; Dev Studio</h1>
+            <p class="page-subtitle">Satu ruang kerja bersih berisi 3 AI Agent — <b>klik langsung karakter agen di ruangan</b> untuk chat &amp; memberi perintah.</p>
           </div>
 
-          <!-- 1. Control Bar + Room Tabs + Live Auto-Bridge Status -->
-          <div id="warroom-control-bar" style="margin-bottom: 16px;"></div>
+          <!-- 1. Slim Top Strip + Collapsible Settings -->
+          <div id="warroom-control-bar" style="margin-bottom: 14px;"></div>
 
-          <!-- 2. Dual Virtual Rooms (Analysis Room + Development Room) -->
-          <div id="warroom-virtual-office" style="margin-bottom: 18px;"></div>
+          <!-- 2. HERO: One Spacious Interactive Virtual Room + Selected Agent Click-to-Chat Panel -->
+          <div id="warroom-virtual-office" style="margin-bottom: 16px;"></div>
 
-          <!-- 3. Inter-Room Live Communication Feed + Backlog -->
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px;">
-            <!-- Left: Live Discussion & Activity Room -->
-            <div class="whale-hub-card" style="padding: 18px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
-                <div>
-                  <h3 style="font-size: 1rem; font-weight: 800; color: var(--text-main); margin: 0;">💬 Ruang Diskusi & Aktivitas Live</h3>
-                  <p style="font-size: 0.72rem; color: var(--text-muted); margin: 2px 0 0 0;">Pantau komunikasi estafet antar agen setiap siklus update.</p>
+          <!-- 3. Collapsible Activity Log & Task History Drawer (Kept clean & out of the way until opened) -->
+          <div id="warroom-drawer-panel" style="display: none; margin-top: 14px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px;">
+              <div class="card" style="padding: 18px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
+                  <h3 style="font-size: 0.94rem; font-weight: 800; color: var(--text-main); margin: 0;">💬 Log Aktivitas Tim</h3>
+                  <span class="tm-badge tm-badge-bull">LIVE</span>
                 </div>
-                <span style="font-size: 0.68rem; font-weight: 800; color: #059669; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 3px 8px; border-radius: 999px;">LIVE LOG</span>
+                <div id="warroom-live-feed" style="max-height: 360px; overflow-y: auto;"></div>
               </div>
-              <div id="warroom-live-feed" style="max-height: 440px; overflow-y: auto;"></div>
-            </div>
-
-            <!-- Right: Latest Deliverables + Sprint Backlog -->
-            <div style="display: flex; flex-direction: column; gap: 16px;">
-              <div class="whale-hub-card" style="padding: 18px;">
-                <h3 style="font-size: 1rem; font-weight: 800; color: var(--text-main); margin: 0 0 12px 0;">📌 Hasil Kerja Terbaru (Deliverables)</h3>
-                <div id="warroom-latest-brief"></div>
-              </div>
-
-              <div class="whale-hub-card" style="padding: 18px;">
-                <h3 style="font-size: 1rem; font-weight: 800; color: var(--text-main); margin: 0 0 10px 0;">🗂️ Sprint Backlog & Instruksi ke Tim</h3>
-                <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
-                  <input type="text" id="warroom-new-task-input" placeholder="Tulis instruksi baru untuk AI Agent..." style="flex: 1; min-width: 160px; padding: 8px 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.78rem; outline: none;" onkeydown="if(event.key==='Enter') TradeMasterWarRoom.addTask()">
-                  <select id="warroom-new-task-owner" style="padding: 8px 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.76rem; font-weight: 700; background: #ffffff;">
-                    <option value="analyst">📊 Analyst</option>
-                    <option value="pm">📋 PM</option>
-                    <option value="engineer">💻 Engineer</option>
-                  </select>
-                  <button type="button" onclick="TradeMasterWarRoom.addTask()" style="padding: 8px 12px; border-radius: 8px; background: #4f46e5; color: #ffffff; border: none; font-size: 0.76rem; font-weight: 800; cursor: pointer;">+ Tugaskan</button>
+              <div class="card" style="padding: 18px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
+                  <h3 style="font-size: 0.94rem; font-weight: 800; color: var(--text-main); margin: 0;">🗂️ Riwayat Tugas &amp; Backlog</h3>
                 </div>
-                <div id="warroom-sprint-tasks"></div>
+                <div id="warroom-sprint-tasks" style="max-height: 360px; overflow-y: auto;"></div>
               </div>
             </div>
           </div>
+          <div id="warroom-latest-brief" style="display: none;"></div>
         </div>
 
         <!-- ================= PAGE: BLOCKCHAIN.NEWS-STYLE VISUAL NEWS & MACRO DASHBOARD ================= -->
@@ -2306,7 +2289,7 @@
   <script src="src/js/ephemeris.js?v=8.5"></script>
   <script src="src/js/astronacci.js?v=8.5"></script>
   <script src="src/js/idx-astronacci.js?v=8.4"></script>
-  <script src="src/js/warroom.js?v=8.7"></script>
+  <script src="src/js/warroom.js?v=8.8"></script>
   <script src="src/js/whale-radar.js?v=8.4"></script>
   <script src="src/js/cycle.js?v=8.4"></script>
   <script src="src/js/app.js?v=8.4"></script>
