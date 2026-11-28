@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=8.4">
+  <link rel="stylesheet" href="src/styles/main.css?v=9.0">
 </head>
 <body>
   <div class="app-container">
@@ -35,6 +35,7 @@
       </div>
       
       <nav class="nav-menu">
+        <div class="nav-section-label">5 Modul Utama</div>
         <div class="nav-item active" onclick="navigateTo('macro-news')">
           <i data-lucide="newspaper"></i>
           <span>News & Market Hub</span>
@@ -55,6 +56,7 @@
           <i data-lucide="radar"></i>
           <span>Whale Radar (90%+ WR)</span>
         </div>
+        <div class="nav-section-label" style="margin-top: 8px;">Alat &amp; AI Studio</div>
         <div class="nav-item" onclick="navigateTo('telegram')">
           <i data-lucide="bell-ring"></i>
           <span>Telegram Alerts</span>
@@ -1101,11 +1103,11 @@
                 <!-- Simulation Trigger -->
                 <div style="margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--card-border);">
                   <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 8px; font-weight: 600;">SIMULASI NOTIFIKASI REAL-TIME:</div>
-                  <div style="display: flex; gap: 8px;">
-                    <button type="button" onclick="simulateWhaleSignalFromPage('OPEN')" class="btn btn-secondary" style="flex: 1; font-size: 0.72rem; padding: 8px; background: #ecfdf5; border-color: #6ee7b7; color: var(--success); font-weight: 600; cursor: pointer;">
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" onclick="simulateWhaleSignalFromPage('OPEN')" class="btn btn-secondary" style="flex: 1 1 160px; font-size: 0.74rem; padding: 9px 10px; background: #ecfdf5; border-color: #6ee7b7; color: var(--success); font-weight: 700; cursor: pointer;">
                       Simulasi Whale OPEN 🟢
                     </button>
-                    <button type="button" onclick="simulateWhaleSignalFromPage('CLOSE')" class="btn btn-secondary" style="flex: 1; font-size: 0.72rem; padding: 8px; background: #fef2f2; border-color: #fca5a5; color: var(--danger); font-weight: 600; cursor: pointer;">
+                    <button type="button" onclick="simulateWhaleSignalFromPage('CLOSE')" class="btn btn-secondary" style="flex: 1 1 160px; font-size: 0.74rem; padding: 9px 10px; background: #fef2f2; border-color: #fca5a5; color: var(--danger); font-weight: 700; cursor: pointer;">
                       Simulasi Whale TP/CLOSE 🔴
                     </button>
                   </div>
@@ -1250,7 +1252,7 @@
 
             <!-- Live Search & Category Filter Bar -->
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
-              <input type="text" placeholder="🔍 Cari koin apa saja (BTC, PEPE, HYPE, XRP, LINK, RENDER...)" oninput="TradeMasterContrarian.setSearch(this.value)" style="flex: 1; min-width: 220px; padding: 9px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: var(--text-main); font-size: 0.82rem; font-weight: 600;">
+              <input type="text" id="contrarian-search-input" class="tm-search-input" placeholder="🔍 Cari koin apa saja (BTC, PEPE, HYPE, XRP, LINK, RENDER...)" oninput="TradeMasterContrarian.setSearch(this.value)">
               <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                 <button type="button" class="contrarian-filter-btn" onclick="TradeMasterContrarian.setFilter('ALL', this)" style="padding: 6px 12px; border-radius: 8px; border: 1px solid var(--primary); background: var(--primary); color: #ffffff; font-size: 0.74rem; font-weight: 700; cursor: pointer;">Semua</button>
                 <button type="button" class="contrarian-filter-btn" onclick="TradeMasterContrarian.setFilter('LONG', this)" style="padding: 6px 12px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f1f5f9; color: #475569; font-size: 0.74rem; font-weight: 700; cursor: pointer;">🟢 Bottom (LONG)</button>
@@ -1260,7 +1262,7 @@
               </div>
             </div>
 
-            <div style="overflow-x: auto;">
+            <div class="tm-table-wrap" style="overflow-x: auto;">
               <table class="tm-mobile-table tm-table-7" style="width: 100%; border-collapse: collapse; font-size: 0.82rem;">
                 <thead>
                   <tr style="border-bottom: 2px solid var(--card-border); background: #f8fafc; color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase;">
@@ -1460,7 +1462,7 @@
 
             <!-- Clean Left-to-Right Reversal Date Timeline Table (Nov 2026 – Des 2027) -->
             <div style="font-size: 0.92rem; font-weight: 800; color: var(--text-main); margin-bottom: 10px;">📅 Jadwal Tanggal Penting BTC (Nov 2026 – Desember 2027):</div>
-            <div style="overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 12px;">
+            <div class="tm-table-wrap tm-table-bordered" style="overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 12px;">
               <table class="tm-mobile-table tm-table-4" style="width: 100%; border-collapse: collapse; font-size: 0.84rem;">
                 <thead>
                   <tr style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; color: var(--text-muted); font-size: 0.74rem; text-transform: uppercase;">
@@ -1541,7 +1543,7 @@
 
             <!-- Live Search & Category Filter Bar -->
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
-              <input type="text" placeholder="🔍 Cari koin apa saja (BTC, ETH, SOL, PEPE, XRP, AVAX, TAO...)" oninput="TradeMasterAstronacci.setSearch(this.value)" style="flex: 1; min-width: 220px; padding: 9px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: var(--text-main); font-size: 0.82rem; font-weight: 600;">
+              <input type="text" id="astro-search-input" class="tm-search-input" placeholder="🔍 Cari koin apa saja (BTC, ETH, SOL, PEPE, XRP, AVAX, TAO...)" oninput="TradeMasterAstronacci.setSearch(this.value)">
               <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                 <button type="button" class="astro-filter-btn" onclick="TradeMasterAstronacci.setFilter('ALL', this)" style="padding: 6px 12px; border-radius: 8px; border: 1px solid var(--primary); background: var(--primary); color: #ffffff; font-size: 0.74rem; font-weight: 700; cursor: pointer;">Semua</button>
                 <button type="button" class="astro-filter-btn" onclick="TradeMasterAstronacci.setFilter('BUY', this)" style="padding: 6px 12px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f1f5f9; color: #475569; font-size: 0.74rem; font-weight: 700; cursor: pointer;">🟢 Buy Window</button>
@@ -1550,7 +1552,7 @@
               </div>
             </div>
 
-            <div style="overflow-x: auto;">
+            <div class="tm-table-wrap" style="overflow-x: auto;">
               <table class="tm-mobile-table tm-table-6" style="width: 100%; border-collapse: collapse; font-size: 0.82rem;">
                 <thead>
                   <tr style="border-bottom: 2px solid var(--card-border); background: #f8fafc; color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase;">
@@ -1658,7 +1660,7 @@
               Memuat analisa confluence 7 indikator bottom historis...
             </div>
 
-            <div style="overflow-x: auto;">
+            <div class="tm-table-wrap" style="overflow-x: auto;">
               <table class="tm-mobile-table tm-table-5" style="width: 100%; border-collapse: collapse; font-size: 0.8rem;">
                 <thead>
                   <tr style="border-bottom: 2px solid var(--card-border); background: #f8fafc; color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase;">
@@ -1708,7 +1710,7 @@
           <!-- Historical 4-Year Cycle Comparison Table -->
           <div class="whale-hub-card" style="padding: 22px;">
             <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin-bottom: 12px;">📊 Perbandingan Historis 4-Year Cycle Bitcoin (2012 – 2026)</h3>
-            <div style="overflow-x: auto;">
+            <div class="tm-table-wrap" style="overflow-x: auto;">
               <table class="tm-mobile-table tm-table-6" style="width: 100%; border-collapse: collapse; font-size: 0.82rem;">
                 <thead>
                   <tr style="border-bottom: 2px solid var(--card-border); background: #f8fafc; color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase;">
@@ -1755,7 +1757,7 @@
               </div>
               <span style="font-size: 0.72rem; font-weight: 800; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 4px 10px; border-radius: 20px;">Metode Gema Astronacci</span>
             </div>
-            <div style="overflow-x: auto;">
+            <div class="tm-table-wrap" style="overflow-x: auto;">
               <table class="tm-mobile-table tm-table-4" style="width: 100%; border-collapse: collapse; font-size: 0.82rem;">
                 <thead>
                   <tr style="border-bottom: 2px solid var(--card-border); background: #f8fafc; color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase;">
@@ -1779,7 +1781,7 @@
                 <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0;">🏦 Radar 16 Saham Big Caps Indonesia (Time & Price)</h3>
                 <p id="idx-bigcaps-count" style="font-size: 0.76rem; color: var(--text-muted); margin: 4px 0 0 0;">Menampilkan 16 Saham Big Caps BEI</p>
               </div>
-              <input type="text" id="idx-search-input" oninput="TradeMasterIDX.setSearch(this.value)" placeholder="🔎 Cari saham (BBRI, BBCA, TLKM...)" style="padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.8rem; min-width: 230px; outline: none;">
+              <input type="text" id="idx-search-input" class="tm-search-input" oninput="TradeMasterIDX.setSearch(this.value)" placeholder="🔎 Cari saham (BBRI, BBCA, TLKM...)">
             </div>
 
             <!-- Sector Filter Buttons -->
@@ -1792,7 +1794,7 @@
               <button type="button" class="idx-sector-btn" onclick="TradeMasterIDX.setSectorFilter('Consumer', this)" style="padding: 6px 12px; border-radius: 20px; border: 1px solid #e2e8f0; background: #f8fafc; color: #475569; font-size: 0.74rem; font-weight: 700; cursor: pointer;">🛒 Consumer</button>
             </div>
 
-            <div style="overflow-x: auto;">
+            <div class="tm-table-wrap" style="overflow-x: auto;">
               <table class="tm-mobile-table tm-table-7" style="width: 100%; border-collapse: collapse; font-size: 0.82rem;">
                 <thead>
                   <tr style="border-bottom: 2px solid var(--card-border); background: #f8fafc; color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase;">
@@ -2274,25 +2276,49 @@
     </div>
   </aside>
 
+  <!-- Mobile Sticky Bottom Quick-Nav (Ergonomic One-Handed Android Navigation) -->
+  <nav class="mobile-bottom-nav" aria-label="Navigasi Cepat HP">
+    <button type="button" class="mobile-bottom-item active" data-page="macro-news" onclick="navigateTo('macro-news')">
+      <span class="mb-icon">📰</span>
+      <span class="mb-label">News</span>
+    </button>
+    <button type="button" class="mobile-bottom-item" data-page="contrarian" onclick="navigateTo('contrarian')">
+      <span class="mb-icon">🎯</span>
+      <span class="mb-label">Combo</span>
+    </button>
+    <button type="button" class="mobile-bottom-item" data-page="idx-astronacci" onclick="navigateTo('idx-astronacci')">
+      <span class="mb-icon">🇮🇩</span>
+      <span class="mb-label">Saham</span>
+    </button>
+    <button type="button" class="mobile-bottom-item" data-page="cycle" onclick="navigateTo('cycle')">
+      <span class="mb-icon">⏳</span>
+      <span class="mb-label">Cycle</span>
+    </button>
+    <button type="button" class="mobile-bottom-item" data-page="dashboard" onclick="navigateTo('dashboard')">
+      <span class="mb-icon">🐋</span>
+      <span class="mb-label">Whale</span>
+    </button>
+  </nav>
+
   <!-- CDN Third-Party Libraries -->
   <script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=8.4"></script>
-  <script src="src/js/api.js?v=8.4"></script>
-  <script src="src/js/ta.js?v=8.4"></script>
-  <script src="src/js/impact.js?v=8.4"></script>
-  <script src="src/js/macro.js?v=8.4"></script>
-  <script src="src/js/macro-news.js?v=8.4"></script>
-  <script src="src/js/contrarian.js?v=8.4"></script>
-  <script src="src/js/ephemeris.js?v=8.5"></script>
-  <script src="src/js/astronacci.js?v=8.5"></script>
-  <script src="src/js/idx-astronacci.js?v=8.4"></script>
-  <script src="src/js/warroom.js?v=8.9"></script>
-  <script src="src/js/whale-radar.js?v=8.4"></script>
-  <script src="src/js/cycle.js?v=8.4"></script>
-  <script src="src/js/app.js?v=8.4"></script>
+  <script src="src/js/auth.js?v=9.0"></script>
+  <script src="src/js/api.js?v=9.0"></script>
+  <script src="src/js/ta.js?v=9.0"></script>
+  <script src="src/js/impact.js?v=9.0"></script>
+  <script src="src/js/macro.js?v=9.0"></script>
+  <script src="src/js/macro-news.js?v=9.0"></script>
+  <script src="src/js/contrarian.js?v=9.0"></script>
+  <script src="src/js/ephemeris.js?v=9.0"></script>
+  <script src="src/js/astronacci.js?v=9.0"></script>
+  <script src="src/js/idx-astronacci.js?v=9.0"></script>
+  <script src="src/js/warroom.js?v=9.0"></script>
+  <script src="src/js/whale-radar.js?v=9.0"></script>
+  <script src="src/js/cycle.js?v=9.0"></script>
+  <script src="src/js/app.js?v=9.0"></script>
 
   <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
   <script>
@@ -2369,6 +2395,10 @@
           const dp = btn.getAttribute('data-page');
           const isMatch = requestedAstro ? dp === 'astronacci' : dp === pageId;
           btn.classList.toggle('active', isMatch);
+        });
+        document.querySelectorAll('.mobile-bottom-item').forEach(btn => {
+          const dp = btn.getAttribute('data-page');
+          btn.classList.toggle('active', dp === pageId);
         });
         window.closeMobileMenu();
 

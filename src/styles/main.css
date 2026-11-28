@@ -46,6 +46,7 @@ body {
   font-family: var(--font-family);
   overflow-x: hidden;
   height: 100vh;
+  height: 100dvh;
   display: flex;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -77,6 +78,7 @@ h1, h2, h3, h4, h5, h6, .page-title, .card-title, .logo-text {
   display: flex;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
 }
 
 /* Sidebar Navigation */
@@ -726,11 +728,34 @@ table tbody tr:hover {
   }
 }
 
-/* ================= UNIFIED MOBILE DRAWER & CLEAN RESPONSIVE LAYOUT (v8.4) ================= */
+/* ================= UNIFIED MOBILE DRAWER, BOTTOM QUICK-NAV & RESPONSIVE LAYOUT (v9.0) ================= */
 .mobile-drawer-overlay,
 .mobile-drawer,
-.mobile-menu-trigger {
+.mobile-menu-trigger,
+.mobile-bottom-nav {
   display: none;
+}
+
+.tm-search-input {
+  flex: 1 1 240px;
+  min-width: 0;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: var(--text-main);
+  font-family: var(--font-family);
+  font-size: 0.84rem;
+  font-weight: 600;
+  outline: none;
+  transition: var(--transition);
+  box-shadow: var(--shadow-xs);
+}
+
+.tm-search-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-glow);
 }
 
 .tm-guide-collapse summary::-webkit-details-marker {
@@ -742,10 +767,72 @@ table tbody tr:hover {
     display: none !important;
   }
 
-  /* Hide top-bar action menu on mobile so there is ONLY ONE unified menu (no top+bottom split!) */
+  /* Hide top-bar action menu on mobile — quick tabs sit in bottom bar, tools in slide-in Menu */
   .top-bar-actions,
   .topbar-actions {
     display: none !important;
+  }
+
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 950;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: saturate(180%) blur(16px);
+    -webkit-backdrop-filter: saturate(180%) blur(16px);
+    border-top: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.06);
+    padding: 4px 6px calc(6px + env(safe-area-inset-bottom, 0px)) 6px;
+    gap: 2px;
+  }
+
+  .mobile-bottom-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 50px;
+    padding: 4px 2px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: #64748b;
+    font-family: var(--font-family);
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: var(--transition);
+  }
+
+  .mobile-bottom-item .mb-icon {
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  .mobile-bottom-item .mb-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+  }
+
+  .mobile-bottom-item.active {
+    background: #eef2ff;
+    color: var(--primary);
+  }
+
+  .mobile-bottom-item.active .mb-label {
+    font-weight: 800;
+  }
+
+  .mobile-bottom-item:active {
+    transform: scale(0.95);
   }
 
   .grid-2-responsive {
@@ -947,7 +1034,7 @@ table tbody tr:hover {
   }
 
   .content-body {
-    padding: 14px 12px 28px 12px;
+    padding: 14px 12px calc(82px + env(safe-area-inset-bottom, 0px)) 12px;
   }
 
   .page-title {
@@ -957,6 +1044,12 @@ table tbody tr:hover {
   .whale-hub-card {
     padding: 16px !important;
     border-radius: 14px;
+  }
+
+  .tm-toast {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    right: 12px;
+    left: 12px;
   }
 }
 
@@ -978,51 +1071,61 @@ table tbody tr:hover {
   /* Compact non-blocking top bar on mobile so content owns the screen */
   .top-bar {
     position: relative !important;
-    padding: 8px 10px !important;
-    gap: 6px !important;
+    padding: 8px 12px !important;
+    gap: 7px !important;
     background: #ffffff !important;
   }
 
   .content-body {
-    padding: 12px 10px 28px 10px !important;
+    padding: 12px 12px calc(82px + env(safe-area-inset-bottom, 0px)) 12px !important;
   }
 
   .page-header {
-    margin-bottom: 14px !important;
+    margin-bottom: 12px !important;
     gap: 8px !important;
+  }
+
+  .page-title {
+    font-size: 1.16rem !important;
+    line-height: 1.25 !important;
   }
 
   .page-subtitle {
     font-size: 0.78rem !important;
-    line-height: 1.42 !important;
+    line-height: 1.44 !important;
   }
 
   .whale-hub-card,
   .card,
   .tm-combo-hero {
-    padding: 12px 12px !important;
-    border-radius: 13px !important;
+    padding: 13px 13px !important;
+    border-radius: 14px !important;
   }
 
-  /* Compact 2x2 live ticker strip with zero sideways overflow */
+  /* Crisp 2x2 live ticker strip with readable prices & percentages */
   .ticker-wrap {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 5px !important;
+    gap: 6px !important;
     overflow-x: visible !important;
     width: 100% !important;
   }
 
   .ticker-item {
-    font-size: 0.69rem !important;
-    padding: 4px 7px !important;
+    font-size: 0.7rem !important;
+    padding: 5px 8px !important;
+    gap: 4px !important;
     background: #f8fafc !important;
     border: 1px solid #e2e8f0 !important;
-    border-radius: 8px !important;
+    border-radius: 9px !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
     justify-content: space-between !important;
+  }
+
+  .ticker-val {
+    letter-spacing: -0.02em;
   }
 
   /* Module 1: News & Market Hub clean mobile adjustments */
@@ -1195,9 +1298,20 @@ table tbody tr:hover {
 
   #idx-search-input,
   #astro-search-input,
-  #contrarian-search-input {
+  #contrarian-search-input,
+  .tm-search-input {
     width: 100% !important;
+    flex: 1 1 100% !important;
     min-width: 0 !important;
+  }
+
+  /* Remove outer double border around mobile cardified tables */
+  .tm-table-wrap,
+  .tm-table-bordered {
+    border: none !important;
+    border-radius: 0 !important;
+    overflow-x: visible !important;
+    background: transparent !important;
   }
 
   /* Clean 2-Column Mobile Card Grid for ALL Module Tables (Compact, Zero Horizontal Scroll!) */
@@ -1216,13 +1330,13 @@ table tbody tr:hover {
   .content-body tbody tr {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 8px 12px !important;
+    gap: 10px 12px !important;
     width: 100% !important;
     background: #ffffff !important;
     border: 1px solid #e2e8f0 !important;
-    border-radius: 13px !important;
+    border-radius: 14px !important;
     margin-bottom: 10px !important;
-    padding: 12px !important;
+    padding: 13px !important;
     box-shadow: var(--shadow-xs) !important;
     box-sizing: border-box !important;
   }
@@ -1245,7 +1359,7 @@ table tbody tr:hover {
   }
 
   .content-body tbody td:first-child:not([colspan]) {
-    padding-bottom: 7px !important;
+    padding-bottom: 8px !important;
     border-bottom: 1px solid #f1f5f9 !important;
   }
 
@@ -1260,8 +1374,14 @@ table tbody tr:hover {
   .tm-table-7 tbody td:nth-child(6),
   .tm-table-7 tbody td:last-child {
     grid-column: 1 / -1 !important;
-    padding-top: 6px !important;
+    padding-top: 8px !important;
     border-top: 1px dashed #e2e8f0 !important;
+  }
+
+  .tm-table-5 tbody td:nth-child(4),
+  .tm-table-5 tbody td:nth-child(5) {
+    padding-top: 6px !important;
+    border-top: 1px dashed #f1f5f9 !important;
   }
 
   .tm-table-7 tbody td:last-child {
@@ -1269,16 +1389,20 @@ table tbody tr:hover {
     padding-top: 2px !important;
   }
 
+  .content-body tbody td:last-child button {
+    min-height: 36px;
+  }
+
   .content-body tbody td[data-label]::before {
     content: attr(data-label);
     display: block;
-    font-size: 0.59rem;
+    font-size: 0.6rem;
     font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.04em;
     color: #64748b;
     font-family: var(--font-family);
-    margin-bottom: 2px;
+    margin-bottom: 3px;
   }
 
   .content-body tbody td > div[style*="justify-content: center"] {
@@ -1295,6 +1419,11 @@ table tbody tr:hover {
 @media (max-width: 420px) {
   .rrr-kpi-pair {
     grid-template-columns: 1fr;
+  }
+
+  .ticker-item {
+    font-size: 0.64rem !important;
+    padding: 4px 6px !important;
   }
 }
 
