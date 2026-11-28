@@ -946,7 +946,7 @@ window.TradeMasterWarRoom = (function() {
     return 100 - (100 / (1 + rs));
   }
 
-  async function buildDeepCryptoAnalysis(ticker) {
+  async function computeCryptoMetrics(ticker) {
     const sym = (ticker.symbol || '').toUpperCase();
     let live = Number(ticker.price) || 0;
     let chg = Number(ticker.change) || 0;
@@ -958,7 +958,7 @@ window.TradeMasterWarRoom = (function() {
     let ma20 = live;
     let ma50 = live;
     let atr14 = live * 0.04;
-    let candleSource = 'Estimasi Spot Live';
+    let candleSource = 'Spot Live';
 
     if (window.TradeMasterAPI && typeof window.TradeMasterAPI.getCryptoChartData === 'function') {
       try {
@@ -987,7 +987,7 @@ window.TradeMasterWarRoom = (function() {
             trSum += Math.max(c.high - c.low, Math.abs(c.high - pc), Math.abs(c.low - pc));
           }
           atr14 = trSum / Math.max(1, candles.length - atrStart);
-          candleSource = `${candles.length} Candle Harian Asli (OKX/HL)`;
+          candleSource = `${candles.length}D Candle Asli`;
         }
       } catch (e) {}
     }
@@ -1010,34 +1010,65 @@ window.TradeMasterWarRoom = (function() {
     const tp3 = Math.max(tp2 * 1.12, swingHigh);
 
     const risk = Math.max(0.000001, avgEntry - sl);
-    const rrr1 = ((tp1 - avgEntry) / risk).toFixed(1);
-    const rrr2 = ((tp2 - avgEntry) / risk).toFixed(1);
-    const rrr3 = ((tp3 - avgEntry) / risk).toFixed(1);
-    const atrPct = ((atr14 / live) * 100).toFixed(1);
+    const rrr1 = Number(((tp1 - avgEntry) / risk).toFixed(1));
+    const rrr2 = Number(((tp2 - avgEntry) / risk).toFixed(1));
+    const rrr3 = Number(((tp3 - avgEntry) / risk).toFixed(1));
+    const atrPct = Number(((atr14 / live) * 100).toFixed(1));
+    const posInRange = (live - swingLow) / range;
 
-    const trendLabel = live > ma20 && ma20 > ma50
-      ? '🟢 UPTREND KUAT (Di atas MA20 & MA50)'
-      : live < ma20 && live < ma50
-        ? '🔴 FASE KOREKSI / AKUMULASI BAWAH (Di bawah MA20 & MA50)'
-        : '🟡 TRANSISI / KONSOLIDASI (Antara MA20 & MA50)';
+    // Human-like trader opinion & stance
+    let stance = '';
+    if (posInRange <= 0.32 || rsi14 <= 34) {
+      stance = `secara pribadi saya cukup suka area ini — harganya sudah di zona bawah 90 hari (RSI ${rsi14.toFixed(0)}), jadi risiko ke bawahnya relatif terukur dibanding ruang pantulannya.`;
+    } else if (posInRange >= 0.76 || rsi14 >= 68) {
+      stance = `jujur saya kurang sreg kalau ngejar beli sekarang. Harganya sudah cukup tinggi (RSI ${rsi14.toFixed(0)}), rawan kena ambil untung dulu. Lebih enak nunggu pullback ke area ${fmt(entry1)}.`;
+    } else if (live < ma20 && live < ma50) {
+      stance = `posisinya masih di bawah MA20 & MA50, jadi masih fase cari pijakan. Saya pribadi nggak bakal buru-buru all-in di harga sekarang — mending pasang jaring sabar di ${fmt(entry1)}–${fmt(entry2)}.`;
+    } else {
+      stance = `strukturnya lagi konsolidasi sehat (RSI ${rsi14.toFixed(0)}). Enak buat dipantau dekat support ${fmt(entry1)}, jangan lupa jaga batas aman di ${fmt(sl)}.`;
+    }
 
-    const rsiLabel = rsi14 <= 32 ? '🟢 OVERSOLD (Jenuh Jual — Potensi Pantulan)'
-      : rsi14 >= 68 ? '🔴 OVERBOUGHT (Jenuh Beli — Rawan Profit Taking)'
-        : '🟡 NETRAL';
+    return {
+      sym,
+      label: ticker.displayLabel || sym,
+      live,
+      chg,
+      fmt,
+      rsi14,
+      ma20,
+      ma50,
+      swingLow,
+      swingHigh,
+      fib382,
+      fib500,
+      fib618,
+      fib786,
+      entry1,
+      entry2,
+      avgEntry,
+      sl,
+      tp1,
+      tp2,
+      tp3,
+      rrr1,
+      rrr2,
+      rrr3,
+      atrPct,
+      posInRange,
+      candleSource,
+      stance
+    };
+  }
 
+  async function buildDeepCryptoAnalysis(ticker) {
+    const m = await computeCryptoMetrics(ticker);
+    const f = m.fmt;
     return [
-      `━━━━━━━━━━━━━━━━━━━━`,
-      `🪙 <b>BEDAH MENDALAM: ${ticker.displayLabel || `${sym}/USDT`}</b> <i>(${candleSource})</i>`,
-      `• <b>Harga Live:</b> <b>${fmt(live)}</b> (${chg >= 0 ? '+' : ''}${chg.toFixed(2)}% 24j) · ATR(14): ${fmt(atr14)} (${atrPct}%)`,
-      `• <b>Struktur Tren:</b> ${trendLabel}`,
-      `• <b>Momentum RSI(14):</b> <b>${rsi14.toFixed(1)}</b> — ${rsiLabel}`,
-      `• <b>Rentang 90 Hari:</b> Low ${fmt(swingLow)} ↔ High ${fmt(swingHigh)} (MA20: ${fmt(ma20)} · MA50: ${fmt(ma50)})`,
-      `• <b>Peta Fibonacci:</b> 0.786 (${fmt(fib786)}) · 0.618 (${fmt(fib618)}) · 0.50 (${fmt(fib500)}) · 0.382 (${fmt(fib382)})`,
-      `• <b>Rencana Eksekusi (Arist MD + Astronacci):</b>`,
-      `   1) Cicil 1 (40%): <b>${fmt(entry1)}</b> | Cicil 2 (60%): <b>${fmt(entry2)}</b>`,
-      `   2) Batas Bahaya / Stop Loss: <b>${fmt(sl)}</b> (wajib disiplin bila candle harian tutup di bawah ini)`,
-      `   3) Target Profit: TP1 <b>${fmt(tp1)}</b> (1:${rrr1}) → TP2 <b>${fmt(tp2)}</b> (1:${rrr2}) → TP3 <b>${fmt(tp3)}</b> (1:${rrr3})`,
-      `• <b>Sebab & Akibat:</b> Jika bertahan di atas support 90H <b>${fmt(swingLow)}</b> mendekati jendela Time Support 9 Des → potensi reli pemulihan ke ${fmt(tp1)}–${fmt(tp2)}. Jika jebol &lt; ${fmt(sl)} → tunda beli dan tunggu dasar baru.`
+      `<b>${m.label}</b> sekarang di <b>${f(m.live)}</b> (${m.chg >= 0 ? '+' : ''}${m.chg.toFixed(2)}% hari ini, data ${m.candleSource}).`,
+      `Pandangan saya: ${m.stance}`,
+      `• <b>Area cicil enak:</b> <b>${f(m.entry1)}</b> (40%) dan jaring bawah <b>${f(m.entry2)}</b> (60%)`,
+      `• <b>Batas cut / SL ketat:</b> <b>${f(m.sl)}</b> (kalau tutup harian di bawah ini, skenario batal)`,
+      `• <b>Target realistis:</b> <b>${f(m.tp1)}</b> (RRR 1:${m.rrr1}) → <b>${f(m.tp2)}</b> (1:${m.rrr2}) → max swing <b>${f(m.tp3)}</b>`
     ].join('\n');
   }
 
@@ -2060,40 +2091,120 @@ window.TradeMasterWarRoom = (function() {
 
   async function buildAstraQuantReply(userText) {
     const q = userText.toLowerCase().trim();
+
+    // 1. Direct Telegram send request
     if (/\b(kirim|send|share)\b.*\b(telegram|tg)\b/i.test(q)) {
-      const ok = await autoSendAnalystToTelegram('Permintaan Chat User', lastAnalystContext ? lastAnalystContext.plain : '', true);
+      const ok = await autoSendAnalystToTelegram('Permintaan Diskusi User', lastAnalystContext ? lastAnalystContext.plain : '', true);
       return {
         tag: ok ? 'TELEGRAM OK' : 'SETUP TELEGRAM',
         html: ok
-          ? `✈️ Sip Bos! Analisa terbaru sudah saya kirim ke Telegram Anda (${nowTimeStr()}).`
-          : `⚠️ Belum terkirim ke Telegram karena Bot Token/Chat ID belum tersimpan di browser ini. Klik <b>Pengaturan → Setup Bot Telegram</b> ya.`
+          ? `Oke, sudah saya lempar ke Telegram Anda ya (${nowTimeStr()}). Biar gampang dicek pas lagi di jalan.`
+          : `Eh, kayaknya Bot Token / Chat ID belum kesimpen di browser ini deh. Buka <b>Pengaturan → Setup Bot Telegram</b> dulu sebentar, nanti langsung saya kirim ulang.`
       };
     }
 
-    const hasExplicitTicker = /\b(btc|eth|sol|hype|tao|paxg|gold|emas|xau|bbca|bbri|bmri|bbni|ihsg|tlkm|asii|antm|adro|bren|ammn|icbp|indf|unvr|goto|altcoin|planet|aspek|daily)\b/i.test(q);
-    if (!hasExplicitTicker && lastAnalystContext && /\b(aman|cicil|sl|stop loss|tp|target|risiko|kenapa|maksudnya|jelasin|detail)\b/i.test(q)) {
-      const btcStr = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : '$59k area';
+    // 2. Natural greeting / casual opener
+    if (/^(halo|hai|hi|pagi|siang|sore|malam|bro|oy|woy|test|tes|gimana kabar|lagi apa)\b/i.test(q) && q.length < 32) {
+      const btcStr = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : '$59k-an';
       return {
-        tag: 'FOLLOW-UP ANALYST',
-        html: `Untuk analisa terakhir (${escapeHtml(lastAnalystContext.topic)}), kuncinya di manajemen risiko Bos:<br><br>` +
-          `• <b>Posisi BTC saat ini:</b> ${escapeHtml(btcStr)} — ${escapeHtml(analysisReport.btcDetail)}<br>` +
-          `• <b>Aturan Cicil Aman:</b> Jangan all-in sekaligus; pecah 40% di support pertama dan 60% di area diskon bawah, lalu jaga Stop Loss harian secara disiplin.<br>` +
-          `• <b>Timing Terdekat:</b> ${escapeHtml(analysisReport.nextAspect)}.<br><br>` +
-          `Mau saya bedah koin/saham spesifik lainnya, atau kirim ringkasannya ke Telegram?`,
+        tag: 'DISKUSI',
+        html: `Halo Bos! Lagi mantau layar nih — BTC masih muter di kisaran <b>${escapeHtml(btcStr)}</b>, IHSG di <b>${(analysisReport.ihsgPrice || 5338).toLocaleString('id-ID')}</b>.<br><br>` +
+          `Hari ini lagi kepikiran mau masuk posisi di mana, atau ada koin/saham yang lagi bikin ragu? Cerita aja, kita bedah bareng.`
+      };
+    }
+
+    // 3. Pushback against FOMO / All-in / Over-leverage (opinionated trading partner!)
+    if (/\b(all.?in|full.?margin|20x|50x|100x|fomo|hajar kanan|gaspol)\b/i.test(q)) {
+      const refAsset = lastAnalystContext && lastAnalystContext.primary ? lastAnalystContext.primary : null;
+      const assetLine = refAsset
+        ? `Khusus buat <b>${refAsset.label}</b> yang barusan kita bahas, volatilitas hariannya (ATR) itu sekitar <b>${refAsset.atrPct}%</b> — pakai leverage gede atau all-in di satu harga gampang banget kesapu wick.`
+        : `Di kondisi pasar menjelang jendela Time Support 9 Des kayak sekarang, ayunan wick harian bisa 4%–8% dalam hitungan jam.`;
+      return {
+        tag: 'OPINI JUJUR',
+        html: `Jujur saya <b>nggak setuju</b> kalau mau all-in atau leverage kegedean di sini, Bos 😅.<br><br>` +
+          `${assetLine}<br><br>` +
+          `Kalau saya di posisi Anda, saya bakal tahan ego dulu: masuk maksimal <b>30%–40%</b> di support pertama, sisain cash buat jaring bawah kalau pasar masih ngocok. Yang penting modal selamat dulu, profit ngikut. Anda rencana pakai berapa persen dari total portofolio buat setup ini?`,
+        actions: refAsset ? [{ label: '✈️ Kirim Plan Aman ke Telegram', type: 'send_telegram' }] : []
+      };
+    }
+
+    // 4. Contextual 2-way follow-up: nyangkut / cut loss / average down / hold
+    const hasExplicitTicker = /\b(btc|bitcoin|eth|ethereum|sol|solana|hype|hyperliquid|tao|bittensor|paxg|gold|emas|xau|bbca|bbri|bmri|bbni|ihsg|tlkm|asii|antm|adro|bren|ammn|icbp|indf|unvr|goto|altcoin|planet|aspek|daily)\b/i.test(q);
+    if (/\b(nyangkut|floating|cut.?loss|cutloss|cl|average|avg|dca|hold|tahan|jual|tp)\b/i.test(q) && (!hasExplicitTicker || lastAnalystContext)) {
+      const ref = lastAnalystContext && lastAnalystContext.primary ? lastAnalystContext.primary : null;
+      // Extract user's mentioned entry price if any (e.g. "63k", "63000", "3500")
+      const priceMatch = q.match(/(\d+(?:[.,]\d+)?)\s*(k|rb)?/);
+      let userEntryNote = '';
+      if (priceMatch && ref && ref.live > 0) {
+        let num = parseFloat(priceMatch[1].replace(',', '.'));
+        if (priceMatch[2] === 'k' || priceMatch[2] === 'rb') num *= 1000;
+        if (num > ref.live * 0.2 && num < ref.live * 4) {
+          const diffPct = (((ref.live - num) / num) * 100).toFixed(1);
+          userEntryNote = `Kalau harga beli Anda di <b>${ref.fmt(num)}</b> vs harga sekarang <b>${ref.fmt(ref.live)}</b>, berarti posisi lagi <b>${Number(diffPct) >= 0 ? '+' : ''}${diffPct}%</b>. `;
+        }
+      }
+      if (ref) {
+        return {
+          tag: 'DISKUSI POSISI',
+          html: `${userEntryNote}Gini saran jujur saya buat <b>${ref.label}</b>:<br><br>` +
+            `• Selama candle harian <b>belum tutup di bawah ${ref.fmt(ref.sl)}</b>, saya lebih condong <b>tahan (hold) dulu</b> — jangan buru-buru cut loss di area support.<br>` +
+            `• Kalau masih ada cash cadangan, baru tambah (average down) di kisaran <b>${ref.fmt(ref.entry2)}</b> biar harga rata-rata turun dan lebih cepat balik modal saat mantul ke <b>${ref.fmt(ref.tp1)}</b>.<br>` +
+            `• Tapi kalau benar-benar tutup harian jebol di bawah <b>${ref.fmt(ref.sl)}</b>, baru disiplin buang sebagian buat jaga psikologi.<br><br>` +
+            `Sisa cash Anda sekarang masih ada berapa persen? Biar saya bantu hitung pembagian cicilannya.`,
+          actions: [{ label: '✈️ Simpan Plan ke Telegram', type: 'send_telegram' }]
+        };
+      }
+      return {
+        tag: 'DISKUSI POSISI',
+        html: `Boleh, kita beresin pelan-pelan ya. Posisi Anda lagi nyangkut di aset apa dan harga rata-rata berapa? Biar saya cek langsung jarak ke support 90 harinya — apakah masih layak di-hold/average down atau lebih sehat dipangkas dulu.`
+      };
+    }
+
+    // 5. General follow-up / debate ("kenapa", "yakin", "menurut lo", "bandingin", "pilih mana")
+    if (!hasExplicitTicker && lastAnalystContext && /\b(kenapa|alasan|yakin|menurut|gimana|setuju|risiko|maksudnya|jelasin|detail|kapan|mending)\b/i.test(q)) {
+      const ref = lastAnalystContext.primary;
+      const focusLine = ref
+        ? `Alasan utama saya soal <b>${ref.label}</b> tadi simpel aja: sekarang RSI(14)-nya di <b>${ref.rsi14.toFixed(0)}</b>, posisi harga <b>${ref.fmt(ref.live)}</b> itu ${ref.live < ref.ma20 ? 'masih di bawah MA20' : 'sudah di atas MA20'}, dan jendela waktu Astronacci terdekat lagi menuju <b>${escapeHtml(analysisReport.nextAspect)}</b>.`
+        : `Alasan utamanya karena kita gabungkan 2 filter: <b>Harga (PRZ &amp; RRR)</b> biar rugi tetap kecil kalau salah, plus <b>Waktu (Time Support 9 Des)</b> biar nggak beli terlalu cepat.`;
+      return {
+        tag: 'DISKUSI 2-ARAH',
+        html: `${focusLine}<br><br>` +
+          `Di trading, menurut saya yang bikin orang kalah itu jarang karena analisanya salah total, tapi karena <b>masuk terlalu cepat sebelum waktunya</b> atau <b>ukuran lot terlalu besar</b>. Kalau Anda punya pandangan berbeda — misalnya merasa pasar bakal langsung terbang sebelum 9 Des — cerita aja alasannya, kita adu argumen sehat di sini!`,
         actions: [{ label: '✈️ Kirim ke Telegram', type: 'send_telegram' }]
       };
     }
 
-    setAgentState('analyst', 'WORKING', `Membedah data live untuk: "${truncText(userText, 38)}"`, 60, 'Tarik data OKX & Ephemeris...');
+    // 6. Fresh asset analysis (human, opinionated, conversational + real 90D live data!)
+    setAgentState('analyst', 'WORKING', `Membedah data live untuk: "${truncText(userText, 38)}"`, 60, 'Lagi baca chart & data live...');
     const dynamicReportHtml = await buildDynamicAnalystResponse(userText);
     const plain = dynamicReportHtml.replace(/<[^>]+>/g, '');
+
+    // Extract primary crypto metric for 2-way memory
+    let primaryMetric = null;
+    try {
+      const tickers = (window.TradeMasterAPI && window.TradeMasterAPI.getCryptoTickers)
+        ? await window.TradeMasterAPI.getCryptoTickers(false)
+        : [];
+      const foundSym = ['BTC', 'HYPE', 'TAO', 'PAXG', 'ETH', 'SOL', 'SUI', 'XRP', 'BNB', 'DOGE'].find(s =>
+        new RegExp(`\\b${s === 'PAXG' ? '(gold|emas|xau|paxg)' : s}\\b`, 'i').test(userText)
+      );
+      if (foundSym && Array.isArray(tickers)) {
+        const tk = tickers.find(t => t.symbol === foundSym) || { symbol: foundSym, price: foundSym === 'PAXG' ? 3649 : 0, change: 0 };
+        primaryMetric = await computeCryptoMetrics(tk);
+      }
+    } catch (e) {}
+
     lastAnalystReply = { prompt: userText, time: nowTimeStr(), html: dynamicReportHtml.replace(/\n/g, '<br>') };
-    lastAnalystContext = { topic: truncText(userText, 50), plain };
-    setAgentState('analyst', 'DONE', `Selesai analisa: ${truncText(userText, 36)}`, 100, 'Analisa siap di chat 📊');
+    lastAnalystContext = { topic: truncText(userText, 50), plain, primary: primaryMetric };
+    setAgentState('analyst', 'DONE', `Siap lanjut diskusi dengan Bos`, 100, 'Gimana menurut Bos? 💬');
+
+    const followUpQ = primaryMetric
+      ? `<br><br>Menurut Anda sendiri gimana soal <b>${primaryMetric.label}</b> ini — lebih cocok buat swing santai atau mau cari entry cepat? Kalau ada posisi yang udah kebuka, kasih tau harga entry-nya biar saya bantu sesuaikan.`
+      : `<br><br>Gimana menurut Anda, ada aset tertentu dari daftar di atas yang mau kita bedah lebih dalam atau adu skenarionya?`;
 
     return {
-      tag: 'ANALISA LIVE',
-      html: dynamicReportHtml.replace(/\n/g, '<br>'),
+      tag: 'DISKUSI ANALYST',
+      html: dynamicReportHtml.replace(/\n/g, '<br>') + followUpQ,
       actions: [
         { label: '✈️ Kirim ke Telegram', type: 'send_telegram' },
         { label: '📌 Catat ke Backlog PM', type: 'save_backlog_custom', payload: `Tindak lanjuti analisa: ${truncText(userText, 60)}` }
