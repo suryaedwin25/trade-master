@@ -116,7 +116,7 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '5/5 Modul Aktif',
-    pwaVersion: 'v7.7 (Clean White & Zero-Scroll)',
+    pwaVersion: 'v8.0 (Clean White & Live IDX)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -368,7 +368,7 @@ window.TradeMasterWarRoom = (function() {
         apiLatencyMs: latency,
         tickerCount: tickerCount || 150,
         modulesHealthy: `${healthyModules}/5 Modul Sehat`,
-        pwaVersion: 'v7.7 (Clean White & Mobile PWA)',
+        pwaVersion: 'v8.0 (Clean White & Live IDX)',
         lastDeploySync: nowTimeStr()
       };
 

@@ -1,5 +1,5 @@
 /* TradeMaster PWA Service Worker (Network-First for Always-Fresh Live Data) */
-const CACHE_NAME = 'trademaster-pwa-v7.8';
+const CACHE_NAME = 'trademaster-pwa-v8.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -28,7 +28,19 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = event.request.url;
   // Never cache live market APIs
-  if (url.includes('okx.com') || url.includes('hyperliquid.xyz') || url.includes('coingecko.com') || url.includes('coinbase.com') || url.includes('alternative.me') || url.includes('telegram.org')) {
+  if (
+    url.includes('okx.com') ||
+    url.includes('hyperliquid.xyz') ||
+    url.includes('coingecko.com') ||
+    url.includes('coinbase.com') ||
+    url.includes('alternative.me') ||
+    url.includes('telegram.org') ||
+    url.includes('tradingview.com') ||
+    url.includes('yahoo.com') ||
+    url.includes('codetabs.com') ||
+    url.includes('allorigins.win') ||
+    url.includes('rss2json.com')
+  ) {
     return;
   }
 

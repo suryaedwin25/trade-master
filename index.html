@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=7.8">
+  <link rel="stylesheet" href="src/styles/main.css?v=8.0">
 </head>
 <body>
   <div class="app-container">
@@ -38,6 +38,10 @@
         <div class="nav-item active" onclick="navigateTo('contrarian')">
           <i data-lucide="crosshair"></i>
           <span>Crypto Combo (Arist + Astro)</span>
+        </div>
+        <div class="nav-item" onclick="navigateTo('macro-news')">
+          <i data-lucide="globe-2"></i>
+          <span>Macro & Crypto News</span>
         </div>
         <div class="nav-item" onclick="navigateTo('idx-astronacci')">
           <i data-lucide="landmark"></i>
@@ -118,19 +122,19 @@
         </div>
         
         <div class="top-bar-actions topbar-actions">
-          <button id="top-btc-reversal-badge" class="btn-topbar-lock" onclick="navigateTo('astronacci')" style="border-color: #6ee7b7; color: #047857; background: #ecfdf5; font-weight: 700; cursor: pointer; padding: 6px 10px; border-radius: 8px; font-size: 0.78rem;" title="Lihat Kalender Time Support & Reversal BTC (Astronacci)">
+          <button id="top-btc-reversal-badge" class="btn-topbar-lock accent-pill" onclick="navigateTo('astronacci')" title="Lihat Kalender Time Support & Reversal BTC (Astronacci)">
             <span>⏳</span>
             <span>BTC Reversal: <b>9 Des</b></span>
           </button>
-          <button class="btn-topbar-lock" onclick="navigateTo('warroom')" style="border-color: #c7d2fe; color: #4338ca; background: #eef2ff; font-weight: 800; cursor: pointer; padding: 6px 10px; border-radius: 8px; font-size: 0.78rem;" title="Pantau 3 AI Agent TradeMaster Bekerja Live">
+          <button class="btn-topbar-lock" onclick="navigateTo('warroom')" title="Pantau 3 AI Agent TradeMaster Bekerja Live">
             <span>🤖</span>
             <span>AI War Room</span>
           </button>
-          <button id="btn-install-pwa" class="btn-topbar-lock" onclick="window.triggerPwaInstall()" style="border-color: #c7d2fe; color: #4338ca; background: #eef2ff; font-weight: 700; cursor: pointer; padding: 6px 10px; border-radius: 8px; font-size: 0.78rem;" title="Install TradeMaster ke Layar Utama HP Android Anda">
+          <button id="btn-install-pwa" class="btn-topbar-lock" onclick="window.triggerPwaInstall()" title="Install TradeMaster ke Layar Utama HP Android Anda">
             <span>📲</span>
             <span>Install App</span>
           </button>
-          <button class="btn-topbar-lock" onclick="(window.openTelegramModal || (window.TradeMasterApp && TradeMasterApp.openTelegramModal))()" style="border-color: #bae6fd; color: #0369a1; background: #f0f9ff; font-weight: 700; cursor: pointer; padding: 6px 10px; border-radius: 8px; font-size: 0.78rem;" title="Setup Notifikasi Telegram">
+          <button class="btn-topbar-lock" onclick="(window.openTelegramModal || (window.TradeMasterApp && TradeMasterApp.openTelegramModal))()" title="Setup Notifikasi Telegram">
             <span>✈️</span>
             <span>Telegram</span>
           </button>
@@ -1850,6 +1854,60 @@
           </div>
         </div>
 
+        <!-- ================= PAGE: GLOBAL MACRO & LIVE CRYPTO NEWS ================= -->
+        <div id="page-macro-news" class="page-section">
+          <div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px;">
+            <div>
+              <h1 class="page-title">🌐 Global Macro & Live Crypto News</h1>
+              <p class="page-subtitle">Pantau suhu makroekonomi global (The Fed, DXY, Likuiditas M2, Spot ETF) dan berita kripto terbaru lengkap dengan terjemahan dampak ke harga BTC & Altcoin.</p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <span id="macro-news-updated" style="font-size: 0.76rem; color: var(--text-muted); font-weight: 600;">Update: --:-- WIB</span>
+              <button id="btn-refresh-macro-news" type="button" class="tm-pill-btn active" onclick="TradeMasterMacroNews.refresh()">
+                <span>🔄</span>
+                <span>Refresh Live</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Section A: 4 Macro KPI Cards -->
+          <div id="macro-news-kpis" class="grid-layout grid-cols-4" style="margin-bottom: 24px;">
+            <!-- Hydrated by src/js/macro-news.js -->
+          </div>
+
+          <!-- Section B: 4 Global Macro Impact Cards -->
+          <div style="margin-bottom: 26px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
+              <div>
+                <h2 style="font-size: 1.12rem; font-weight: 800; color: var(--text-main); margin: 0;">🧭 Penggerak Makro Global → Dampak ke Crypto</h2>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin: 3px 0 0 0;">Ringkasan sebab-akibat 4 faktor makro utama yang menggerakkan Bitcoin & pasar kripto.</p>
+              </div>
+            </div>
+            <div id="macro-news-drivers" class="grid-2-responsive">
+              <!-- Hydrated by src/js/macro-news.js -->
+            </div>
+          </div>
+
+          <!-- Section C: Live Filterable Crypto & Macro News Feed -->
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+              <div>
+                <h2 style="font-size: 1.12rem; font-weight: 800; color: var(--text-main); margin: 0;">📰 Live Crypto & Macro News Feed</h2>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin: 3px 0 0 0;">Headline real-time Cointelegraph & CoinDesk dengan klasifikasi sentimen otomatis.</p>
+              </div>
+              <div id="macro-news-filters" class="tm-pill-group">
+                <button type="button" class="tm-pill-btn active" data-filter="ALL" onclick="TradeMasterMacroNews.setFilter('ALL')">Semua Berita</button>
+                <button type="button" class="tm-pill-btn" data-filter="HIGH" onclick="TradeMasterMacroNews.setFilter('HIGH')">⚡ High Impact</button>
+                <button type="button" class="tm-pill-btn" data-filter="BTC_ETF" onclick="TradeMasterMacroNews.setFilter('BTC_ETF')">₿ BTC & ETF</button>
+                <button type="button" class="tm-pill-btn" data-filter="MACRO" onclick="TradeMasterMacroNews.setFilter('MACRO')">🌐 Makro & Fed</button>
+              </div>
+            </div>
+            <div id="macro-news-feed" style="display: flex; flex-direction: column; gap: 14px;">
+              <!-- Hydrated by src/js/macro-news.js -->
+            </div>
+          </div>
+        </div>
+
       </section>
     </main>
 
@@ -2163,31 +2221,27 @@
     </div>
   </div>
 
-  <!-- Native Android-Style Mobile Bottom Navigation Bar -->
+  <!-- Native Android-Style Mobile Bottom Navigation Bar (5 Spacious Tabs v8.0) -->
   <nav class="mobile-bottom-nav" aria-label="Navigasi Aplikasi">
     <button type="button" class="mobile-nav-btn active" data-page="contrarian" onclick="navigateTo('contrarian')">
       <span class="m-icon">🎯</span>
       <span>Crypto</span>
     </button>
+    <button type="button" class="mobile-nav-btn" data-page="macro-news" onclick="navigateTo('macro-news')">
+      <span class="m-icon">🌐</span>
+      <span>Macro</span>
+    </button>
     <button type="button" class="mobile-nav-btn" data-page="idx-astronacci" onclick="navigateTo('idx-astronacci')">
       <span class="m-icon">🇮🇩</span>
       <span>Saham ID</span>
-    </button>
-    <button type="button" class="mobile-nav-btn" data-page="cycle" onclick="navigateTo('cycle')">
-      <span class="m-icon">⏳</span>
-      <span>4Y Cycle</span>
     </button>
     <button type="button" class="mobile-nav-btn" data-page="dashboard" onclick="navigateTo('dashboard')">
       <span class="m-icon">🐋</span>
       <span>Whale</span>
     </button>
-    <button type="button" class="mobile-nav-btn" data-page="warroom" onclick="navigateTo('warroom')">
-      <span class="m-icon">🤖</span>
-      <span>AI Team</span>
-    </button>
-    <button type="button" class="mobile-nav-btn" data-page="telegram" onclick="navigateTo('telegram')">
-      <span class="m-icon">✈️</span>
-      <span>Alert</span>
+    <button type="button" class="mobile-nav-btn" data-page="cycle" onclick="navigateTo('cycle')">
+      <span class="m-icon">⏳</span>
+      <span>4Y Cycle</span>
     </button>
   </nav>
 
@@ -2196,19 +2250,20 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=7.8"></script>
-  <script src="src/js/api.js?v=7.8"></script>
-  <script src="src/js/ta.js?v=7.8"></script>
-  <script src="src/js/impact.js?v=7.8"></script>
-  <script src="src/js/macro.js?v=7.8"></script>
-  <script src="src/js/contrarian.js?v=7.8"></script>
-  <script src="src/js/ephemeris.js?v=7.8"></script>
-  <script src="src/js/astronacci.js?v=7.8"></script>
-  <script src="src/js/idx-astronacci.js?v=7.8"></script>
-  <script src="src/js/warroom.js?v=7.8"></script>
-  <script src="src/js/whale-radar.js?v=7.8"></script>
-  <script src="src/js/cycle.js?v=7.8"></script>
-  <script src="src/js/app.js?v=7.8"></script>
+  <script src="src/js/auth.js?v=8.0"></script>
+  <script src="src/js/api.js?v=8.0"></script>
+  <script src="src/js/ta.js?v=8.0"></script>
+  <script src="src/js/impact.js?v=8.0"></script>
+  <script src="src/js/macro.js?v=8.0"></script>
+  <script src="src/js/macro-news.js?v=8.0"></script>
+  <script src="src/js/contrarian.js?v=8.0"></script>
+  <script src="src/js/ephemeris.js?v=8.0"></script>
+  <script src="src/js/astronacci.js?v=8.0"></script>
+  <script src="src/js/idx-astronacci.js?v=8.0"></script>
+  <script src="src/js/warroom.js?v=8.0"></script>
+  <script src="src/js/whale-radar.js?v=8.0"></script>
+  <script src="src/js/cycle.js?v=8.0"></script>
+  <script src="src/js/app.js?v=8.0"></script>
 
   <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
   <script>
@@ -2290,6 +2345,11 @@
         if (pageId === 'contrarian') {
           if (window.TradeMasterContrarian) window.TradeMasterContrarian.refresh();
           if (window.TradeMasterAstronacci) window.TradeMasterAstronacci.refresh();
+        }
+
+        // 4b. Refresh Global Macro & Live Crypto News page
+        if (pageId === 'macro-news' && window.TradeMasterMacroNews) {
+          window.TradeMasterMacroNews.refresh();
         }
 
         // 4b2. Refresh Saham Indonesia (IHSG & Big Caps Astronacci) page
@@ -2670,9 +2730,10 @@
         refreshLiveTopbarTickers();
         setInterval(refreshLiveTopbarTickers, 15000);
 
-        // Immediately hydrate default landing page (Arist MD) + Astronacci + Saham Indo + 4-Year Cycle in parallel
+        // Immediately hydrate default landing page (Arist MD) + Astronacci + Macro News + Saham Indo + 4-Year Cycle in parallel
         if (window.TradeMasterContrarian) window.TradeMasterContrarian.refresh();
         if (window.TradeMasterAstronacci) window.TradeMasterAstronacci.refresh();
+        if (window.TradeMasterMacroNews) window.TradeMasterMacroNews.refresh();
         if (window.TradeMasterIDX) window.TradeMasterIDX.refresh();
         if (window.TradeMasterWarRoom) window.TradeMasterWarRoom.refresh();
         if (window.TradeMasterWhaleRadar) window.TradeMasterWhaleRadar.refresh();

@@ -4,7 +4,7 @@
 window.TradeMasterIDX = (function() {
   'use strict';
 
-  // Real BEI Closing Reference Data (Penutupan Jumat, 27 Nov 2026) + Multi-Proxy Live Auto-Sync
+  // Real BEI Closing Reference Data + Direct CORS Live Auto-Sync (TradingView IDX Scanner + Yahoo Spark Fallback)
   let ihsgData = {
     symbol: 'IHSG',
     yahooSymbol: '^JKSE',
@@ -16,8 +16,16 @@ window.TradeMasterIDX = (function() {
     swingHigh: 6350,
     swingLow: 4980,
     isLive: false,
+    sourceLabel: 'Referensi Penutupan BEI',
     lastUpdated: 'Tutup BEI 27 Nov 2026'
   };
+
+  let lastSyncMeta = {
+    source: 'Referensi Penutupan BEI',
+    updatedCount: 0,
+    timeStr: ''
+  };
+  let autoSyncTimerId = null;
 
   const IDX_BIG_CAPS = [
     {
@@ -484,91 +492,262 @@ window.TradeMasterIDX = (function() {
     };
   }
 
-  // Multi-Proxy Live Yahoo Finance Fetcher (races 2 fast CORS proxies for IHSG + all 16 Big Caps)
-  async function fetchYahooSymbol(yahooSym) {
-    const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=5d`;
+  function formatIdxTimeWib(dateObj = new Date()) {
+    return dateObj.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
+  }
+
+  function formatCompactTrillion(valIdr) {
+    if (!isFinite(valIdr) || valIdr <= 0) return null;
+    const t = valIdr / 1e12;
+    return t >= 100 ? `Rp ${Math.round(t).toLocaleString('id-ID')} T` : `Rp ${t.toFixed(1)} T`;
+  }
+
+  function getBeIMarketSessionStatus() {
+    try {
+      const wibStr = new Date().toLocaleString('en-US', { timeZone: 'Asia/Jakarta' });
+      const wib = new Date(wibStr);
+      const day = wib.getDay(); // 0=Sun, 6=Sat
+      const mins = wib.getHours() * 60 + wib.getMinutes();
+      const isWeekday = day >= 1 && day <= 5;
+      if (isWeekday && ((mins >= 540 && mins <= 720) || (mins >= 810 && mins <= 960))) {
+        return { isOpen: true, label: '🟢 Bursa BEI BUKA' };
+      }
+      if (isWeekday && mins > 720 && mins < 810) {
+        return { isOpen: false, label: '🟡 Istirahat Siang BEI' };
+      }
+      return { isOpen: false, label: '🌙 Tutup Bursa (Last Close Live)' };
+    } catch (e) {
+      return { isOpen: false, label: '📊 Data BEI Live' };
+    }
+  }
+
+  // Primary Live Engine: Direct CORS-Enabled TradingView Indonesia Scanner (1 single batch request, ~0.3s, zero proxy needed!)
+  // Uses Content-Type: text/plain;charset=UTF-8 (CORS simple request -> no OPTIONS preflight blocked!)
+  async function fetchTradingViewIDXBatch(extraCodes = []) {
+    const codes = Array.from(new Set([...IDX_BIG_CAPS.map(s => s.code), ...extraCodes.map(c => c.toUpperCase())]));
+    const tickers = ['IDX:COMPOSITE', ...codes.map(c => `IDX:${c}`)];
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+
+    try {
+      const res = await fetch('https://scanner.tradingview.com/indonesia/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify({
+          symbols: { tickers },
+          columns: ['close', 'change', 'High.All', 'market_cap_basic', 'price_book_fq', 'dividend_yield_recent', 'description']
+        }),
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error('TradingView HTTP ' + res.status);
+      const json = await res.json();
+      const rows = json && Array.isArray(json.data) ? json.data : [];
+      if (rows.length === 0) throw new Error('Empty TradingView IDX response');
+
+      const mapped = {};
+      rows.forEach(r => {
+        if (!r || !r.s || !Array.isArray(r.d)) return;
+        const code = r.s.replace(/^IDX:/i, '').toUpperCase();
+        const [closePx, chgPct, highAll, mcapBasic, pbvVal, divVal, desc] = r.d;
+        if (isFinite(closePx) && closePx > 0) {
+          mapped[code] = {
+            price: closePx,
+            changePct: isFinite(chgPct) ? chgPct : 0,
+            highAll: isFinite(highAll) && highAll > 0 ? highAll : null,
+            mcap: formatCompactTrillion(mcapBasic),
+            pbv: isFinite(pbvVal) && pbvVal > 0 ? `${pbvVal.toFixed(2)}x` : null,
+            divYield: isFinite(divVal) && divVal >= 0 ? `${divVal.toFixed(1)}%` : null,
+            name: desc || code
+          };
+        }
+      });
+      return mapped;
+    } catch (e) {
+      clearTimeout(timer);
+      throw e;
+    }
+  }
+
+  // Secondary Batch Fallback: Single Yahoo Spark request via public CORS proxies (1 request instead of 17!)
+  async function fetchYahooSparkBatch(extraCodes = []) {
+    const codes = Array.from(new Set([...IDX_BIG_CAPS.map(s => s.code), ...extraCodes.map(c => c.toUpperCase())]));
+    const syms = ['^JKSE', ...codes.map(c => `${c}.JK`)].join(',');
+    const targetUrl = `https://query1.finance.yahoo.com/v8/finance/spark?symbols=${encodeURIComponent(syms)}&range=5d&interval=1d`;
     const proxyUrls = [
-      `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
-      `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
+      `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+      `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`
     ];
 
     const tryProxy = async (url) => {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 4500);
+      const timer = setTimeout(() => controller.abort(), 5500);
       try {
         const res = await fetch(url, { signal: controller.signal });
         clearTimeout(timer);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const json = await res.json();
-        const meta = json && json.chart && json.chart.result && json.chart.result[0] && json.chart.result[0].meta;
-        if (!meta || !meta.regularMarketPrice) throw new Error('No price');
-        const prev = meta.chartPreviousClose || meta.previousClose || meta.regularMarketPrice;
-        const changePct = prev ? ((meta.regularMarketPrice - prev) / prev) * 100 : 0;
-        return { price: meta.regularMarketPrice, changePct };
+        const mapped = {};
+        Object.keys(json || {}).forEach(sym => {
+          const item = json[sym];
+          const closes = item && Array.isArray(item.close) ? item.close.filter(v => v !== null && isFinite(v)) : [];
+          const lastPx = closes.length > 0 ? closes[closes.length - 1] : null;
+          const prevPx = item && (item.chartPreviousClose || item.previousClose) || (closes.length > 1 ? closes[closes.length - 2] : lastPx);
+          if (lastPx && lastPx > 0) {
+            const code = sym === '^JKSE' ? 'COMPOSITE' : sym.replace(/\.JK$/i, '').toUpperCase();
+            const chg = prevPx > 0 ? ((lastPx - prevPx) / prevPx) * 100 : 0;
+            mapped[code] = { price: lastPx, changePct: chg };
+          }
+        });
+        if (Object.keys(mapped).length === 0) throw new Error('Empty spark');
+        return mapped;
       } catch (e) {
         clearTimeout(timer);
         throw e;
       }
     };
 
-    try {
-      return await Promise.any(proxyUrls.map(tryProxy));
-    } catch (e) {
-      return null;
+    return await Promise.any(proxyUrls.map(tryProxy));
+  }
+
+  function applyLiveMarketMap(marketMap, sourceName) {
+    let updatedCount = 0;
+    const timeStr = formatIdxTimeWib();
+
+    if (marketMap.COMPOSITE) {
+      ihsgData.price = Math.round(marketMap.COMPOSITE.price);
+      ihsgData.changePct = marketMap.COMPOSITE.changePct;
+      ihsgData.isLive = true;
+      ihsgData.sourceLabel = sourceName;
+      ihsgData.lastUpdated = `Live ${timeStr}`;
+      updatedCount++;
     }
+
+    IDX_BIG_CAPS.forEach(st => {
+      const live = marketMap[st.code];
+      if (!live) return;
+      updatedCount++;
+      st.changePct = live.changePct;
+      st.isLive = true;
+      if (!customPrices[st.code]) {
+        st.price = roundIdxTick(live.price);
+      }
+      if (live.highAll && live.highAll > st.ath) st.ath = roundIdxTick(live.highAll);
+      if (live.mcap) st.mcap = live.mcap;
+      if (live.pbv) st.pbv = live.pbv;
+      if (live.divYield && parseFloat(live.divYield) > 0) st.divYield = live.divYield;
+    });
+
+    lastSyncMeta = { source: sourceName, updatedCount, timeStr };
+    return updatedCount;
   }
 
   async function syncLiveYahooPrices() {
     const statusEl = document.getElementById('idx-sync-status');
+    const syncBtn = document.getElementById('btn-idx-sync');
     if (statusEl) {
       statusEl.innerHTML = '⏳ Menyinkronkan harga live BEI (IHSG + 16 Big Caps)...';
       statusEl.style.color = '#4f46e5';
+      statusEl.style.background = '#eef2ff';
+      statusEl.style.borderColor = '#c7d2fe';
     }
+    if (syncBtn) syncBtn.disabled = true;
 
     let updatedCount = 0;
-    const allItems = [
-      { key: 'IHSG', sym: '^JKSE' },
-      ...IDX_BIG_CAPS.map(s => ({ key: s.code, sym: `${s.code}.JK` }))
-    ];
+    let usedSource = 'TradingView IDX Live';
 
-    // Fetch in 2 parallel waves so we don't overload public CORS proxies
-    const waves = [allItems.slice(0, 9), allItems.slice(9)];
-    for (const wave of waves) {
-      const results = await Promise.allSettled(wave.map(b => fetchYahooSymbol(b.sym)));
-      results.forEach((r, idx) => {
-        if (r.status === 'fulfilled' && r.value && r.value.price > 0) {
-          const item = wave[idx];
-          updatedCount++;
-          if (item.key === 'IHSG') {
-            ihsgData.price = Math.round(r.value.price);
-            ihsgData.changePct = r.value.changePct;
-            ihsgData.isLive = true;
-            ihsgData.lastUpdated = 'Live BEI ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
-          } else {
-            const st = IDX_BIG_CAPS.find(s => s.code === item.key);
-            if (st && !customPrices[st.code]) {
-              st.price = roundIdxTick(r.value.price);
-              st.changePct = r.value.changePct;
-              st.isLive = true;
-            }
-          }
-        }
-      });
+    try {
+      const tvMap = await fetchTradingViewIDXBatch();
+      updatedCount = applyLiveMarketMap(tvMap, 'TradingView IDX');
+    } catch (tvErr) {
+      console.warn('TradingView IDX scan failed, trying Yahoo Spark fallback:', tvErr);
+      try {
+        const yfMap = await fetchYahooSparkBatch();
+        usedSource = 'Yahoo Finance IDX';
+        updatedCount = applyLiveMarketMap(yfMap, 'Yahoo Finance');
+      } catch (yfErr) {
+        console.warn('All IDX live feeds failed:', yfErr);
+      }
     }
 
+    if (syncBtn) syncBtn.disabled = false;
+
     if (statusEl) {
+      const session = getBeIMarketSessionStatus();
       if (updatedCount > 0) {
-        statusEl.innerHTML = `🟢 Live BEI Tersinkron (${updatedCount}/17 aset) · ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB`;
-        statusEl.style.color = '#059669';
+        statusEl.innerHTML = `🟢 Live Tersinkron (${updatedCount}/17 aset · ${usedSource}) · ${lastSyncMeta.timeStr} · ${session.label}`;
+        statusEl.style.color = '#047857';
+        statusEl.style.background = '#ecfdf5';
+        statusEl.style.borderColor = '#a7f3d0';
       } else {
-        statusEl.innerHTML = `📊 Data Penutupan BEI 27 Nov 2026 (IHSG 5.338 · Klik saham untuk ubah manual)`;
-        statusEl.style.color = '#475569';
+        statusEl.innerHTML = `⚠️ Feed sementara sibuk · Menampilkan data terakhir (${ihsgData.price.toLocaleString('id-ID')}) · Klik Sync ulang`;
+        statusEl.style.color = '#b45309';
+        statusEl.style.background = '#fffbeb';
+        statusEl.style.borderColor = '#fcd34d';
       }
     }
 
     renderAll();
+    if (activeModalCode) openStockDetail(activeModalCode);
     if (window.TradeMasterWarRoom && typeof window.TradeMasterWarRoom.refresh === 'function') {
       window.TradeMasterWarRoom.refresh();
+    }
+  }
+
+  async function lookupCustomStock(rawCode) {
+    const code = (rawCode || '').trim().toUpperCase().replace(/\.JK$/i, '');
+    if (!/^[A-Z]{4}$/.test(code)) return;
+    if (IDX_BIG_CAPS.some(s => s.code === code)) {
+      currentSearch = code;
+      renderBigCapsTable();
+      return;
+    }
+
+    const statusEl = document.getElementById('idx-sync-status');
+    if (statusEl) {
+      statusEl.innerHTML = `🔍 Mengambil harga live IDX:${code}...`;
+      statusEl.style.color = '#4f46e5';
+    }
+
+    try {
+      const tvMap = await fetchTradingViewIDXBatch([code]);
+      const d = tvMap[code];
+      if (!d) {
+        if (statusEl) statusEl.innerHTML = `⚠️ Kode saham <b>${code}</b> tidak ditemukan di BEI.`;
+        return;
+      }
+      const price = roundIdxTick(d.price);
+      const swingLow = roundIdxTick(price * 0.82);
+      const swingHigh = roundIdxTick(price * 1.24);
+      const ath = d.highAll ? roundIdxTick(d.highAll) : roundIdxTick(price * 1.35);
+      IDX_BIG_CAPS.unshift({
+        code,
+        name: d.name || `${code} Tbk`,
+        sector: 'Custom Live',
+        mcap: d.mcap || '-',
+        price,
+        changePct: d.changePct || 0,
+        isLive: true,
+        ath,
+        swingHigh,
+        swingLow,
+        pbv: d.pbv || '-',
+        divYield: d.divYield || '-',
+        timeWindow: '9–15 Des 2026 (New Moon + Time Support)',
+        athProjection: 'Proyeksi swing dinamis berbasis Fibonacci rentang aktif',
+        whyNote: `Saham ${code} ditambahkan secara live dari Bursa Efek Indonesia (BEI). Harga saat ini ${formatRp(price)} (${(d.changePct || 0) >= 0 ? '+' : ''}${(d.changePct || 0).toFixed(2)}%).`,
+        actionUp: `Jika bertahan di atas ${formatRp(roundIdxTick(price * 0.95))} dan tembus ${formatRp(roundIdxTick(price * 1.06))}, target swing ke ${formatRp(swingHigh)}.`,
+        actionDown: `Area jaring beli bertahap di ${formatRp(swingLow)} – ${formatRp(roundIdxTick(price * 0.90))}.`
+      });
+      currentSector = 'ALL';
+      currentSearch = code;
+      renderAll();
+      if (statusEl) {
+        statusEl.innerHTML = `🟢 Saham <b>${code}</b> berhasil dimuat live (${formatRp(price)})!`;
+        statusEl.style.color = '#047857';
+      }
+    } catch (e) {
+      if (statusEl) statusEl.innerHTML = `⚠️ Gagal mencari ${code} secara live. Cek koneksi internet.`;
     }
   }
 
@@ -696,6 +875,19 @@ window.TradeMasterIDX = (function() {
     const analyzed = IDX_BIG_CAPS.map(analyzeStock);
     const q = currentSearch.trim().toLowerCase();
 
+    // Update Signal Summary Strip
+    const summaryEl = document.getElementById('idx-signal-summary');
+    if (summaryEl) {
+      const buyCount = analyzed.filter(s => s.isBuyZone).length;
+      const resCount = analyzed.filter(s => s.signal.includes('RESISTENSI')).length;
+      const waitCount = analyzed.length - buyCount - resCount;
+      summaryEl.innerHTML = `
+        <span class="idx-summary-pill buy">🟢 Zona Beli: <b>${buyCount}</b></span>
+        <span class="idx-summary-pill wait">🟡 Tunggu Konfirmasi: <b>${waitCount}</b></span>
+        <span class="idx-summary-pill sell">🔴 Dekat Resistensi: <b>${resCount}</b></span>
+      `;
+    }
+
     const filtered = analyzed.filter(st => {
       if (currentSector === 'BUY_ZONE' && !st.isBuyZone) return false;
       if (currentSector !== 'ALL' && currentSector !== 'BUY_ZONE' && st.sector !== currentSector) return false;
@@ -706,15 +898,34 @@ window.TradeMasterIDX = (function() {
     });
 
     if (countEl) {
-      countEl.textContent = `Menampilkan ${filtered.length} dari ${IDX_BIG_CAPS.length} Saham Big Caps BEI`;
+      countEl.textContent = `Menampilkan ${filtered.length} dari ${IDX_BIG_CAPS.length} Saham BEI${lastSyncMeta.timeStr ? ` · Update ${lastSyncMeta.timeStr}` : ''}`;
     }
 
     if (filtered.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="7" style="padding: 24px; text-align: center; color: #64748b;">Tidak ada saham yang cocok dengan pencarian Anda.</td></tr>`;
+      const cleanCode = currentSearch.trim().toUpperCase().replace(/\.JK$/i, '');
+      const canLookup = /^[A-Z]{4}$/.test(cleanCode);
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="7" style="padding: 24px; text-align: center; color: #64748b;">
+            <div>Tidak ada saham yang cocok dengan "<b>${cleanCode || currentSearch}</b>" di daftar utama.</div>
+            ${canLookup ? `<button type="button" onclick="TradeMasterIDX.lookupCustomStock('${cleanCode}')" style="margin-top: 10px; padding: 8px 16px; border-radius: 8px; background: #4f46e5; color: #ffffff; border: none; font-size: 0.78rem; font-weight: 800; cursor: pointer;">🔍 Ambil Harga Live IDX:${cleanCode} Sekarang</button>` : ''}
+          </td>
+        </tr>
+      `;
       return;
     }
 
-    tbody.innerHTML = filtered.map(st => `
+    tbody.innerHTML = filtered.map(st => {
+      const hasChg = typeof st.changePct === 'number' && isFinite(st.changePct);
+      const isUp = (st.changePct || 0) >= 0;
+      const chgBadge = hasChg
+        ? `<span style="display:inline-block; font-size:0.68rem; font-weight:800; padding:1px 6px; border-radius:5px; background:${isUp ? '#ecfdf5' : '#fef2f2'}; color:${isUp ? '#047857' : '#dc2626'};">${isUp ? '▲ +' : '▼ '}${st.changePct.toFixed(2)}%</span>`
+        : '';
+      const liveDot = customPrices[st.code]
+        ? `<span style="font-size:0.6rem; color:#d97706; font-weight:800;">●MANUAL</span>`
+        : (st.isLive ? `<span style="font-size:0.6rem; color:#059669; font-weight:800;">●LIVE</span>` : '');
+
+      return `
       <tr style="border-bottom: 1px solid #e2e8f0; transition: background 0.15s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'">
         <td data-label="Saham & Sektor" style="padding: 12px 12px;">
           <div style="display: flex; align-items: center; gap: 8px;">
@@ -725,9 +936,13 @@ window.TradeMasterIDX = (function() {
             </div>
           </div>
         </td>
-        <td data-label="Harga & Jarak ATH" style="padding: 12px 10px; font-family: monospace; white-space: nowrap;">
-          <div style="font-weight: 800; font-size: 0.88rem; color: #0f172a;">${formatRp(st.livePrice)} ${st.isLive ? '<span style="font-size:0.6rem;color:#059669;">●LIVE</span>' : ''}</div>
-          <div style="font-size: 0.68rem; color: #dc2626; font-weight: 700;">${st.pctFromAth.toFixed(1)}% dari ATH</div>
+        <td data-label="Harga & Perubahan" style="padding: 12px 10px; font-family: monospace; white-space: nowrap;">
+          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+            <span style="font-weight: 800; font-size: 0.9rem; color: #0f172a;">${formatRp(st.livePrice)}</span>
+            ${chgBadge}
+            ${liveDot}
+          </div>
+          <div style="font-size: 0.68rem; color: #dc2626; font-weight: 700; margin-top: 2px;">${st.pctFromAth.toFixed(1)}% dari ATH</div>
         </td>
         <td data-label="Status Astronacci" style="padding: 12px 10px;">
           <span style="display: inline-block; font-size: 0.7rem; font-weight: 800; padding: 4px 8px; border-radius: 6px; background: ${st.signalBg}; color: ${st.signalColor}; border: 1px solid ${st.signalBorder}; white-space: nowrap;">
@@ -752,7 +967,8 @@ window.TradeMasterIDX = (function() {
           </button>
         </td>
       </tr>
-    `).join('');
+    `;
+    }).join('');
   }
 
   function openStockDetail(code) {
@@ -777,6 +993,7 @@ window.TradeMasterIDX = (function() {
         <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
           <input type="number" id="idx-manual-price-input" value="${st.livePrice}" placeholder="Input harga terbaru..." style="width: 135px; padding: 7px 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.82rem; font-weight: 700; font-family: monospace;">
           <button type="button" onclick="TradeMasterIDX.applyManualPrice('${st.code}')" style="padding: 7px 12px; border-radius: 8px; background: #4f46e5; color: #ffffff; border: none; font-size: 0.76rem; font-weight: 700; cursor: pointer;">Hitung Ulang</button>
+          ${customPrices[st.code] ? `<button type="button" onclick="TradeMasterIDX.resetManualPrice('${st.code}')" style="padding: 7px 10px; border-radius: 8px; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; font-size: 0.74rem; font-weight: 700; cursor: pointer;">🔄 Reset Live</button>` : ''}
           <a href="https://www.tradingview.com/chart/?symbol=IDX%3A${st.code}" target="_blank" rel="noopener" style="text-decoration: none; padding: 7px 12px; border-radius: 8px; background: #ffffff; border: 1px solid #cbd5e1; color: #0f172a; font-size: 0.76rem; font-weight: 700;">📈 TradingView</a>
         </div>
       </div>
@@ -846,6 +1063,14 @@ window.TradeMasterIDX = (function() {
     openStockDetail(code);
   }
 
+  function resetManualPrice(code) {
+    if (customPrices[code]) {
+      delete customPrices[code];
+      saveCustomPrices();
+    }
+    syncLiveYahooPrices();
+  }
+
   function closeStockDetail() {
     const modal = document.getElementById('modal-idx-stock-detail');
     if (modal) modal.style.display = 'none';
@@ -887,16 +1112,26 @@ window.TradeMasterIDX = (function() {
       hasInitialSynced = true;
       syncLiveYahooPrices();
     }
+    if (!autoSyncTimerId) {
+      autoSyncTimerId = setInterval(() => {
+        const pageEl = document.getElementById('page-idx-astronacci');
+        if (pageEl && pageEl.classList.contains('active')) {
+          syncLiveYahooPrices();
+        }
+      }, 60000);
+    }
   }
 
   return {
     refresh,
     syncLiveYahooPrices,
+    lookupCustomStock,
     setSectorFilter,
     setSearch,
     openStockDetail,
     closeStockDetail,
     applyManualPrice,
+    resetManualPrice,
     getIhsgPrice
   };
 })();
