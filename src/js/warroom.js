@@ -26,6 +26,7 @@ window.TradeMasterWarRoom = (function() {
   let backlogFilter = 'ALL'; // 'ALL' | 'OPEN' | 'DONE'
   let activeBacklogId = null;
   let pendingProposals = { pm: null, analyst: null, engineer: null };
+  let ideationSession = { active: false, module: '', stage: 'IDLE', notes: [] };
   let chats = { pm: [], analyst: [], engineer: [] };
   let isTyping = { pm: false, analyst: false, engineer: false };
   let showSettings = false;
@@ -129,7 +130,7 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '6/6 Modul Aktif',
-    pwaVersion: 'v9.5 (Chat 2-Arah & Backlog)',
+    pwaVersion: 'v9.6 (Diskusi Ide & Chat 2-Arah)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -141,7 +142,7 @@ window.TradeMasterWarRoom = (function() {
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
     modules: { ok: true, label: '6/6 Modul Aktif', detail: 'News, Combo, Saham, Cycle, Whale, Ephemeris' },
-    cache: { ok: true, label: 'PWA v9.5 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
+    cache: { ok: true, label: 'PWA v9.6 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
   };
 
   // ==================== LIVING LEGO STUDIO SIMULATION STATE ====================
@@ -325,16 +326,19 @@ window.TradeMasterWarRoom = (function() {
   function detectTargetFiles(text) {
     const q = (text || '').toLowerCase();
     const targetFiles = [];
-    if (q.includes('ui') || q.includes('tampilan') || q.includes('mobile') || q.includes('warna') || q.includes('layout') || q.includes('chat')) {
+    if (q.includes('ui') || q.includes('tampilan') || q.includes('mobile') || q.includes('warna') || q.includes('layout') || q.includes('chat') || q.includes('ux')) {
       targetFiles.push('src/styles/main.css', 'index.html');
     }
-    if (q.includes('warroom') || q.includes('chat') || q.includes('backlog') || q.includes('vega') || q.includes('interaksi')) {
+    if (q.includes('warroom') || q.includes('war room') || q.includes('chat') || q.includes('backlog') || q.includes('vega') || q.includes('interaksi')) {
       targetFiles.push('src/js/warroom.js');
     }
+    if (q.includes('news') || q.includes('berita') || q.includes('makro') || q.includes('market hub')) targetFiles.push('src/js/macro-news.js');
+    if (q.includes('combo') || q.includes('arist') || q.includes('contrarian')) targetFiles.push('src/js/contrarian.js');
+    if (q.includes('cycle') || q.includes('halving') || q.includes('4-year')) targetFiles.push('src/js/cycle.js');
     if (q.includes('whale') || q.includes('long') || q.includes('short')) targetFiles.push('src/js/whale-radar.js');
-    if (q.includes('ihsg') || q.includes('saham') || q.includes('bbri') || q.includes('bbca')) targetFiles.push('src/js/idx-astronacci.js');
+    if (q.includes('ihsg') || q.includes('saham') || q.includes('bei') || q.includes('bbri') || q.includes('bbca')) targetFiles.push('src/js/idx-astronacci.js');
     if (q.includes('btc') || q.includes('astronacci') || q.includes('planet') || q.includes('crypto')) targetFiles.push('src/js/astronacci.js', 'src/js/ephemeris.js');
-    if (q.includes('telegram') || q.includes('notif')) targetFiles.push('src/js/api.js', 'src/js/warroom.js');
+    if (q.includes('telegram') || q.includes('notif') || q.includes('alert')) targetFiles.push('src/js/api.js', 'src/js/warroom.js');
     const unique = Array.from(new Set(targetFiles));
     return unique.length > 0 ? unique : ['index.html', 'src/styles/main.css', 'src/js/warroom.js'];
   }
@@ -375,7 +379,7 @@ window.TradeMasterWarRoom = (function() {
         agentId: 'engineer',
         time: tNow,
         tag: 'DEV STANDBY',
-        html: `Halo Bos! 💻 Saya <b>NovaDev</b> (Principal Engineer). Stack Non-Binance (OKX &amp; Hyperliquid) + PWA <b>v9.5</b> siap. Mau diskusi teknis, cek latensi API, atau eksekusi tiket dari VegaPM?`,
+        html: `Halo Bos! 💻 Saya <b>NovaDev</b> (Principal Engineer). Stack Non-Binance (OKX &amp; Hyperliquid) + PWA <b>v9.6</b> siap. Mau diskusi teknis, cek latensi API, atau eksekusi tiket dari VegaPM?`,
         actions: [
           { label: '🔄 Sync 5 Modul Live', type: 'sync_modules' },
           { label: '🔗 Cek Bridge PC', type: 'check_bridge' }
@@ -547,8 +551,8 @@ window.TradeMasterWarRoom = (function() {
         },
         cache: {
           ok: true,
-          label: 'PWA v9.5 Terbaru',
-          detail: 'Cache CSS/JS & sw.js v9.5 · 100% Non-Binance'
+          label: 'PWA v9.6 Terbaru',
+          detail: 'Cache CSS/JS & sw.js v9.6 · 100% Non-Binance'
         }
       };
 
@@ -674,7 +678,7 @@ window.TradeMasterWarRoom = (function() {
         apiLatencyMs: latency,
         tickerCount: tickerCount || 150,
         modulesHealthy: `${healthyModules}/7 Modul Sehat`,
-        pwaVersion: 'v9.5 (Live Info Audit)',
+        pwaVersion: 'v9.6 (Diskusi Ide & Audit Live)',
         lastDeploySync: nowTimeStr()
       };
       freshnessAudit.modules = {
@@ -1594,15 +1598,21 @@ window.TradeMasterWarRoom = (function() {
     renderFocusPanel();
   }
 
+  function resetIdeationAndProposal() {
+    ideationSession = { active: false, module: '', stage: 'IDLE', notes: [] };
+    pendingProposals.pm = null;
+  }
+
   function clearActiveBacklog() {
     activeBacklogId = null;
+    resetIdeationAndProposal();
     renderFocusPanel();
   }
 
   function clearAgentChat(agentId) {
     const id = agentId || selectedAgent || 'pm';
     chats[id] = [];
-    if (id === 'pm') pendingProposals.pm = null;
+    if (id === 'pm') resetIdeationAndProposal();
     ensureSeedChats();
     saveState();
     renderFocusPanel();
@@ -1710,21 +1720,120 @@ window.TradeMasterWarRoom = (function() {
     discussBacklog(newTask.id, owner === 'analyst' ? 'analyst' : (owner === 'engineer' ? 'engineer' : 'pm'));
   }
 
+  const IDEATION_MODULES = [
+    { label: '📰 News & Market Hub', value: 'News & Market Hub' },
+    { label: '📊 Crypto Combo / Astro', value: 'Crypto Combo & Astronacci' },
+    { label: '🇮🇩 Saham Indo (BEI)', value: 'Saham Indo (BEI)' },
+    { label: '🐋 Whale Radar & Telegram', value: 'Whale Radar & Telegram Alerts' },
+    { label: '🤖 AI War Room / UX Umum', value: 'AI War Room & UX TradeMaster' }
+  ];
+
+  function getUxOptionsForText(text, moduleName = '') {
+    const q = `${moduleName} ${text}`.toLowerCase();
+    if (q.includes('news') || q.includes('berita') || q.includes('makro') || q.includes('market hub')) {
+      return {
+        domainHint: 'kecepatan baca berita & dampak langsung ke posisi trading',
+        option1: 'Tambahkan ringkasan dampak 1-baris + filter kategori (BTC, Altcoin, Makro) di bagian atas agar cepat dipindai di HP.',
+        option2: 'Sediakan kartu berita ringkas dengan badge sentimen Bullish/Bearish dan tautan langsung ke aset terkait.'
+      };
+    }
+    if (q.includes('whale') || q.includes('telegram') || q.includes('alert') || q.includes('notif')) {
+      return {
+        domainHint: 'kejelasan sinyal Whale & ketepatan alert Telegram',
+        option1: 'Tampilkan ringkasan angka penting di atas + tombol filter cepat per aset serta aksi test/toggle alert 1-tap.',
+        option2: 'Buat kartu sinyal ringkas dengan badge status (Open/Close) dan catatan sebab-akibat berbahasa Indonesia.'
+      };
+    }
+    if (q.includes('saham') || q.includes('ihsg') || q.includes('bei') || q.includes('bbca') || q.includes('bbri')) {
+      return {
+        domainHint: 'kejelasan level beli aman, batas risiko & timing BEI',
+        option1: 'Sorot zona beli aman, stop loss, dan jarak ke Time Support Astronacci dalam kartu ringkas 1 kolom untuk HP.',
+        option2: 'Tambahkan filter sektor/Big Banks & perbandingan diskon dari harga ATH.'
+      };
+    }
+    if (q.includes('crypto') || q.includes('combo') || q.includes('astronacci') || q.includes('planet') || q.includes('btc')) {
+      return {
+        domainHint: 'konfluensi setup Crypto + timing Ephemeris',
+        option1: 'Gabungkan sinyal teknikal (Arist MD) dan tanggal Time Support terdekat dalam satu ringkasan aksi yang mudah dibaca.',
+        option2: 'Tambahkan checklist konfluensi 3-poin agar keputusan entry/wait langsung terlihat dalam 3 detik.'
+      };
+    }
+    if (q.includes('hp') || q.includes('mobile') || q.includes('android') || q.includes('scroll')) {
+      return {
+        domainHint: 'kenyamanan layar HP Android (zero horizontal scroll)',
+        option1: 'Gunakan layout fleksibel 1 kolom di HP dengan tombol chip wrap rapi dan area scroll internal.',
+        option2: 'Ringkas panel sekunder ke dalam tab switch agar tinggi halaman tetap ringan.'
+      };
+    }
+    return {
+      domainHint: 'alur UX & keterbacaan instan di Desktop maupun HP Android',
+      option1: 'Buat tampilan ringkas bertahap (drawer/tab kontekstual + aksi cepat 1-tap) agar bersih dan tidak menumpuk.',
+      option2: 'Pertahankan layout kartu ringkasan putih bersih dengan tombol aksi langsung di tiap item.'
+    };
+  }
+
+  function buildProposalDraft(titleText, notesList, moduleName = '', chosenOption = '') {
+    const cleanTitle = truncText(titleText.replace(/^(halo\s+vega[,!]?\s*)/i, '').trim(), 72);
+    const fullContext = [moduleName, cleanTitle, ...(notesList || [])].filter(Boolean).join(' ');
+    const targetFiles = detectTargetFiles(fullContext);
+    const ux = getUxOptionsForText(fullContext, moduleName);
+    const selectedApproach = chosenOption === '2' ? ux.option2 : ux.option1;
+    const notesBlock = Array.isArray(notesList) && notesList.length > 0
+      ? `\n4. Catatan Diskusi Tim:\n   - ${notesList.join('\n   - ')}`
+      : '';
+
+    return {
+      title: moduleName && !cleanTitle.toLowerCase().includes(moduleName.toLowerCase().split(' ')[0])
+        ? truncText(`[${moduleName}] ${cleanTitle}`, 76)
+        : cleanTitle,
+      module: moduleName || '',
+      chosenOption: chosenOption || '1',
+      targetFiles,
+      ux,
+      notes: Array.isArray(notesList) ? notesList.slice() : [],
+      plan: `1. Fokus UX: "${cleanTitle}" (${ux.domainHint}).\n` +
+        `2. Pendekatan Utama${chosenOption ? ` (Opsi ${chosenOption})` : ''}: ${selectedApproach}\n` +
+        `3. File Target Kode: ${targetFiles.join(', ')} + bump sw.js.` +
+        notesBlock
+    };
+  }
+
+  function formatProposalReply(prop, isUpdate = false) {
+    const intro = isUpdate
+      ? `Sip Bos, draft ide <b>"${escapeHtml(prop.title)}"</b> sudah saya perbarui sesuai masukan terbaru ✅`
+      : `Menarik banget Bos! Ini rangkuman konsep awal untuk <b>"${escapeHtml(prop.title)}"</b> (${escapeHtml(prop.ux.domainHint)}) 💡`;
+
+    return {
+      tag: isUpdate ? 'DRAFT DIPERBARUI' : 'KONSEP IDE',
+      html: `${intro}<br><br>` +
+        `• <b>Opsi 1 (Rekomendasi):</b> ${escapeHtml(prop.ux.option1)}<br>` +
+        `• <b>Opsi 2 (Alternatif):</b> ${escapeHtml(prop.ux.option2)}<br>` +
+        `• <b>Area Kode Terkait:</b> <code>${escapeHtml(prop.targetFiles.join(', '))}</code><br><br>` +
+        `Mau lanjut poles detailnya dulu (tinggal balas di chat), simpan ke backlog, atau sudah pas untuk dikirim ke <b>@NovaDev</b>?`,
+      actions: [
+        { label: '✏️ Tambah Detail / Revisi', type: 'focus_composer' },
+        { label: '📌 Simpan ke Backlog', type: 'save_backlog' },
+        { label: '🚀 Setujui & Eksekusi ke Dev', type: 'execute_proposal', primary: true },
+        { label: '🔓 Mulai Ide Baru', type: 'release_topic' }
+      ]
+    };
+  }
+
   function buildVegaPMReply(userText) {
     const q = userText.toLowerCase().trim();
     const openTasks = tasks.filter(t => t.status !== 'DONE');
     const doneTasks = tasks.filter(t => t.status === 'DONE');
     const activeTask = activeBacklogId ? tasks.find(t => t.id === activeBacklogId) : null;
 
-    if (/\b(ganti topik|lepas topik|topik baru|batal topik)\b/i.test(q)) {
+    if (/\b(ganti topik|lepas topik|topik baru|batal topik|batal ide|mulai ide baru|reset topik)\b/i.test(q)) {
       activeBacklogId = null;
-      pendingProposals.pm = null;
+      resetIdeationAndProposal();
       return {
         tag: 'TOPIK BARU',
-        html: `Siap Bos, topik sebelumnya sudah saya lepas 👌. Ada ide fitur baru atau backlog lain yang mau kita obrolin sekarang?`,
+        html: `Siap Bos, topik sebelumnya sudah saya lepas 👌. Mau ngobrolin ide fitur baru atau cek backlog yang terbuka?`,
         actions: [
-          { label: '📋 Cek Backlog Terbuka', type: 'send_prompt', payload: 'Lihat daftar backlog aktif sekarang' },
-          { label: '🗂️ Buka Tab Backlog', type: 'open_backlog_tab' }
+          { label: '💡 Brainstorm Ide Baru', type: 'send_prompt', payload: 'Saya punya ide fitur baru, ayo kita bahas bareng dulu' },
+          { label: '📋 Cek Backlog Terbuka', type: 'send_prompt', payload: 'Lihat daftar backlog aktif sekarang' }
         ]
       };
     }
@@ -1754,7 +1863,7 @@ window.TradeMasterWarRoom = (function() {
     }
 
     const isConfirmExecute = /\b(gas|eksekusi|kerjakan|kirim ke dev|kirim ke novadev|acc|deal|setuju|jalankan|implementasi|gaspol)\b/i.test(q)
-      && !q.includes('?') && !/\b(gimana|bagaimana|menurut|kenapa)\b/i.test(q);
+      && !q.includes('?') && !/\b(gimana|bagaimana|menurut|kenapa|bahas bareng|belum)\b/i.test(q);
 
     if (isConfirmExecute) {
       let targetTask = activeTask;
@@ -1771,7 +1880,7 @@ window.TradeMasterWarRoom = (function() {
         };
         tasks.unshift(targetTask);
         activeBacklogId = targetTask.id;
-        pendingProposals.pm = null;
+        resetIdeationAndProposal();
         saveState();
       }
       if (targetTask) {
@@ -1781,9 +1890,15 @@ window.TradeMasterWarRoom = (function() {
           html: `Siap Bos, deal! 🤝 Saya kunci rencana untuk <b>"${escapeHtml(targetTask.title)}"</b> dan langsung serahkan ke <b>@NovaDev</b> untuk diproses ke kode &amp; GitHub...`
         };
       }
+      if (ideationSession.active) {
+        return {
+          tag: 'CERITAKAN IDE',
+          html: `Ceritakan dulu detail ide fiturnya ya Bos${ideationSession.module ? ` untuk area <b>${escapeHtml(ideationSession.module)}</b>` : ''}, biar kita matangkan konsepnya dulu sebelum dikirim ke <b>@NovaDev</b>! 😊`
+        };
+      }
       return {
         tag: 'PILIH TOPIK',
-        html: `Yang mau kita eksekusi ke Dev yang mana nih Bos? Pilih salah satu backlog aktif di bawah, atau ketik dulu ide/perubahannya di chat ya.`,
+        html: `Yang mau kita eksekusi ke Dev yang mana nih Bos? Pilih salah satu backlog aktif di bawah, atau ceritain dulu ide fiturnya supaya kita bahas bareng sebelum masuk ke Dev.`,
         actions: openTasks.slice(0, 3).map(t => ({
           label: `💬 Bahas: ${truncText(t.title, 22)}`,
           type: 'discuss_task',
@@ -1808,7 +1923,7 @@ window.TradeMasterWarRoom = (function() {
       };
       tasks.unshift(newTask);
       activeBacklogId = newTask.id;
-      pendingProposals.pm = null;
+      resetIdeationAndProposal();
       saveState();
       renderDeliverables();
       return {
@@ -1848,6 +1963,28 @@ window.TradeMasterWarRoom = (function() {
       };
     }
 
+    // Detect meta-invitation to brainstorm a new feature (no concrete spec yet -> ask first, never dispatch!)
+    const hasConcreteTopic = /\b(filter|tombol|button|chart|grafik|tabel|table|modal|drawer|alert|notif|telegram|warna|font|harga|ticker|rss|news|berita|whale|saham|ihsg|bbca|bbri|btc|hype|tao|paxg|gold|ephemeris|cycle|halving|login|auth|export|csv|search|cari|watchlist|portfolio|kalkulator|calculator)\b/i.test(q);
+    const isBrainstormStarter = (
+      /\b(punya ide|ide fitur|ide baru|bahas bareng|diskusi ide|ngobrolin ide|rencana fitur)\b/i.test(q) && !hasConcreteTopic
+    ) || q === 'saya punya ide fitur baru, ayo kita bahas bareng dulu';
+
+    if (isBrainstormStarter) {
+      activeBacklogId = null;
+      pendingProposals.pm = null;
+      ideationSession = { active: true, module: '', stage: 'PICK_MODULE', notes: [] };
+      return {
+        tag: 'DISKUSI IDE BARU',
+        html: `Wah seru nih Bos! 💡 Ayo kita bahas &amp; matangkan bareng dulu sebelum dikirim ke NovaDev.<br><br>` +
+          `Biar langsung nyambung, ide fitur barunya paling dekat ke modul mana — atau Bos bisa langsung ketik garis besar idenya di bawah:`,
+        actions: IDEATION_MODULES.map(m => ({
+          label: m.label,
+          type: 'ideation_pick',
+          payload: m.value
+        }))
+      };
+    }
+
     const isGreetingOnly = /^(halo|hai|hi|pagi|siang|sore|malam|test|tes|cek|oke|ok|sip|mantap|makasih|thanks|terima kasih)\b[!.,\s]*$/i.test(q);
     if (isGreetingOnly) {
       return {
@@ -1855,54 +1992,70 @@ window.TradeMasterWarRoom = (function() {
         html: `Halo Bos! 👋 Saat ini ada <b>${openTasks.length} backlog terbuka</b> yang bisa kita bahas bareng.<br><br>Bos mau ngecek daftar backlog dulu, atau lagi mau diskusi ide/perbaikan UI baru?`,
         actions: [
           { label: `📋 Bahas Backlog (${openTasks.length})`, type: 'send_prompt', payload: 'Lihat daftar backlog aktif sekarang' },
+          { label: '💡 Bahas Ide Fitur Baru', type: 'send_prompt', payload: 'Saya punya ide fitur baru, ayo kita bahas bareng dulu' },
           { label: '🎨 Audit UX Mobile', type: 'send_prompt', payload: 'Gimana kondisi UX TradeMaster di HP Android sekarang?' }
         ]
       };
     }
 
-    // Substantive product/UX idea or feedback -> 2-way PM brainstorming!
-    const targetFiles = detectTargetFiles(userText);
-    let domainHint = 'alur UX & keterbacaan instan di Desktop maupun HP Android';
-    let option1 = 'Buat tampilan ringkas bertahap (chat/drawer kontekstual + aksi cepat 1-tap) agar tidak terasa kaku atau menumpuk.';
-    let option2 = 'Pertahankan layout ringkas dengan kartu ringkasan dan tombol aksi langsung di tiap item.';
-
-    if (q.includes('chat') || q.includes('interaksi') || q.includes('komunikasi') || q.includes('two way')) {
-      domainHint = 'interaksi percakapan dua arah (chat + diskusi backlog)';
-      option1 = 'Ubah panel menjadi thread chat dua arah dengan gelembung pesan, konteks backlog aktif, dan tombol konfirmasi sebelum eksekusi.';
-      option2 = 'Tambahkan kolom komentar singkat di setiap kartu backlog tanpa memisahkan ruang chat.';
-    } else if (q.includes('hp') || q.includes('mobile') || q.includes('android') || q.includes('scroll')) {
-      domainHint = 'kenyamanan layar HP Android (zero horizontal scroll)';
-      option1 = 'Gunakan layout fleksibel 1 kolom di HP dengan tombol chip yang otomatis wrap dan area chat scroll internal.';
-      option2 = 'Sembunyikan panel sekunder di dalam tab switch agar tinggi halaman tetap pendek.';
-    } else if (q.includes('whale') || q.includes('crypto') || q.includes('saham') || q.includes('ihsg') || q.includes('telegram')) {
-      domainHint = 'kejelasan sinyal trading & alur eksekusi data live';
-      option1 = 'Tampilkan ringkasan angka penting di atas + penjelasan sebab-akibat singkat berbahasa Indonesia yang mudah dipindai.';
-      option2 = 'Tambahkan filter cepat per aset/status agar pengguna fokus ke watchlist utama saja.';
+    // If user is in PICK_MODULE ideation stage and gave a short module reply
+    if (ideationSession.active && ideationSession.stage === 'PICK_MODULE' && userText.trim().split(/\s+/).length <= 5 && !hasConcreteTopic) {
+      const picked = userText.trim();
+      ideationSession.module = picked;
+      ideationSession.stage = 'DESCRIBE';
+      return {
+        tag: 'PILIH FOKUS',
+        html: `Siap, fokus di area <b>${escapeHtml(picked)}</b> ya Bos 👍<br><br>` +
+          `Sekarang ceritain aja idenya: <b>masalah apa yang mau dipecahkan</b> atau <b>fitur/tampilan apa yang Bos bayangkan</b> (di Desktop &amp; HP)?`,
+        actions: [
+          { label: '✍️ Tulis Ide Sekarang', type: 'focus_composer' },
+          { label: '🔓 Batal Ide', type: 'release_topic' }
+        ]
+      };
     }
 
-    const shortTitle = truncText(userText.replace(/^(halo\s+vega[,!]?\s*)/i, '').trim(), 72);
-    pendingProposals.pm = {
-      title: shortTitle,
-      targetFiles,
-      notes: [userText],
-      plan: `1. Fokus UX: "${shortTitle}" (${domainHint}).\n` +
-        `2. Pendekatan Utama: ${option1}\n` +
-        `3. File Target Kode: ${targetFiles.join(', ')} + bump sw.js.`
-    };
+    // If a proposal draft is already active in chat, refine it iteratively instead of overwriting!
+    if (pendingProposals.pm) {
+      const optMatch = q.match(/\bopsi\s*([12])\b/i);
+      if (optMatch) {
+        const chosen = optMatch[1];
+        pendingProposals.pm = buildProposalDraft(
+          pendingProposals.pm.title,
+          [...(pendingProposals.pm.notes || []), `Pilih Opsi ${chosen}`],
+          pendingProposals.pm.module,
+          chosen
+        );
+        return {
+          tag: `OPSI ${chosen} DIPILIH`,
+          html: `Mantap, kita kunci pakai <b>Opsi ${chosen}</b> untuk <b>"${escapeHtml(pendingProposals.pm.title)}"</b> 👍<br><br>` +
+            `• <b>Pendekatan:</b> ${escapeHtml(chosen === '2' ? pendingProposals.pm.ux.option2 : pendingProposals.pm.ux.option1)}<br>` +
+            `• <b>File Target:</b> <code>${escapeHtml(pendingProposals.pm.targetFiles.join(', '))}</code><br><br>` +
+            `Sudah siap saya kirim ke <b>@NovaDev</b> sekarang, atau masih ada tambahan detail lagi?`,
+          actions: [
+            { label: '✏️ Tambah Detail', type: 'focus_composer' },
+            { label: '📌 Simpan ke Backlog', type: 'save_backlog' },
+            { label: '🚀 Setujui & Eksekusi ke Dev', type: 'execute_proposal', primary: true }
+          ]
+        };
+      }
 
-    return {
-      tag: 'DISKUSI PRODUK',
-      html: `Setuju banget Bos, poin ini penting untuk <b>${escapeHtml(domainHint)}</b> 👍<br><br>` +
-        `Kalau saya bedah cepat dari sisi produk, ada 2 opsi yang bisa kita pilih:<br>` +
-        `• <b>Opsi 1 (Rekomendasi):</b> ${escapeHtml(option1)}<br>` +
-        `• <b>Opsi 2 (Alternatif):</b> ${escapeHtml(option2)}<br>` +
-        `• <b>Area Kode Terkait:</b> <code>${escapeHtml(targetFiles.join(', '))}</code><br><br>` +
-        `Menurut Bos gimana — cocok pakai <b>Opsi 1</b>, ada bagian yang mau direvisi dulu, atau kita catat ke backlog dulu?`,
-      actions: [
-        { label: '📌 Simpan ke Backlog', type: 'save_backlog' },
-        { label: '🚀 Setujui & Eksekusi ke Dev', type: 'execute_proposal', primary: true }
-      ]
-    };
+      const updatedNotes = [...(pendingProposals.pm.notes || []), userText];
+      pendingProposals.pm = buildProposalDraft(
+        pendingProposals.pm.title,
+        updatedNotes,
+        pendingProposals.pm.module,
+        pendingProposals.pm.chosenOption
+      );
+      return formatProposalReply(pendingProposals.pm, true);
+    }
+
+    // Substantive product/UX idea or feedback -> 2-way PM brainstorming!
+    const chosenModule = ideationSession.active ? ideationSession.module : '';
+    const proposal = buildProposalDraft(userText, [userText], chosenModule, '1');
+    ideationSession = { active: false, module: '', stage: 'IDLE', notes: [] };
+    pendingProposals.pm = proposal;
+
+    return formatProposalReply(proposal, false);
   }
 
   async function buildAstraQuantReply(userText) {
@@ -2075,6 +2228,59 @@ window.TradeMasterWarRoom = (function() {
     }
   }
 
+  function savePendingProposalToBacklog() {
+    const prop = pendingProposals.pm;
+    const titleText = prop ? prop.title : 'Ide Produk dari Chat';
+    const newTask = {
+      id: Date.now(),
+      title: titleText,
+      owner: 'pm',
+      status: 'DISCUSSING',
+      priority: 'NORMAL',
+      plan: prop ? prop.plan : `Target file: ${detectTargetFiles(titleText).join(', ')}`,
+      notes: prop ? prop.notes : [],
+      result: ''
+    };
+    tasks.unshift(newTask);
+    activeBacklogId = newTask.id;
+    resetIdeationAndProposal();
+    saveState();
+    renderDeliverables();
+    appendChatMsg('pm', {
+      sender: 'agent',
+      agentId: 'pm',
+      backlogRefId: newTask.id,
+      tag: 'TERSIMPAN',
+      html: `📌 Sudah masuk Backlog: <b>"${escapeHtml(newTask.title)}"</b>! Mau kita tambah detailnya lagi, atau langsung kirim ke NovaDev?`,
+      actions: [
+        { label: '🚀 Setujui & Eksekusi ke Dev', type: 'execute_task', taskId: newTask.id, primary: true },
+        { label: '🗂️ Buka Tab Backlog', type: 'open_backlog_tab' }
+      ]
+    });
+    renderFocusPanel();
+  }
+
+  function executePendingProposal() {
+    const prop = pendingProposals.pm;
+    if (!prop) return;
+    const newTask = {
+      id: Date.now(),
+      title: prop.title,
+      owner: 'pm',
+      status: 'IN_PROGRESS',
+      priority: 'HIGH',
+      plan: prop.plan,
+      notes: prop.notes || [],
+      result: ''
+    };
+    tasks.unshift(newTask);
+    activeBacklogId = newTask.id;
+    resetIdeationAndProposal();
+    saveState();
+    renderDeliverables();
+    executeTask(newTask.id, { fromChat: true });
+  }
+
   async function runChatAction(msgId, actionIdx) {
     const list = chats[selectedAgent] || [];
     const msg = list.find(m => m.id === msgId);
@@ -2083,6 +2289,34 @@ window.TradeMasterWarRoom = (function() {
 
     if (act.type === 'send_prompt' && act.payload) {
       sendChatMessage(act.payload, selectedAgent);
+    } else if (act.type === 'ideation_pick' && act.payload) {
+      ideationSession = { active: true, module: act.payload, stage: 'DESCRIBE', notes: [] };
+      appendChatMsg('pm', {
+        sender: 'user',
+        agentId: 'pm',
+        html: `Fokus area: <b>${escapeHtml(act.payload)}</b>`
+      });
+      appendChatMsg('pm', {
+        sender: 'agent',
+        agentId: 'pm',
+        tag: 'DETAIL IDE',
+        html: `Oke Bos, area <b>${escapeHtml(act.payload)}</b> 👍<br><br>` +
+          `Sekarang ceritain aja idenya: <b>masalah apa yang mau dipecahkan</b> atau <b>tampilan/tombol apa yang Bos inginkan</b> di layar Desktop &amp; HP Android?`,
+        actions: [
+          { label: '✍️ Ketik Ide Sekarang', type: 'focus_composer' },
+          { label: '🔓 Ganti Area / Batal', type: 'release_topic' }
+        ]
+      });
+      setTimeout(() => {
+        const inp = document.getElementById('warroom-direct-cmd-input');
+        if (inp) inp.focus();
+      }, 60);
+    } else if (act.type === 'focus_composer') {
+      const inp = document.getElementById('warroom-direct-cmd-input');
+      if (inp) {
+        inp.focus();
+        inp.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
     } else if (act.type === 'open_backlog_tab') {
       setPanelTab('BACKLOG');
     } else if (act.type === 'discuss_task' && act.taskId) {
@@ -2093,7 +2327,11 @@ window.TradeMasterWarRoom = (function() {
         sender: 'agent',
         agentId: selectedAgent,
         tag: 'TOPIK BARU',
-        html: `Oke, topik backlog sebelumnya sudah dilepas. Mau bahas ide atau backlog mana lagi sekarang, Bos?`
+        html: `Oke, topik sebelumnya sudah dilepas. Mau bahas ide fitur baru atau backlog mana lagi sekarang, Bos?`,
+        actions: selectedAgent === 'pm' ? [
+          { label: '💡 Ide Fitur Baru', type: 'send_prompt', payload: 'Saya punya ide fitur baru, ayo kita bahas bareng dulu' },
+          { label: '📋 Cek Backlog', type: 'send_prompt', payload: 'Lihat daftar backlog aktif sekarang' }
+        ] : undefined
       });
     } else if (act.type === 'mark_done' && act.taskId) {
       const t = tasks.find(x => x.id === act.taskId);
@@ -2113,54 +2351,9 @@ window.TradeMasterWarRoom = (function() {
     } else if (act.type === 'execute_task' && act.taskId) {
       executeTask(act.taskId, { fromChat: true });
     } else if (act.type === 'save_backlog') {
-      const prop = pendingProposals.pm;
-      const titleText = prop ? prop.title : 'Ide Produk dari Chat';
-      const newTask = {
-        id: Date.now(),
-        title: titleText,
-        owner: 'pm',
-        status: 'DISCUSSING',
-        priority: 'NORMAL',
-        plan: prop ? prop.plan : `Target file: ${detectTargetFiles(titleText).join(', ')}`,
-        notes: prop ? prop.notes : [],
-        result: ''
-      };
-      tasks.unshift(newTask);
-      activeBacklogId = newTask.id;
-      pendingProposals.pm = null;
-      saveState();
-      renderDeliverables();
-      appendChatMsg('pm', {
-        sender: 'agent',
-        agentId: 'pm',
-        backlogRefId: newTask.id,
-        tag: 'TERSIMPAN',
-        html: `📌 Sudah masuk Backlog: <b>"${escapeHtml(newTask.title)}"</b>! Mau kita tambah detailnya lagi, atau langsung kirim ke NovaDev?`,
-        actions: [
-          { label: '🚀 Setujui & Eksekusi ke Dev', type: 'execute_task', taskId: newTask.id, primary: true },
-          { label: '🗂️ Buka Tab Backlog', type: 'open_backlog_tab' }
-        ]
-      });
+      savePendingProposalToBacklog();
     } else if (act.type === 'execute_proposal') {
-      const prop = pendingProposals.pm;
-      if (prop) {
-        const newTask = {
-          id: Date.now(),
-          title: prop.title,
-          owner: 'pm',
-          status: 'IN_PROGRESS',
-          priority: 'HIGH',
-          plan: prop.plan,
-          notes: prop.notes || [],
-          result: ''
-        };
-        tasks.unshift(newTask);
-        activeBacklogId = newTask.id;
-        pendingProposals.pm = null;
-        saveState();
-        renderDeliverables();
-        executeTask(newTask.id, { fromChat: true });
-      }
+      executePendingProposal();
     } else if (act.type === 'save_backlog_custom' && act.payload) {
       const owner = act.owner || 'pm';
       const newTask = {
@@ -2842,7 +3035,7 @@ window.TradeMasterWarRoom = (function() {
             <g transform="translate(622, 120)" style="cursor: pointer;" onclick="TradeMasterWarRoom.selectAgent('engineer')">
               <rect x="0" y="26" width="156" height="44" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
               <rect x="16" y="4" width="124" height="28" rx="4" fill="#0f172a"/>
-              <text x="24" y="16" fill="#38bdf8" font-size="8.5" font-family="monospace">&gt; deploy_v9.5()</text>
+              <text x="24" y="16" fill="#38bdf8" font-size="8.5" font-family="monospace">&gt; deploy_v9.6()</text>
               <text x="24" y="26" fill="#34d399" font-size="8.5" font-family="monospace">OK ${devTelemetry.apiLatencyMs || 165}ms ✓</text>
               <rect x="20" y="54" width="116" height="20" rx="6" fill="#0284c7"/>
               <text x="78" y="67.5" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">💻 Meja NovaDev</text>
@@ -3078,20 +3271,32 @@ window.TradeMasterWarRoom = (function() {
     let placeholder = '';
 
     if (selectedAgent === 'pm') {
+      const activeProposal = pendingProposals.pm;
       placeholder = activeTopicTask
         ? `Bahas "${truncText(activeTopicTask.title, 26)}" dengan VegaPM... (Enter kirim)`
-        : 'Ngobrol dengan VegaPM... misal: bahas backlog atau ide UX baru';
+        : ideationSession.active
+          ? `Ceritain ide${ideationSession.module ? ` untuk ${ideationSession.module}` : ''}... (Enter kirim)`
+          : activeProposal
+            ? `Revisi/tambah detail "${truncText(activeProposal.title, 24)}"...`
+            : 'Ngobrol dengan VegaPM... misal: bahas backlog atau ide UX baru';
       quickPrompts = activeTopicTask
         ? [
             { label: '🚀 Gas Eksekusi ke Dev', prompt: 'Oke gas eksekusi ke NovaDev sekarang' },
             { label: '📱 Pastikan Aman di HP', prompt: 'Pastikan tampilannya zero-scroll dan nyaman di HP Android ya' },
             { label: '🔓 Topik Baru', prompt: 'Ganti topik baru' }
           ]
-        : [
-            { label: `📋 Bahas Backlog (${openCount})`, prompt: 'Yuk bahas backlog yang masih terbuka sekarang' },
-            { label: '🎨 Audit UX Mobile', prompt: 'Menurutmu bagian mana yang paling perlu dirapikan di HP Android?' },
-            { label: '💡 Ide Fitur Baru', prompt: 'Saya punya ide fitur baru, ayo kita bahas bareng dulu' }
-          ];
+        : activeProposal
+          ? [
+              { label: '✅ Pilih Opsi 1', prompt: 'Kita pakai Opsi 1 aja' },
+              { label: '📱 Pastikan Aman di HP', prompt: 'Pastikan tampilannya zero-scroll dan mudah dibaca di HP Android' },
+              { label: '📌 Simpan ke Backlog', prompt: 'Simpan ide ini ke backlog dulu' },
+              { label: '🔓 Ide Baru', prompt: 'Ganti topik baru' }
+            ]
+          : [
+              { label: `📋 Bahas Backlog (${openCount})`, prompt: 'Yuk bahas backlog yang masih terbuka sekarang' },
+              { label: '🎨 Audit UX Mobile', prompt: 'Menurutmu bagian mana yang paling perlu dirapikan di HP Android?' },
+              { label: '💡 Ide Fitur Baru', prompt: 'Saya punya ide fitur baru, ayo kita bahas bareng dulu' }
+            ];
       telemetryStripHtml = `
         <div class="wr-telemetry-strip">
           <span class="wr-telemetry-chip">📋 <b>${openCount} Backlog Aktif</b></span>
@@ -3138,7 +3343,29 @@ window.TradeMasterWarRoom = (function() {
           <button type="button" onclick="TradeMasterWarRoom.clearActiveBacklog()" class="wr-action-btn" style="min-height: 24px; padding: 2px 8px; font-size: 0.68rem;">✕ Lepas Topik</button>
         </div>
       `
-      : '';
+      : (selectedAgent === 'pm' && ideationSession.active)
+        ? `
+          <div class="wr-ideation-bar">
+            <div style="min-width: 0; overflow-wrap: anywhere;">
+              <b>💡 Diskusi Ide Baru:</b> ${ideationSession.module ? `Area ${escapeHtml(ideationSession.module)} — ceritakan idemu di chat` : 'Pilih modul atau ceritakan idemu di chat'}
+            </div>
+            <button type="button" onclick="TradeMasterWarRoom.clearActiveBacklog()" class="wr-action-btn" style="min-height: 24px; padding: 2px 8px; font-size: 0.68rem;">✕ Batal</button>
+          </div>
+        `
+        : (selectedAgent === 'pm' && pendingProposals.pm)
+          ? `
+            <div class="wr-ideation-bar is-draft">
+              <div style="min-width: 0; overflow-wrap: anywhere;">
+                <b>📝 Draft Ide Aktif:</b> ${escapeHtml(pendingProposals.pm.title)} <i>(Opsi ${escapeHtml(pendingProposals.pm.chosenOption || '1')})</i>
+              </div>
+              <div class="wr-ideation-actions">
+                <button type="button" onclick="TradeMasterWarRoom.savePendingProposalToBacklog()" class="wr-ideation-btn">📌 Backlog</button>
+                <button type="button" onclick="TradeMasterWarRoom.executePendingProposal()" class="wr-ideation-btn primary">🚀 Ke Dev</button>
+                <button type="button" onclick="TradeMasterWarRoom.clearActiveBacklog()" class="wr-ideation-btn">✕ Lepas</button>
+              </div>
+            </div>
+          `
+          : '';
 
     const tabBodyHtml = activePanelTab === 'BACKLOG'
       ? renderBacklogTabHtml()
@@ -3445,8 +3672,8 @@ window.TradeMasterWarRoom = (function() {
         },
         cache: {
           ok: true,
-          label: 'PWA v9.5 Terbaru',
-          detail: 'Cache CSS/JS & sw.js v9.5 · 100% Non-Binance'
+          label: 'PWA v9.6 Terbaru',
+          detail: 'Cache CSS/JS & sw.js v9.6 · 100% Non-Binance'
         }
       };
 
@@ -3483,6 +3710,8 @@ window.TradeMasterWarRoom = (function() {
     setPanelTab,
     setBacklogFilter,
     clearActiveBacklog,
+    savePendingProposalToBacklog,
+    executePendingProposal,
     clearAgentChat,
     discussBacklog,
     addBacklogFromTab,
