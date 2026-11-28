@@ -576,7 +576,7 @@ window.TradeMasterWarRoom = (function() {
               <text x="350" y="28" text-anchor="end" fill="#94a3b8" font-size="9.5" font-weight="700" font-family="monospace">${lastBrief.updatedAt}</text>
               <!-- Wall Metrics -->
               <text x="20" y="54" fill="#34d399" font-size="16" font-weight="900" font-family="monospace">BTC ${btcDisp}</text>
-              <text x="20" y="71" fill="#94a3b8" font-size="10" font-weight="700" font-family="sans-serif">IHSG 7.320 · Astronacci Ephemeris Active</text>
+              <text x="20" y="71" fill="#94a3b8" font-size="10" font-weight="700" font-family="sans-serif">IHSG ${((window.TradeMasterIDX && window.TradeMasterIDX.getIhsgPrice) ? window.TradeMasterIDX.getIhsgPrice() : 5338).toLocaleString('id-ID')} · Astronacci Ephemeris Active</text>
               <!-- Mini Candlestick Chart -->
               <g transform="translate(248, 38)">
                 <rect x="0" y="18" width="8" height="16" rx="1.5" fill="#ef4444"/>

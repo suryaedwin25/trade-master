@@ -1,22 +1,22 @@
 /* C:\Users\surya\.gemini\antigravity\scratch\trademaster\src\js\idx-astronacci.js */
-/* Analisa Saham Indonesia (IHSG & Big Caps BEI) berbasis Metode Astronacci (Time Support + Fibonacci Price + Ephemeris) */
+/* Analisa Saham Indonesia (IHSG & 16 Big Caps BEI) berbasis Metode Astronacci (Time Support + Fibonacci Price + Ephemeris) */
 
 window.TradeMasterIDX = (function() {
   'use strict';
 
-  // Curated IHSG & Top 16 IDX Big Caps Database (with structural pivots, ATH, Fib zones & plain-language analysis)
+  // Real BEI Closing Reference Data (Penutupan Jumat, 27 Nov 2026) + Multi-Proxy Live Auto-Sync
   let ihsgData = {
     symbol: 'IHSG',
     yahooSymbol: '^JKSE',
     tvSymbol: 'IDX:COMPOSITE',
     name: 'Indeks Harga Saham Gabungan (IDX Composite)',
-    price: 7320,
-    changePct: 0.42,
+    price: 5338,
+    changePct: 1.84,
     ath: 7910,
-    swingHigh: 7910,
-    swingLow: 6700,
+    swingHigh: 6350,
+    swingLow: 4980,
     isLive: false,
-    lastUpdated: 'Acuan Nov 2026'
+    lastUpdated: 'Tutup BEI 27 Nov 2026'
   };
 
   const IDX_BIG_CAPS = [
@@ -24,277 +24,277 @@ window.TradeMasterIDX = (function() {
       code: 'BBCA',
       name: 'Bank Central Asia Tbk',
       sector: 'Big Banks',
-      mcap: 'Rp 1.240 T',
-      price: 10150,
+      mcap: 'Rp 740 T',
+      price: 6000,
       ath: 10950,
-      swingHigh: 10950,
-      swingLow: 8750,
-      pbv: '4.7x',
-      divYield: '2.6%',
-      timeWindow: '9–22 Des 2026 (Window Dressing)',
-      athProjection: 'Q1 – Q2 2027 (Target Rp 11.200+)',
-      whyNote: 'Bank paling defensif di BEI dengan dana murah (CASA >80%). Setiap kali IHSG turun ke Time Support, dana asing hampir selalu masuk pertama kali ke BBCA.',
-      actionUp: 'Jika tembus dan bertahan di atas Rp 10.450, jalur menuju rekor baru Rp 10.950 – Rp 11.400 terbuka lebar.',
-      actionDown: 'Jika koreksi mengikuti pasar global, area Rp 9.550 – Rp 9.800 adalah zona cicil paling aman.'
+      swingHigh: 7500,
+      swingLow: 5300,
+      pbv: '2.8x',
+      divYield: '4.5%',
+      timeWindow: '9–15 Des 2026 (New Moon + Time Support)',
+      athProjection: '2028+ (Target pemulihan 2027: Rp 7.500 – Rp 8.800)',
+      whyNote: 'Diskon langka (-45% dari ATH) seiring koreksi besar IHSG ke area 5.300-an. Secara historis, BBCA selalu jadi saham pertama yang diborong dana asing saat IHSG memantul dari Time Support.',
+      actionUp: 'Jika bertahan di atas Rp 5.750 dan tembus Rp 6.350, target pantulan kuat ke Rp 6.900 – Rp 7.500.',
+      actionDown: 'Jika IHSG kembali ditekan, area Rp 5.300 – Rp 5.550 adalah zona cicil bertahap terbaik.'
     },
     {
       code: 'BBRI',
       name: 'Bank Rakyat Indonesia (Persero) Tbk',
       sector: 'Big Banks',
-      mcap: 'Rp 668 T',
-      price: 4480,
+      mcap: 'Rp 470 T',
+      price: 3100,
       ath: 6450,
-      swingHigh: 5600,
-      swingLow: 4100,
-      pbv: '1.8x',
-      divYield: '8.4%',
-      timeWindow: '9–15 Des 2026 (New Moon + Time Support)',
-      athProjection: 'Q4 2027 – Q2 2028 (Pemulihan penuh siklus kredit mikro)',
-      whyNote: 'Sedang diskon dalam (-30% dari ATH) akibat tekanan kredit mikro & aksi jual asing. Namun dividen sangat tebal (~8%) dan valuasi sudah dekat area jenuh jual (bottoming).',
-      actionUp: 'Wajib konfirmasi tutup di atas Rp 4.750 untuk mematahkan tren turun menuju target pantulan Rp 5.150 – Rp 5.500.',
-      actionDown: 'Selama belum tembus Rp 4.750, cicil bertahap hanya di jaring kuat Rp 4.100 – Rp 4.300. Batas waspada jika jebol Rp 3.950.'
+      swingHigh: 4250,
+      swingLow: 2850,
+      pbv: '1.35x',
+      divYield: '10.5%',
+      timeWindow: '9–15 Des 2026 (Zona Bottoming Utama)',
+      athProjection: '2028–2029 (Target swing 2027: Rp 4.000 – Rp 4.800)',
+      whyNote: 'Sudah terdiskon lebih dari 50% dari ATH di kisaran Rp 3.100 dengan dividen yield sangat tinggi (~10%). Berada tepat di area akumulasi dasar (Time Support) untuk investor jangka menengah-panjang.',
+      actionUp: 'Konfirmasi tren berbalik naik jika tutup di atas Rp 3.350 → target pantulan menuju Rp 3.850 – Rp 4.250.',
+      actionDown: 'Selama belum tembus Rp 3.350, cicil santai di Rp 2.850 – Rp 3.000. Batas waspada jika jebol Rp 2.750.'
     },
     {
       code: 'BMRI',
       name: 'Bank Mandiri (Persero) Tbk',
       sector: 'Big Banks',
-      mcap: 'Rp 618 T',
-      price: 6625,
+      mcap: 'Rp 373 T',
+      price: 4000,
       ath: 7550,
-      swingHigh: 7550,
-      swingLow: 5850,
-      pbv: '2.1x',
-      divYield: '5.5%',
+      swingHigh: 5400,
+      swingLow: 3600,
+      pbv: '1.4x',
+      divYield: '8.5%',
       timeWindow: '9–22 Des 2026 (Window Dressing)',
-      athProjection: 'Q2 – Q3 2027 (Didorong pertumbuhan kredit korporasi)',
-      whyNote: 'Kinerja kredit korporasi paling solid di antara bank BUMN. Cocok jadi tulang punggung portofolio saat rotasi dana asing kembali ke emerging market.',
-      actionUp: 'Breakout di atas Rp 6.950 memicu reli sehat ke Rp 7.350 – Rp 7.550 (uji ulang ATH).',
-      actionDown: 'Koreksi wajar ke Rp 6.150 – Rp 6.350 adalah zona akumulasi ideal sebelum musim dividen Maret–April.'
+      athProjection: '2028+ (Target pemulihan 2027: Rp 5.200 – Rp 6.000)',
+      whyNote: 'Berada tepat di level psikologis Rp 4.000 (-47% dari ATH) dengan fundamental kredit korporasi paling solid di bank BUMN. Sangat menarik saat siklus pemulihan IHSG dimulai.',
+      actionUp: 'Breakout di atas Rp 4.250 membuka jalan menuju Rp 4.850 – Rp 5.400 menjelang musim dividen Q1–Q2 2027.',
+      actionDown: 'Area jaring beli aman di Rp 3.650 – Rp 3.850.'
     },
     {
       code: 'BBNI',
       name: 'Bank Negara Indonesia (Persero) Tbk',
       sector: 'Big Banks',
-      mcap: 'Rp 192 T',
-      price: 5150,
+      mcap: 'Rp 133 T',
+      price: 3580,
       ath: 6250,
-      swingHigh: 6050,
-      swingLow: 4550,
-      pbv: '1.15x',
-      divYield: '5.3%',
-      timeWindow: '10–24 Des 2026 (Time Support)',
-      athProjection: 'Q3 – Q4 2027 (Valuasi PBV paling murah di Big 4)',
-      whyNote: 'Valuasi paling diskon di antara 4 bank besar (PBV ~1.1x) dengan kualitas aset korporasi yang makin bersih.',
-      actionUp: 'Tembus Rp 5.450 membuka jalan cepat menuju Rp 5.850 – Rp 6.150.',
-      actionDown: 'Area beli aman di Rp 4.750 – Rp 4.950; hindari agresif jika tutup di bawah Rp 4.550.'
+      swingHigh: 4600,
+      swingLow: 3150,
+      pbv: '0.85x',
+      divYield: '7.8%',
+      timeWindow: '9–20 Des 2026 (Value Time Support)',
+      athProjection: '2028+ (Target 2027: Rp 4.500 – Rp 5.200)',
+      whyNote: 'Valuasi sangat murah (PBV di bawah 1x) di Rp 3.580. Menawarkan margin of safety paling tebal di jajaran Big 4 perbankan.',
+      actionUp: 'Tembus Rp 3.820 menargetkan Rp 4.250 – Rp 4.600.',
+      actionDown: 'Support kuat di Rp 3.200 – Rp 3.380.'
     },
     {
       code: 'TLKM',
       name: 'Telkom Indonesia (Persero) Tbk',
       sector: 'Telko & Infra',
-      mcap: 'Rp 284 T',
-      price: 2860,
+      mcap: 'Rp 369 T',
+      price: 3730,
       ath: 4850,
-      swingHigh: 3550,
+      swingHigh: 4100,
       swingLow: 2560,
-      pbv: '2.0x',
-      divYield: '6.3%',
-      timeWindow: '9–18 Des 2026 (Zona Bottoming)',
-      athProjection: '2028+ (Butuh katalis kenaikan ARPU & data center)',
-      whyNote: 'Harga sudah terdiskon >40% dari ATH karena perang tarif seluler. Secara Astronacci berada di fase dasar (accumulation base) dengan dividen tinggi.',
-      actionUp: 'Jika mampu bertahan di atas Rp 3.050, target swing realistis ada di Rp 3.350 – Rp 3.550.',
-      actionDown: 'Support psikologis kuat di Rp 2.600 – Rp 2.720; cocok untuk nabung bertahap (DCA), bukan all-in.'
+      pbv: '2.5x',
+      divYield: '4.8%',
+      timeWindow: '15–24 Des 2026 (Uji Resistensi)',
+      athProjection: 'Q3 – Q4 2027 (Paling cepat mendekati ATH dibanding Big Banks)',
+      whyNote: 'Sudah memantul sangat kuat ke Rp 3.730 (mengungguli IHSG!). Karena sudah dekat area resistensi swing, hindari FOMO di pucuk dan tunggu pullback sehat.',
+      actionUp: 'Jika tembus dan bertahan di atas Rp 3.900, terbuka jalan menuju Rp 4.150 – Rp 4.450.',
+      actionDown: 'Area beli ulang paling aman jika koreksi ke Rp 3.250 – Rp 3.450.'
     },
     {
       code: 'ASII',
       name: 'Astra International Tbk',
       sector: 'Telko & Infra',
-      mcap: 'Rp 205 T',
-      price: 5075,
+      mcap: 'Rp 232 T',
+      price: 5750,
       ath: 7700,
-      swingHigh: 5650,
+      swingHigh: 6200,
       swingLow: 4300,
-      pbv: '0.95x',
-      divYield: '8.2%',
-      timeWindow: '15–28 Des 2026 (Rebound Siklus)',
-      athProjection: '2028+ (Menunggu stabilisasi pangsa pasar EV)',
-      whyNote: 'Saham konglomerasi murah (PBV di bawah 1x) dengan dividen besar, meski dibayangi sentimen kompetisi mobil listrik (EV).',
-      actionUp: 'Tembus Rp 5.300 mengarah ke Rp 5.650 – Rp 6.000 menjelang musim pembagian dividen April.',
-      actionDown: 'Area beli nilai (value buy) berada di Rp 4.650 – Rp 4.850.'
+      pbv: '1.1x',
+      divYield: '7.2%',
+      timeWindow: '15–28 Des 2026 (Take Profit / Konsolidasi)',
+      athProjection: 'Q4 2027 (Didorong dividen besar & stabilisasi sektor)',
+      whyNote: 'Relatif sangat tahan banting di Rp 5.750 saat IHSG turun ke 5.300-an. Sudah mendekati resistensi jangka pendek Rp 6.000–Rp 6.200.',
+      actionUp: 'Tembus Rp 6.050 membuka reli lanjutan menuju Rp 6.500 – Rp 6.900 menjelang dividen April 2027.',
+      actionDown: 'Tunggu koreksi sehat ke Rp 5.150 – Rp 5.350 untuk entri baru.'
     },
     {
       code: 'BREN',
       name: 'Barito Renewables Energy Tbk',
       sector: 'Energi & Tambang',
-      mcap: 'Rp 940 T',
-      price: 7025,
+      mcap: 'Rp 295 T',
+      price: 2210,
       ath: 12200,
-      swingHigh: 9800,
-      swingLow: 5800,
-      pbv: '95x+',
-      divYield: '0.4%',
-      timeWindow: '24 Nov – 9 Des 2026 (High Volatility)',
-      athProjection: 'Sangat tergantung arus indeks global (FTSE/MSCI)',
-      whyNote: 'Penggerak bobot IHSG terbesar kedua. Volatilitas sangat tinggi dan valuasi premium — wajib disiplin pakai batas risiko (stop loss) ketat.',
-      actionUp: 'Jika menembus Rp 7.650 dengan volume besar, potensi lari cepat ke Rp 8.600 – Rp 9.400.',
-      actionDown: 'Waspada jika gagal bertahan di Rp 6.350; rawan turun cepat ke Rp 5.800.'
+      swingHigh: 4500,
+      swingLow: 1850,
+      pbv: '28x',
+      divYield: '0.8%',
+      timeWindow: '9–19 Des 2026 (High-Risk Reversal)',
+      athProjection: 'Sangat jauh dari ATH (-82%); fokus trading pantulan swing saja',
+      whyNote: 'Koreksi tajam dari puncak historis ke area Rp 2.210. Volatilitas sangat ekstrem — cocok hanya untuk trader disiplin dengan batas risiko ketat.',
+      actionUp: 'Jika tembus Rp 2.550 dengan volume besar, potensi pantulan teknikal ke Rp 3.100 – Rp 3.600.',
+      actionDown: 'Batas aman support di Rp 1.850 – Rp 1.980; jangan average down jika jebol.'
     },
     {
       code: 'AMMN',
       name: 'Amman Mineral Internasional Tbk',
       sector: 'Energi & Tambang',
-      mcap: 'Rp 652 T',
-      price: 9000,
+      mcap: 'Rp 236 T',
+      price: 3260,
       ath: 12950,
-      swingHigh: 11200,
-      swingLow: 7600,
-      pbv: '6.2x',
+      swingHigh: 5800,
+      swingLow: 2800,
+      pbv: '2.4x',
       divYield: '0.0%',
-      timeWindow: '12–23 Des 2026 (Siklus Komoditas Emas/Tembaga)',
-      athProjection: 'Q3 2027 – Q1 2028 (Mengikuti supercycle tembaga & emas)',
-      whyNote: 'Sangat sensitif terhadap harga emas dan tembaga dunia. Bergerak selaras dengan siklus Mars & Sun di kalender Astronacci komoditas.',
-      actionUp: 'Breakout di atas Rp 9.650 membuka ruang menuju Rp 10.600 – Rp 11.200.',
-      actionDown: 'Support kuat berada di Rp 8.150 – Rp 8.450.'
+      timeWindow: '9–20 Des 2026 (Zona Oversold Komoditas)',
+      athProjection: '2028+ (Target pantulan 2027: Rp 4.500 – Rp 5.500)',
+      whyNote: 'Sudah terkoreksi dalam ke Rp 3.260 (-75% dari ATH) sehingga valuasi jauh lebih rasional dibanding 2024. Mulai memasuki area jenuh jual.',
+      actionUp: 'Konfirmasi pantulan jika tembus Rp 3.650 → target Rp 4.300 – Rp 5.000.',
+      actionDown: 'Area jaring aman di Rp 2.800 – Rp 3.000.'
     },
     {
       code: 'ADRO',
-      name: 'Alamtri Resources / Adaro Energy Tbk',
+      name: 'Alamtri Resources Indonesia Tbk',
       sector: 'Energi & Tambang',
-      mcap: 'Rp 82 T',
-      price: 2560,
+      mcap: 'Rp 74 T',
+      price: 2420,
       ath: 4280,
-      swingHigh: 3200,
-      swingLow: 2150,
-      pbv: '0.85x',
-      divYield: '9.5%',
-      timeWindow: '10–22 Des 2026 (Winter Coal Cycle)',
-      athProjection: 'Q4 2027 (Saat ekspansi bisnis hijau & smelter matang)',
-      whyNote: 'Pasca spin-off batu bara termal (AADI), ADRO fokus pada batu bara metalurgi & energi hijau. Kas sangat kuat dan valuasi masih diskon.',
-      actionUp: 'Tembus Rp 2.750 menargetkan area Rp 3.050 – Rp 3.250.',
-      actionDown: 'Zona jaring beli aman di Rp 2.250 – Rp 2.380.'
+      swingHigh: 3100,
+      swingLow: 1950,
+      pbv: '0.8x',
+      divYield: '8.5%',
+      timeWindow: '10–22 Des 2026 (Winter Energy Cycle)',
+      athProjection: 'Q4 2027 (Didukung kas tebal & ekspansi bisnis hijau)',
+      whyNote: 'Bertahan cukup solid di Rp 2.420 dengan valuasi murah (PBV < 1x) dan posisi kas kuat.',
+      actionUp: 'Tembus Rp 2.620 menargetkan Rp 2.950 – Rp 3.150.',
+      actionDown: 'Support kuat untuk cicil beli di Rp 2.100 – Rp 2.250.'
     },
     {
       code: 'ANTM',
       name: 'Aneka Tambang Tbk',
       sector: 'Energi & Tambang',
-      mcap: 'Rp 38 T',
-      price: 1580,
+      mcap: 'Rp 65 T',
+      price: 2720,
       ath: 3440,
-      swingHigh: 1850,
-      swingLow: 1280,
-      pbv: '1.2x',
-      divYield: '5.1%',
-      timeWindow: '9–20 Des 2026 (Emas & Nikel Reversal)',
-      athProjection: '2028 (Butuh rebound kuat harga nikel global)',
-      whyNote: 'Ditopang penjualan emas fisik yang cetak rekor, namun masih ditahan oleh harga nikel yang belum pulih penuh.',
-      actionUp: 'Jika tembus Rp 1.660, potensi reli swing ke Rp 1.820 – Rp 1.980.',
-      actionDown: 'Support kuat di Rp 1.400 – Rp 1.470.'
+      swingHigh: 3100,
+      swingLow: 1450,
+      pbv: '2.1x',
+      divYield: '4.2%',
+      timeWindow: '12–24 Des 2026 (Tren Emas Bullish)',
+      athProjection: 'Q2 – Q3 2027 (Sangat berpeluang cetak ATH baru jika emas kuat)',
+      whyNote: 'Salah satu bintang komoditas di Rp 2.720 berkat reli harga emas global! Tren jauh lebih kuat daripada IHSG.',
+      actionUp: 'Tembus Rp 2.900 membuka jalan menuju Rp 3.150 – Rp 3.440 (ATH).',
+      actionDown: 'Jangan kejar saat hijau tebal; tunggu pullback sehat ke Rp 2.300 – Rp 2.480.'
     },
     {
       code: 'BYAN',
       name: 'Bayan Resources Tbk',
       sector: 'Energi & Tambang',
-      mcap: 'Rp 560 T',
-      price: 16800,
+      mcap: 'Rp 316 T',
+      price: 9500,
       ath: 24800,
-      swingHigh: 19500,
-      swingLow: 15200,
-      pbv: '15.2x',
-      divYield: '3.2%',
-      timeWindow: '14–26 Des 2026 (Low Liquidity Swing)',
-      athProjection: 'Q4 2027 (Mengikuti lonjakan harga batu bara musim dingin)',
-      whyNote: 'Salah satu emiten market cap terbesar di BEI dengan likuiditas harian tipis. Lebih cocok untuk pantauan bobot IHSG dibanding trading cepat.',
-      actionUp: 'Tembus Rp 17.800 menuju Rp 19.200.',
-      actionDown: 'Support utama di Rp 15.400 – Rp 16.000.'
+      swingHigh: 14500,
+      swingLow: 8400,
+      pbv: '8.5x',
+      divYield: '4.5%',
+      timeWindow: '14–26 Des 2026 (Zona Support Bawah)',
+      athProjection: '2028+ (Menunggu siklus naik baru batu bara)',
+      whyNote: 'Berada di kisaran Rp 9.500 (dekat area bawah rentang 2026). Likuiditas harian tipis, lebih tepat untuk pantauan bobot indeks.',
+      actionUp: 'Konfirmasi naik jika menembus Rp 10.600 menuju Rp 12.200 – Rp 13.500.',
+      actionDown: 'Support kunci di Rp 8.400 – Rp 8.800.'
     },
     {
       code: 'TPIA',
       name: 'Chandra Asri Pacific Tbk',
       sector: 'Telko & Infra',
-      mcap: 'Rp 740 T',
-      price: 8550,
+      mcap: 'Rp 108 T',
+      price: 1245,
       ath: 10900,
-      swingHigh: 10400,
-      swingLow: 6900,
-      pbv: '16.5x',
-      divYield: '0.2%',
-      timeWindow: '9–21 Des 2026 (Konglomerasi Cycle)',
-      athProjection: 'Q2 – Q3 2027',
-      whyNote: 'Saham konglomerasi Grup Barito berkapitalisasi jumbo. Pergerakannya sangat memengaruhi poin IHSG bersama BREN.',
-      actionUp: 'Jika bertahan di atas Rp 9.000, target lanjut ke Rp 9.850 – Rp 10.400.',
-      actionDown: 'Batas aman support di Rp 7.600 – Rp 7.950.'
+      swingHigh: 3200,
+      swingLow: 1050,
+      pbv: '2.6x',
+      divYield: '0.5%',
+      timeWindow: '9–21 Des 2026 (Oversold Rebound)',
+      athProjection: 'Sangat jauh dari ATH; fokus swing pendek-menengah',
+      whyNote: 'Sudah jatuh sangat dalam ke Rp 1.245. Hanya cocok untuk trading pantulan terukur dengan manajemen risiko ketat.',
+      actionUp: 'Tembus Rp 1.450 membuka potensi pantulan ke Rp 1.850 – Rp 2.200.',
+      actionDown: 'Waspada jika tutup di bawah Rp 1.050.'
     },
     {
       code: 'GOTO',
       name: 'GoTo Gojek Tokopedia Tbk',
       sector: 'Telko & Infra',
-      mcap: 'Rp 86 T',
-      price: 72,
+      mcap: 'Rp 31 T',
+      price: 26,
       ath: 442,
-      swingHigh: 94,
-      swingLow: 52,
-      pbv: '2.1x',
+      swingHigh: 55,
+      swingLow: 20,
+      pbv: '0.9x',
       divYield: '0.0%',
-      timeWindow: '9–19 Des 2026 (Speculative Reversal)',
-      athProjection: 'Sangat kecil peluang kembali ke ATH IPO (fokus swing Rp 85–110)',
-      whyNote: 'Saham teknologi paling likuid untuk trading jangka pendek/menengah. Fokus pada swing 15%–30% saat memasuki jendela Lunar, bukan hold buta.',
-      actionUp: 'Tembus Rp 78 membuka peluang cepat ke Rp 86 – Rp 94.',
-      actionDown: 'Support kuat di Rp 62 – Rp 66; disiplin batas risiko di bawah Rp 58.'
+      timeWindow: '9–19 Des 2026 (Speculative Swing)',
+      athProjection: 'Tidak realistis ke ATH IPO; fokus trading cepat Rp 30–Rp 45',
+      whyNote: 'Berada di Rp 26 (sangat spekulatif). Gunakan porsi modal kecil saja bila trading di saham ini.',
+      actionUp: 'Tembus Rp 31 membuka ruang pantulan cepat ke Rp 38 – Rp 45.',
+      actionDown: 'Support bawah di Rp 20 – Rp 22; disiplin stop loss.'
     },
     {
       code: 'ICBP',
       name: 'Indofood CBP Sukses Makmur Tbk',
       sector: 'Consumer',
-      mcap: 'Rp 136 T',
-      price: 11650,
+      mcap: 'Rp 83 T',
+      price: 7125,
       ath: 12900,
-      swingHigh: 12900,
-      swingLow: 10100,
-      pbv: '2.9x',
-      divYield: '2.1%',
-      timeWindow: '15–28 Des 2026 (Consumer Defensif)',
-      athProjection: 'Q2 2027 (Katalis Ramadhan & Lebaran 2027)',
-      whyNote: 'Saham defensif pilihan saat pasar bergejolak. Penjualan mi instan & makanan ringan sangat stabil dan biasanya menguat menjelang kuartal Ramadhan.',
-      actionUp: 'Breakout di atas Rp 12.100 menargetkan rekor baru Rp 12.900 – Rp 13.400.',
-      actionDown: 'Area cicil aman di Rp 10.850 – Rp 11.150.'
+      swingHigh: 9500,
+      swingLow: 6500,
+      pbv: '1.8x',
+      divYield: '3.6%',
+      timeWindow: '9–22 Des 2026 (Zona Beli Defensif)',
+      athProjection: 'Q4 2027 – 2028 (Katalis Ramadhan 2027 & daya beli)',
+      whyNote: 'Diskon besar (-44% dari ATH) di Rp 7.125 untuk bisnis mi instan yang sangat tahan resesi. Masuk zona beli defensif yang sangat menarik.',
+      actionUp: 'Tembus Rp 7.650 menargetkan Rp 8.500 – Rp 9.500.',
+      actionDown: 'Area cicil paling aman di Rp 6.500 – Rp 6.850.'
     },
     {
       code: 'INDF',
       name: 'Indofood Sukses Makmur Tbk',
       sector: 'Consumer',
-      mcap: 'Rp 66 T',
-      price: 7525,
+      mcap: 'Rp 62 T',
+      price: 7050,
       ath: 9200,
       swingHigh: 8100,
       swingLow: 6050,
-      pbv: '1.0x',
-      divYield: '3.8%',
-      timeWindow: '15–28 Des 2026 (Consumer Value)',
-      athProjection: 'Q3 2027 (Valuasi sangat murah dibanding anak usahanya ICBP)',
-      whyNote: 'Induk dari ICBP dengan valuasi jauh lebih murah (PBV ~1x). Sangat cocok untuk investor defensif yang mencari keamanan modal.',
-      actionUp: 'Tembus Rp 7.800 menuju Rp 8.250 – Rp 8.600.',
-      actionDown: 'Support kuat di Rp 6.850 – Rp 7.100.'
+      pbv: '0.95x',
+      divYield: '4.5%',
+      timeWindow: '15–28 Des 2026 (Defensif Stabil)',
+      athProjection: 'Q3 – Q4 2027 (Valuasi PBV < 1x sangat aman)',
+      whyNote: 'Jauh lebih stabil dibanding mayoritas Big Caps lain di Rp 7.050. Cocok untuk tempat parkir dana defensif.',
+      actionUp: 'Breakout Rp 7.400 menuju Rp 7.900 – Rp 8.300.',
+      actionDown: 'Area beli aman di Rp 6.450 – Rp 6.750.'
     },
     {
       code: 'UNVR',
       name: 'Unilever Indonesia Tbk',
       sector: 'Consumer',
-      mcap: 'Rp 74 T',
-      price: 1940,
+      mcap: 'Rp 63 T',
+      price: 1650,
       ath: 11600,
-      swingHigh: 2650,
-      swingLow: 1650,
-      pbv: '19.5x',
-      divYield: '5.5%',
+      swingHigh: 2350,
+      swingLow: 1350,
+      pbv: '17x',
+      divYield: '6.0%',
       timeWindow: '9–22 Des 2026 (Counter-Trend Bounce)',
-      athProjection: 'Belum terlihat jalur ke ATH (fokus trading pantulan saja)',
-      whyNote: 'Masih dalam tren turun jangka panjang karena persaingan merek lokal. Metode Astronacci menyarankan hanya ambil pantulan (technical rebound) saat oversold, jangan agresif.',
-      actionUp: 'Konfirmasi pantulan jika tutup di atas Rp 2.120 menuju Rp 2.350 – Rp 2.550.',
-      actionDown: 'Waspada jika jebol Rp 1.750 — hindari menangkap pisau jatuh.'
+      athProjection: 'Belum ada sinyal balik ke ATH; fokus pantulan swing saja',
+      whyNote: 'Masih dalam tren turun panjang di Rp 1.650. Hanya ambil pantulan jangka pendek saat oversold di support.',
+      actionUp: 'Konfirmasi pantulan jika tutup di atas Rp 1.800 menuju Rp 2.050 – Rp 2.250.',
+      actionDown: 'Support kunci di Rp 1.350 – Rp 1.480.'
     }
   ];
 
-  // IHSG Astronacci Time Support & Time Resistance Roadmap (Nov 2026 - Des 2027)
+  // IHSG Astronacci Time Support & Time Resistance Roadmap (Nov 2026 - Des 2027) — Calibrated to Real IHSG ~5.338
   const IHSG_ROADMAP = [
     {
       date: '9 – 15 Des 2026',
@@ -302,10 +302,10 @@ window.TradeMasterIDX = (function() {
       badgeColor: '#059669',
       badgeBg: '#ecfdf5',
       cycle: 'New Moon + Time Support IHSG',
-      priceZone: '7.120 – 7.280 (Support)',
-      targetZone: '7.480 – 7.620',
+      priceZone: '5.100 – 5.280 (Support)',
+      targetZone: '5.550 – 5.800',
       action: 'Jendela Beli Window Dressing',
-      impact: 'Jika IHSG bertahan di atas 7.120 saat New Moon, dana institusi & asing biasanya mulai mengangkat Big Banks (BBCA, BMRI, BBRI) menuju akhir tahun.'
+      impact: 'IHSG baru saja rebound dari area 5.245 ke 5.338. Jika bertahan di atas 5.100 saat New Moon 9 Des, dana asing berpeluang mendorong reli relief Window Dressing di Big Banks (BBCA, BBRI, BMRI).'
     },
     {
       date: '22 – 30 Des 2026',
@@ -313,10 +313,10 @@ window.TradeMasterIDX = (function() {
       badgeColor: '#4f46e5',
       badgeBg: '#eef2ff',
       cycle: 'Full Moon + Winter Solstice',
-      priceZone: '7.550 – 7.720 (Resistance)',
+      priceZone: '5.650 – 5.850 (Resistance)',
       targetZone: 'Take Profit Parsial',
-      action: 'Rawan Profit Taking Awal Jan',
-      impact: 'Puncak Window Dressing akhir tahun. Jika IHSG menyentuh 7.650+ tanpa volume besar, amankan sebagian profit sebelum volatilitas awal Januari.'
+      action: 'Uji Resistensi Akhir Tahun',
+      impact: 'Puncak pantulan akhir tahun. Jika IHSG naik cepat ke 5.750–5.850, amankan sebagian profit karena rawan pullback awal tahun.'
     },
     {
       date: '9 Feb – 3 Mar 2027',
@@ -324,10 +324,10 @@ window.TradeMasterIDX = (function() {
       badgeColor: '#dc2626',
       badgeBg: '#fef2f2',
       cycle: 'Mercury Retrograde Q1 2027',
-      priceZone: '7.180 – 7.350 (Pullback)',
+      priceZone: '5.250 – 5.450 (Higher Low)',
       targetZone: 'Siapkan Jaring Beli',
-      action: 'Fase Kocokan & Fakeout',
-      impact: 'Periode klasik false breakout di BEI. Jangan kejar saham yang sudah terbang; tunggu koreksi sehat ke support untuk masuk sebelum musim dividen.'
+      action: 'Fase Kocokan & Uji Dasar Kedua',
+      impact: 'Periode klasik false breakout di BEI. Jika IHSG membentuk Higher Low di atas 5.200, itu konfirmasi kuat tren turun 2026 sudah berakhir.'
     },
     {
       date: '21 Mar – 20 Apr 2027',
@@ -335,10 +335,10 @@ window.TradeMasterIDX = (function() {
       badgeColor: '#059669',
       badgeBg: '#ecfdf5',
       cycle: 'Spring Equinox + Cum-Date Big Banks',
-      priceZone: '7.600 – 7.910 (Uji ATH)',
-      targetZone: '8.050 – 8.200',
-      action: 'Reli Big Banks & Consumer',
-      impact: 'Kombinasi Time Resistance positif + musim RUPS/Dividen BBCA, BBRI, BMRI, BBNI, ASII. Potensi kuat IHSG menembus rekor psikologis 8.000.'
+      priceZone: '5.900 – 6.350 (Breakout)',
+      targetZone: '6.350 – 6.600',
+      action: 'Reli Pemburu Dividen Jumbo (8%–10%)',
+      impact: 'Karena harga BBRI/BMRI/BBNI sedang diskon, dividen yield sangat jumbo. Kombinasi Spring Equinox + musim RUPS berpotensi mengangkat IHSG menembus 6.000+.'
     },
     {
       date: '10 Jun – 4 Jul 2027',
@@ -346,10 +346,10 @@ window.TradeMasterIDX = (function() {
       badgeColor: '#d97706',
       badgeBg: '#fffbeb',
       cycle: 'Mercury Retrograde Q2 + Summer Solstice',
-      priceZone: '7.450 – 7.680 (Support Baru)',
+      priceZone: '5.750 – 6.050 (Support Baru)',
       targetZone: 'Akumulasi Bertahap',
-      action: 'Sell in May / Reset Tren',
-      impact: 'Pasca pembagian dividen, IHSG umumnya rehat 3–5 minggu. Area ini jadi pijakan sehat (higher low) sebelum gelombang naik semester 2.'
+      action: 'Sell in May / Istirahat Sehat',
+      impact: 'Pasca ex-date dividen bank, IHSG umumnya konsolidasi 3–5 minggu sebelum memulai gelombang ekspansi semester 2.'
     },
     {
       date: '7 – 28 Okt 2027',
@@ -357,28 +357,28 @@ window.TradeMasterIDX = (function() {
       badgeColor: '#059669',
       badgeBg: '#ecfdf5',
       cycle: 'Mercury Retrograde Q3 + Time Support',
-      priceZone: '7.650 – 7.850 (Diskon Akhir)',
-      targetZone: '8.300 – 8.550',
+      priceZone: '6.150 – 6.450 (Diskon Akhir)',
+      targetZone: '6.900 – 7.300',
       action: 'Posisi Terbaik Menuju Akhir 2027',
-      impact: 'Kesempatan terakhir akumulasi Big Caps berfundamental kuat sebelum reli besar Window Dressing Q4 2027.'
+      impact: 'Kesempatan terakhir akumulasi Big Caps sebelum reli besar Window Dressing Q4 2027.'
     },
     {
       date: 'Desember 2027',
-      status: 'TARGET PUNCAK 🏆',
+      status: 'TARGET PEMULIHAN 🏆',
       badgeColor: '#4f46e5',
       badgeBg: '#eef2ff',
       cycle: 'Window Dressing 2027 + Jupiter Expansion',
-      priceZone: '8.300 – 8.600+',
-      targetZone: 'All-Time High Baru IHSG',
-      action: 'Panen Profit Portofolio 2027',
-      impact: 'Jika siklus pemangkasan suku bunga & arus dana asing berlanjut sesuai Time Projection, IHSG berpeluang mencetak ATH baru di atas 8.300.'
+      priceZone: '6.900 – 7.400',
+      targetZone: 'Menuju Uji Ulang ATH 2028',
+      action: 'Panen Profit Siklus Pemulihan 2027',
+      impact: 'Jika pemulihan makro & arus asing berlanjut sesuai proyeksi waktu Astronacci, IHSG berpeluang kembali ke level 7.000+ di penghujung 2027.'
     }
   ];
 
   let currentSector = 'ALL';
   let currentSearch = '';
   let activeModalCode = null;
-  let customPrices = {}; // Persisted manual price overrides
+  let customPrices = {};
 
   function loadCustomPrices() {
     try {
@@ -400,6 +400,10 @@ window.TradeMasterIDX = (function() {
     return stock.price;
   }
 
+  function getIhsgPrice() {
+    return ihsgData.price;
+  }
+
   function formatRp(val) {
     if (!isFinite(val)) return 'Rp 0';
     return 'Rp ' + Math.round(val).toLocaleString('id-ID');
@@ -410,7 +414,6 @@ window.TradeMasterIDX = (function() {
     return Math.round(val).toLocaleString('id-ID');
   }
 
-  // Round to nearest valid IDX tick fraction
   function roundIdxTick(price) {
     if (price < 200) return Math.round(price);
     if (price < 500) return Math.round(price / 2) * 2;
@@ -419,7 +422,6 @@ window.TradeMasterIDX = (function() {
     return Math.round(price / 25) * 25;
   }
 
-  // Compute Fibonacci & Astronacci status for any IDX stock
   function analyzeStock(stock) {
     const price = getStockPrice(stock);
     const range = Math.max(1, stock.swingHigh - stock.swingLow);
@@ -431,7 +433,7 @@ window.TradeMasterIDX = (function() {
     const ext1618 = roundIdxTick(stock.swingLow + range * 1.618);
 
     const pctFromAth = ((price - stock.ath) / stock.ath) * 100;
-    const posInRange = (price - stock.swingLow) / range; // 0 = bottom, 1 = top
+    const posInRange = (price - stock.swingLow) / range;
 
     let signal = 'TUNGGU KONFIRMASI';
     let signalEmoji = '🟡';
@@ -447,7 +449,7 @@ window.TradeMasterIDX = (function() {
       signalBg = '#ecfdf5';
       signalBorder = '#6ee7b7';
       isBuyZone = true;
-    } else if (posInRange >= 0.78) {
+    } else if (posInRange >= 0.75) {
       signal = 'DEKAT RESISTENSI / TP';
       signalEmoji = '🔴';
       signalColor = '#b91c1c';
@@ -482,50 +484,60 @@ window.TradeMasterIDX = (function() {
     };
   }
 
-  // Optional live fetch for IHSG & key Big Caps via CORS-friendly proxy (strict 4s timeout, silent fallback)
-  async function syncLiveYahooPrices(showToast = false) {
-    const statusEl = document.getElementById('idx-sync-status');
-    if (statusEl) {
-      statusEl.innerHTML = '⏳ Menyinkronkan harga BEI live...';
-      statusEl.style.color = '#4f46e5';
-    }
+  // Multi-Proxy Live Yahoo Finance Fetcher (races 2 fast CORS proxies for IHSG + all 16 Big Caps)
+  async function fetchYahooSymbol(yahooSym) {
+    const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=5d`;
+    const proxyUrls = [
+      `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
+      `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
+    ];
 
-    let updatedCount = 0;
-    const fetchOne = async (yahooSym) => {
+    const tryProxy = async (url) => {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 4000);
+      const timer = setTimeout(() => controller.abort(), 4500);
       try {
-        const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=5d`;
-        const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`;
-        const res = await fetch(proxyUrl, { signal: controller.signal });
+        const res = await fetch(url, { signal: controller.signal });
         clearTimeout(timer);
-        if (!res.ok) return null;
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const json = await res.json();
         const meta = json && json.chart && json.chart.result && json.chart.result[0] && json.chart.result[0].meta;
-        if (!meta || !meta.regularMarketPrice) return null;
+        if (!meta || !meta.regularMarketPrice) throw new Error('No price');
         const prev = meta.chartPreviousClose || meta.previousClose || meta.regularMarketPrice;
         const changePct = prev ? ((meta.regularMarketPrice - prev) / prev) * 100 : 0;
         return { price: meta.regularMarketPrice, changePct };
       } catch (e) {
         clearTimeout(timer);
-        return null;
+        throw e;
       }
     };
 
     try {
-      // Fetch IHSG + Top 5 most-watched Big Caps in parallel
-      const batch = [
-        { key: 'IHSG', sym: '^JKSE' },
-        { key: 'BBCA', sym: 'BBCA.JK' },
-        { key: 'BBRI', sym: 'BBRI.JK' },
-        { key: 'BMRI', sym: 'BMRI.JK' },
-        { key: 'BBNI', sym: 'BBNI.JK' },
-        { key: 'TLKM', sym: 'TLKM.JK' }
-      ];
-      const results = await Promise.allSettled(batch.map(b => fetchOne(b.sym)));
+      return await Promise.any(proxyUrls.map(tryProxy));
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function syncLiveYahooPrices() {
+    const statusEl = document.getElementById('idx-sync-status');
+    if (statusEl) {
+      statusEl.innerHTML = '⏳ Menyinkronkan harga live BEI (IHSG + 16 Big Caps)...';
+      statusEl.style.color = '#4f46e5';
+    }
+
+    let updatedCount = 0;
+    const allItems = [
+      { key: 'IHSG', sym: '^JKSE' },
+      ...IDX_BIG_CAPS.map(s => ({ key: s.code, sym: `${s.code}.JK` }))
+    ];
+
+    // Fetch in 2 parallel waves so we don't overload public CORS proxies
+    const waves = [allItems.slice(0, 9), allItems.slice(9)];
+    for (const wave of waves) {
+      const results = await Promise.allSettled(wave.map(b => fetchYahooSymbol(b.sym)));
       results.forEach((r, idx) => {
         if (r.status === 'fulfilled' && r.value && r.value.price > 0) {
-          const item = batch[idx];
+          const item = wave[idx];
           updatedCount++;
           if (item.key === 'IHSG') {
             ihsgData.price = Math.round(r.value.price);
@@ -542,21 +554,22 @@ window.TradeMasterIDX = (function() {
           }
         }
       });
-    } catch (e) {
-      // Silent fallback to curated prices
     }
 
     if (statusEl) {
       if (updatedCount > 0) {
-        statusEl.innerHTML = `🟢 Live BEI Tersinkron (${updatedCount} aset) · ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB`;
+        statusEl.innerHTML = `🟢 Live BEI Tersinkron (${updatedCount}/17 aset) · ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB`;
         statusEl.style.color = '#059669';
       } else {
-        statusEl.innerHTML = `📊 Mode Acuan BEI Terkini (klik saham untuk ubah harga manual jika perlu)`;
-        statusEl.style.color = '#64748b';
+        statusEl.innerHTML = `📊 Data Penutupan BEI 27 Nov 2026 (IHSG 5.338 · Klik saham untuk ubah manual)`;
+        statusEl.style.color = '#475569';
       }
     }
 
     renderAll();
+    if (window.TradeMasterWarRoom && typeof window.TradeMasterWarRoom.refresh === 'function') {
+      window.TradeMasterWarRoom.refresh();
+    }
   }
 
   function renderIhsgQuickAction() {
@@ -565,17 +578,17 @@ window.TradeMasterIDX = (function() {
 
     const p = ihsgData.price;
     const distAth = (((p - ihsgData.ath) / ihsgData.ath) * 100).toFixed(1);
-    const supportStrong = 7120;
-    const resistanceKey = 7480;
-    const targetBull = 7910;
-    const dangerLevel = 6980;
+    const supportStrong = 5100;
+    const resistanceKey = 5550;
+    const targetBull = 5850;
+    const dangerLevel = 4980;
     const isUp = (ihsgData.changePct || 0) >= 0;
 
     el.innerHTML = `
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px;">
         <!-- Box 1: Posisi IHSG -->
         <div style="background: #ffffff; border: 1px solid #cbd5e1; border-top: 4px solid #4f46e5; border-radius: 12px; padding: 16px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 6px; flex-wrap: wrap;">
             <span style="font-size: 0.72rem; font-weight: 800; color: #4f46e5; text-transform: uppercase;">1. Posisi IHSG Sekarang</span>
             <span style="font-size: 0.68rem; font-weight: 700; padding: 2px 8px; border-radius: 20px; background: #eef2ff; color: #4338ca;">${ihsgData.lastUpdated}</span>
           </div>
@@ -584,8 +597,8 @@ window.TradeMasterIDX = (function() {
             <span style="font-size: 0.8rem; font-weight: 800; color: ${isUp ? '#059669' : '#dc2626'};">${isUp ? '▲ +' : '▼ '}${(ihsgData.changePct || 0).toFixed(2)}%</span>
           </div>
           <div style="font-size: 0.78rem; color: #475569; line-height: 1.5; margin-top: 6px;">
-            Jarak ke ATH (<b>7.910</b>): <b style="color: #dc2626;">${distAth}%</b>.<br>
-            <b>Status Astronacci:</b> Menjelang jendela <b>Time Support 9–15 Des 2026</b> (New Moon + Window Dressing).
+            Diskon dari ATH (<b>7.910</b>): <b style="color: #dc2626;">${distAth}%</b>.<br>
+            <b>Status Astronacci:</b> Baru memantul dari area bawah (5.245) menuju jendela <b>Time Support 9–15 Des 2026</b>.
           </div>
         </div>
 
@@ -596,7 +609,7 @@ window.TradeMasterIDX = (function() {
             Bertahan di atas ${formatNum(supportStrong)} → Tembus ${formatNum(resistanceKey)}
           </div>
           <div style="font-size: 0.78rem; color: #065f46; line-height: 1.55;">
-            <b>Akibatnya:</b> IHSG masuk fase reli Window Dressing menuju <b>7.620 – ${formatNum(targetBull)}</b>. Saham <b>Big Banks (BBCA, BMRI, BBRI)</b> biasanya memimpin kenaikan pertama kali.
+            <b>Akibatnya:</b> IHSG masuk reli relief Window Dressing menuju <b>5.650 – ${formatNum(targetBull)}</b>. Saham <b>Big Banks diskon (BBCA, BBRI, BMRI)</b> biasanya memimpin pantulan pertama.
           </div>
         </div>
 
@@ -607,7 +620,7 @@ window.TradeMasterIDX = (function() {
             Jebol & Tutup di Bawah ${formatNum(dangerLevel)}
           </div>
           <div style="font-size: 0.78rem; color: #991b1b; line-height: 1.55;">
-            <b>Akibatnya:</b> Sinyal Time Support gagal sementara. IHSG berisiko mencari dasar baru di <b>6.700 – 6.850</b>. Jangan all-in; tahan cash dan tunggu konfirmasi pantulan di support bawah.
+            <b>Akibatnya:</b> Sinyal Time Support gagal sementara. IHSG berisiko menguji psikologis bawah di <b>4.700 – 4.850</b>. Tahan cash dan tunggu konfirmasi pantulan sebelum agresif.
           </div>
         </div>
       </div>
@@ -637,14 +650,14 @@ window.TradeMasterIDX = (function() {
 
     el.innerHTML = `
       <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 12px; padding: 14px 18px;">
-        <div style="flex: 1; min-width: 260px;">
+        <div style="flex: 1; min-width: 220px;">
           <div style="font-size: 0.72rem; font-weight: 800; color: #4338ca; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px;">🪐 Sinyal Siklus Planet Hari Ini untuk Pasar Saham Indonesia</div>
           <div style="font-size: 0.84rem; font-weight: 700; color: #0f172a;">${lunarStr}</div>
           <div style="font-size: 0.78rem; color: #334155; margin-top: 4px; line-height: 1.5;">${aspectStr}</div>
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
           <a href="https://www.tradingview.com/chart/?symbol=IDX%3ACOMPOSITE" target="_blank" rel="noopener" style="text-decoration: none; padding: 8px 14px; border-radius: 8px; background: #ffffff; border: 1px solid #c7d2fe; color: #4338ca; font-size: 0.78rem; font-weight: 700;">📈 Chart IHSG Live</a>
-          <button type="button" onclick="TradeMasterIDX.syncLiveYahooPrices(true)" style="padding: 8px 14px; border-radius: 8px; background: #4f46e5; border: none; color: #ffffff; font-size: 0.78rem; font-weight: 700; cursor: pointer;">🔄 Sync Harga BEI</button>
+          <button type="button" onclick="TradeMasterIDX.syncLiveYahooPrices()" style="padding: 8px 14px; border-radius: 8px; background: #4f46e5; border: none; color: #ffffff; font-size: 0.78rem; font-weight: 700; cursor: pointer;">🔄 Sync Harga BEI</button>
         </div>
       </div>
     `;
@@ -713,7 +726,7 @@ window.TradeMasterIDX = (function() {
           </div>
         </td>
         <td data-label="Harga & Jarak ATH" style="padding: 12px 10px; font-family: monospace; white-space: nowrap;">
-          <div style="font-weight: 800; font-size: 0.88rem; color: #0f172a;">${formatRp(st.livePrice)}</div>
+          <div style="font-weight: 800; font-size: 0.88rem; color: #0f172a;">${formatRp(st.livePrice)} ${st.isLive ? '<span style="font-size:0.6rem;color:#059669;">●LIVE</span>' : ''}</div>
           <div style="font-size: 0.68rem; color: #dc2626; font-weight: 700;">${st.pctFromAth.toFixed(1)}% dari ATH</div>
         </td>
         <td data-label="Status Astronacci" style="padding: 12px 10px;">
@@ -727,7 +740,7 @@ window.TradeMasterIDX = (function() {
         </td>
         <td data-label="Target Naik" style="padding: 12px 10px; font-family: monospace; white-space: nowrap;">
           <div style="font-weight: 800; color: #4338ca; font-size: 0.78rem;">${st.targetZone}</div>
-          <div style="font-size: 0.67rem; color: #059669; font-weight: 700;">Potensi +${Math.max(0, st.upsideToSwingHigh).toFixed(1)}% (ke ATH +${Math.max(0, st.upsideToAth).toFixed(1)}%)</div>
+          <div style="font-size: 0.67rem; color: #059669; font-weight: 700;">Swing +${Math.max(0, st.upsideToSwingHigh).toFixed(1)}% (ATH +${Math.max(0, st.upsideToAth).toFixed(1)}%)</div>
         </td>
         <td data-label="Tanggal Reversal" style="padding: 12px 10px; font-size: 0.74rem; color: #334155;">
           <div style="font-weight: 700; color: #0f172a;">⏳ ${st.timeWindow}</div>
@@ -755,10 +768,9 @@ window.TradeMasterIDX = (function() {
 
     titleEl.innerHTML = `🇮🇩 Bedah Astronacci: ${st.code} — ${st.name}`;
     bodyEl.innerHTML = `
-      <!-- Live / Manual Price Calculator Bar -->
       <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px;">
         <div>
-          <div style="font-size: 0.7rem; color: #64748b; font-weight: 700; text-transform: uppercase;">Harga Acuan Saat Ini</div>
+          <div style="font-size: 0.7rem; color: #64748b; font-weight: 700; text-transform: uppercase;">Harga Saat Ini</div>
           <div style="font-size: 1.4rem; font-weight: 900; color: #0f172a; font-family: monospace;">${formatRp(st.livePrice)}</div>
           <div style="font-size: 0.72rem; color: #64748b;">ATH: <b>${formatRp(st.ath)}</b> (${st.pctFromAth.toFixed(1)}%) · PBV ${st.pbv} · Div ${st.divYield}</div>
         </div>
@@ -769,13 +781,11 @@ window.TradeMasterIDX = (function() {
         </div>
       </div>
 
-      <!-- Status Banner -->
       <div style="background: ${st.signalBg}; border: 1px solid ${st.signalBorder}; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px;">
         <div style="font-weight: 800; font-size: 0.86rem; color: ${st.signalColor};">${st.signalEmoji} Status Astronacci: ${st.signal}</div>
         <div style="font-size: 0.78rem; color: #334155; margin-top: 4px; line-height: 1.5;">${st.whyNote}</div>
       </div>
 
-      <!-- 2-Column Cause & Effect -->
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 14px;">
         <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 12px;">
           <div style="font-size: 0.72rem; font-weight: 800; color: #047857; text-transform: uppercase; margin-bottom: 4px;">📈 Skenario Naik & Target</div>
@@ -787,7 +797,6 @@ window.TradeMasterIDX = (function() {
         </div>
       </div>
 
-      <!-- Fibonacci Price Levels -->
       <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 14px;">
         <div style="font-size: 0.76rem; font-weight: 800; color: #0f172a; margin-bottom: 10px;">📐 Peta Harga Fibonacci & Target Waktu (Astronacci)</div>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; font-family: monospace; font-size: 0.78rem;">
@@ -876,7 +885,7 @@ window.TradeMasterIDX = (function() {
     renderAll();
     if (!hasInitialSynced) {
       hasInitialSynced = true;
-      syncLiveYahooPrices(false);
+      syncLiveYahooPrices();
     }
   }
 
@@ -887,6 +896,7 @@ window.TradeMasterIDX = (function() {
     setSearch,
     openStockDetail,
     closeStockDetail,
-    applyManualPrice
+    applyManualPrice,
+    getIhsgPrice
   };
 })();
