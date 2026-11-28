@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=6.8">
+  <link rel="stylesheet" href="src/styles/main.css?v=6.9">
 </head>
 <body>
   <div class="app-container">
@@ -1772,23 +1772,20 @@
           </div>
         </div>
 
-        <!-- ================= PAGE: AI AGENT WAR ROOM (3 ROLES LIVE MONITOR) ================= -->
+        <!-- ================= PAGE: AI AGENT WAR ROOM (DUAL VIRTUAL ROOMS) ================= -->
         <div id="page-warroom" class="page-section">
           <div class="page-header">
-            <h1 class="page-title">🤖 AI Agent War Room — Ruang Pantau Tim</h1>
-            <p class="page-subtitle">Pantau langsung 3 AI Agent (<b>Analyst / Trader</b>, <b>Product Manager</b>, dan <b>Full-Stack Engineer</b>) memperbarui analisa TradeMaster secara real-time.</p>
+            <h1 class="page-title">🏢 AI War Room — Analysis Room & Development Room</h1>
+            <p class="page-subtitle">Dua ruangan terpisah agar riset pasar lebih dalam dan pengembangan lebih rapi, terhubung dengan <b>Auto-Bridge</b> untuk komunikasi & pengecekan update otomatis.</p>
           </div>
 
-          <!-- 1. Control Bar -->
+          <!-- 1. Control Bar + Room Tabs + Live Auto-Bridge Status -->
           <div id="warroom-control-bar" style="margin-bottom: 16px;"></div>
 
-          <!-- 1b. Interactive Visual Virtual Office Room -->
+          <!-- 2. Dual Virtual Rooms (Analysis Room + Development Room) -->
           <div id="warroom-virtual-office" style="margin-bottom: 18px;"></div>
 
-          <!-- 2. 3 Agent Live Desks -->
-          <div id="warroom-agents-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 20px;"></div>
-
-          <!-- 3. Live Collaboration Feed + Deliverables Board -->
+          <!-- 3. Inter-Room Live Communication Feed + Backlog -->
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px;">
             <!-- Left: Live Discussion & Activity Room -->
             <div class="whale-hub-card" style="padding: 18px;">
@@ -2172,18 +2169,18 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=6.8"></script>
-  <script src="src/js/api.js?v=6.8"></script>
-  <script src="src/js/ta.js?v=6.8"></script>
-  <script src="src/js/impact.js?v=6.8"></script>
-  <script src="src/js/macro.js?v=6.8"></script>
-  <script src="src/js/contrarian.js?v=6.8"></script>
-  <script src="src/js/ephemeris.js?v=6.8"></script>
-  <script src="src/js/astronacci.js?v=6.8"></script>
-  <script src="src/js/idx-astronacci.js?v=6.8"></script>
-  <script src="src/js/warroom.js?v=6.8"></script>
-  <script src="src/js/cycle.js?v=6.8"></script>
-  <script src="src/js/app.js?v=6.8"></script>
+  <script src="src/js/auth.js?v=6.9"></script>
+  <script src="src/js/api.js?v=6.9"></script>
+  <script src="src/js/ta.js?v=6.9"></script>
+  <script src="src/js/impact.js?v=6.9"></script>
+  <script src="src/js/macro.js?v=6.9"></script>
+  <script src="src/js/contrarian.js?v=6.9"></script>
+  <script src="src/js/ephemeris.js?v=6.9"></script>
+  <script src="src/js/astronacci.js?v=6.9"></script>
+  <script src="src/js/idx-astronacci.js?v=6.9"></script>
+  <script src="src/js/warroom.js?v=6.9"></script>
+  <script src="src/js/cycle.js?v=6.9"></script>
+  <script src="src/js/app.js?v=6.9"></script>
 
   <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
   <script>
