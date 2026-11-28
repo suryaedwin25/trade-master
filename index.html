@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=5.6">
+  <link rel="stylesheet" href="src/styles/main.css?v=5.7">
 </head>
 <body>
   <div class="app-container">
@@ -89,32 +89,16 @@
             <span class="ticker-label">BTC Dom:</span>
             <span class="ticker-val up">Loading...</span>
           </div>
-          <div class="ticker-item">
-            <span class="ticker-label">Whale Inflow (24h):</span>
-            <span class="ticker-val up">▲ +$185.4M</span>
-          </div>
-          <div class="ticker-item">
-            <span class="ticker-label">DXY:</span>
-            <span class="ticker-val down">▼ 102.85</span>
-          </div>
         </div>
         
         <div style="display:flex; align-items:center; gap:10px; flex-wrap: wrap;">
-          <button id="top-btc-reversal-badge" class="btn-topbar-lock" onclick="navigateTo('astronacci')" style="border-color: #6ee7b7; color: #047857; background: #ecfdf5; font-weight: 700; cursor: pointer;" title="Lihat Kalender Time Support & Reversal BTC (Astronacci)">
+          <button id="top-btc-reversal-badge" class="btn-topbar-lock" onclick="navigateTo('astronacci')" style="border-color: #6ee7b7; color: #047857; background: #ecfdf5; font-weight: 700; cursor: pointer; padding: 6px 12px; border-radius: 8px;" title="Lihat Kalender Time Support & Reversal BTC (Astronacci)">
             <span>⏳</span>
             <span>BTC Reversal: <b>9 Des 2026</b></span>
           </button>
-          <button class="btn-topbar-lock" onclick="(window.openTelegramModal || (window.TradeMasterApp && TradeMasterApp.openTelegramModal))()" style="border-color: rgba(0, 136, 204, 0.4); color: #0088cc; background: rgba(0, 136, 204, 0.1); cursor: pointer;" title="Setup Notifikasi Telegram">
+          <button class="btn-topbar-lock" onclick="(window.openTelegramModal || (window.TradeMasterApp && TradeMasterApp.openTelegramModal))()" style="border-color: #bae6fd; color: #0369a1; background: #f0f9ff; font-weight: 700; cursor: pointer; padding: 6px 12px; border-radius: 8px;" title="Setup Notifikasi Telegram">
             <span>✈️</span>
             <span>Telegram Bot</span>
-          </button>
-          <div class="status-indicator">
-            <div class="dot"></div>
-            <span>Connection: Secure (Live)</span>
-          </div>
-          <button class="btn-topbar-lock" onclick="TradeMasterAuth.lockTerminal()" title="Kunci Terminal">
-            <i data-lucide="lock"></i>
-            <span>Lock</span>
           </button>
         </div>
       </header>
@@ -174,7 +158,7 @@
                 </div>
 
                 <!-- KPI Aggregates for Filtered Whales -->
-                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 20px;">
                   <div class="whale-kpi-pill">
                     <span style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; font-weight: bold;">Whale Memenuhi Kriteria</span>
                     <span id="kpi-whale-count" style="font-size: 1.35rem; font-weight: 800; color: var(--text-main);">8 Elite Wallets</span>
@@ -1366,18 +1350,44 @@
 
           <!-- Prominent BTC Time Support & Reversal Date Calendar (Eye of Future — Gema Goeyardi Style) -->
           <div class="whale-hub-card" style="padding: 20px; margin-bottom: 22px; background: #f8fafc; border: 1px solid #cbd5e1;">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;">
               <div>
                 <h3 style="font-size: 1.08rem; font-weight: 900; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
                   <span>📅</span> Kalender Tanggal Reversal BTC — Time Support &amp; Target Naik (Eye of Future)
                 </h3>
-                <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">
+                <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 3px;">
                   Menggunakan metode <b>Time Support Gema Goeyardi</b>: pertemuan <i>Fibonacci Time Zones</i> + <i>Lunar / Planetary Cycle</i> untuk memetakan tanggal pasti pembalikan BTC &amp; target kenaikannya.
                 </p>
               </div>
               <span class="whale-profit-badge">⭐ Primary Reversal: 9 Des 2026 (New Moon)</span>
             </div>
-            <div id="astro-btc-reversal-roadmap" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 14px;">
+
+            <!-- Clear Educational Legend: Harga Reversal vs Harga Support vs Konfirmasi & Akibatnya -->
+            <div class="astro-guide-grid" style="margin-bottom: 18px;">
+              <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 12px 14px;">
+                <div style="font-size: 0.74rem; font-weight: 900; color: #047857; margin-bottom: 4px;">🎯 1. Harga Reversal (Zona Pantul)</div>
+                <div style="font-size: 0.73rem; color: #065f46; line-height: 1.45;">
+                  Area harga di mana tren diprediksi <b>berbalik arah</b> tepat pada tanggal reversal.<br>
+                  <b>Akibatnya:</b> Jika muncul pantulan naik di area ini saat masuk tanggalnya → <b>Sinyal Entry / Akumulasi terbaik</b> untuk menangkap reli baru.
+                </div>
+              </div>
+              <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 12px 14px;">
+                <div style="font-size: 0.74rem; font-weight: 900; color: #b91c1c; margin-bottom: 4px;">🛡️ 2. Harga Support (Batas Lantai / SL)</div>
+                <div style="font-size: 0.73rem; color: #7f1d1d; line-height: 1.45;">
+                  Batas pertahanan terbawah agar skenario reversal tetap sah.<br>
+                  <b>Akibatnya:</b> Jika <i>close</i> harian <b>jebol ke bawah Support</b> → skenario reversal batal sementara (<i>cut loss</i> kecil) &amp; harga berisiko turun ke jaring bawah berikutnya (<b>$46.5k–$48.5k</b>).
+                </div>
+              </div>
+              <div style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 10px; padding: 12px 14px;">
+                <div style="font-size: 0.74rem; font-weight: 900; color: #3730a3; margin-bottom: 4px;">🚀 3. Harga Konfirmasi (Breakout Valid)</div>
+                <div style="font-size: 0.73rem; color: #312e81; line-height: 1.45;">
+                  Level resistensi yang membuktikan pembeli sudah mengambil alih kendali pasar.<br>
+                  <b>Akibatnya:</b> Jika <i>close</i> harian <b>tembus ke atas Konfirmasi</b> → tren turun resmi berakhir &amp; peluang tinggi meluncur ke <b>Target TP1 &amp; TP2</b>.
+                </div>
+              </div>
+            </div>
+
+            <div id="astro-btc-reversal-roadmap" class="astro-roadmap-grid">
               <div style="color: var(--text-muted); font-size: 0.8rem;">Memuat kalender tanggal reversal BTC...</div>
             </div>
           </div>
@@ -1887,15 +1897,15 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=5.6"></script>
-  <script src="src/js/api.js?v=5.6"></script>
-  <script src="src/js/ta.js?v=5.6"></script>
-  <script src="src/js/impact.js?v=5.6"></script>
-  <script src="src/js/macro.js?v=5.6"></script>
-  <script src="src/js/contrarian.js?v=5.6"></script>
-  <script src="src/js/astronacci.js?v=5.6"></script>
-  <script src="src/js/cycle.js?v=5.6"></script>
-  <script src="src/js/app.js?v=5.6"></script>
+  <script src="src/js/auth.js?v=5.7"></script>
+  <script src="src/js/api.js?v=5.7"></script>
+  <script src="src/js/ta.js?v=5.7"></script>
+  <script src="src/js/impact.js?v=5.7"></script>
+  <script src="src/js/macro.js?v=5.7"></script>
+  <script src="src/js/contrarian.js?v=5.7"></script>
+  <script src="src/js/astronacci.js?v=5.7"></script>
+  <script src="src/js/cycle.js?v=5.7"></script>
+  <script src="src/js/app.js?v=5.7"></script>
 
   <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
   <script>

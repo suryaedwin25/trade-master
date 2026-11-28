@@ -43,6 +43,9 @@ body {
   overflow-x: hidden;
   height: 100vh;
   display: flex;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 h1, h2, h3, h4, h5, h6, .page-title, .card-title, .logo-text {
@@ -190,14 +193,16 @@ h1, h2, h3, h4, h5, h6, .page-title, .card-title, .logo-text {
 
 /* Top Bar */
 .top-bar {
-  height: 70px;
+  min-height: 64px;
+  height: auto;
   border-bottom: 1px solid var(--card-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 32px;
-  background: var(--surface-bg);
-  backdrop-filter: blur(10px);
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding: 10px 28px;
+  background: #ffffff;
   flex-shrink: 0;
   z-index: 90;
 }
@@ -514,16 +519,16 @@ h1, h2, h3, h4, h5, h6, .page-title, .card-title, .logo-text {
 .ticker-wrap {
   display: flex;
   align-items: center;
-  gap: 20px;
-  overflow: hidden;
-  max-width: 60%;
+  gap: 18px;
+  flex-wrap: wrap;
+  overflow: visible;
 }
 
 .ticker-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.85rem;
+  gap: 6px;
+  font-size: 0.84rem;
   white-space: nowrap;
 }
 
@@ -559,18 +564,51 @@ h1, h2, h3, h4, h5, h6, .page-title, .card-title, .logo-text {
 /* Content Container */
 .content-body {
   flex-grow: 1;
-  padding: 32px;
+  padding: 28px 32px 48px 32px;
   overflow-y: auto;
-  background: radial-gradient(circle at 50% 0%, rgba(95, 39, 205, 0.04), transparent 50%);
+  background: #f8fafc;
 }
 
 .page-section {
   display: none;
-  animation: fadeIn 0.4s ease-out;
+  max-width: 1380px;
+  margin: 0 auto;
+  animation: fadeIn 0.25s ease-out;
 }
 
 .page-section.active {
   display: block;
+}
+
+/* Smooth Spacious 2x2 Roadmap Grid & Clean Table Polish */
+.astro-roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.astro-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+table tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+@media (max-width: 1024px) {
+  .astro-roadmap-grid,
+  .astro-guide-grid {
+    grid-template-columns: 1fr;
+  }
+  .content-body {
+    padding: 20px;
+  }
 }
 
 /* Header & Typography */
