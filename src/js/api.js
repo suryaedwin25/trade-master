@@ -58,8 +58,15 @@ window.TradeMasterAPI = (function() {
 
   return {
     // 1. Crypto API - 100% Non-Binance Ultra-Fast Parallel Race (OKX ~160ms + Hyperliquid + CoinGecko)
+    normalizeCryptoSymbol(symbol) {
+      const upper = String(symbol || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (upper === 'GOLD' || upper === 'XAU' || upper === 'XAUUSD' || upper === 'EMAS') return 'PAXG';
+      return upper;
+    },
+
     async getCryptoTickers(forceFresh = true) {
       const targetSymbols = ['BTC', 'ETH', 'SOL', 'BNB', 'ADA', 'XRP', 'DOGE', 'DOT', 'SUI', 'PAXG', 'HYPE', 'TAO', 'PEPE'];
+      const coreWatchlist = ['BTC', 'HYPE', 'TAO', 'PAXG'];
 
       const fetchOKX = async () => {
         const url = 'https://www.okx.com/api/v5/market/tickers?instType=SPOT';
@@ -86,7 +93,6 @@ window.TradeMasterAPI = (function() {
             };
           });
         if (mapped.length === 0) throw new Error('No matching OKX pairs');
-        // Sort by targetSymbols order
         mapped.sort((a, b) => targetSymbols.indexOf(a.symbol) - targetSymbols.indexOf(b.symbol));
         return mapped;
       };
@@ -175,7 +181,27 @@ window.TradeMasterAPI = (function() {
 
       try {
         // Race OKX + Hyperliquid + CoinGecko simultaneously — fastest wins (~160ms)!
-        return await Promise.any([fetchOKX(), fetchHyperliquid(), fetchCoinGecko()]);
+        const primary = await Promise.any([fetchOKX(), fetchHyperliquid(), fetchCoinGecko()]);
+        const have = new Set(primary.map(t => t.symbol));
+        const missingCore = coreWatchlist.filter(s => !have.has(s));
+
+        // Backfill any core Price Alert asset (BTC, HYPE, TAO, PAXG) missing from primary exchange
+        if (missingCore.length > 0) {
+          const backups = await Promise.allSettled([fetchHyperliquid(), fetchOKX(), fetchCoinGecko()]);
+          backups.forEach(res => {
+            if (res.status === 'fulfilled' && Array.isArray(res.value)) {
+              res.value.forEach(item => {
+                if (!have.has(item.symbol)) {
+                  primary.push(item);
+                  have.add(item.symbol);
+                }
+              });
+            }
+          });
+          primary.sort((a, b) => targetSymbols.indexOf(a.symbol) - targetSymbols.indexOf(b.symbol));
+        }
+
+        return primary;
       } catch (raceErr) {
         console.warn('All parallel non-Binance feeds failed, using offline fallback:', raceErr);
         const fallbackMap = { BTC: 59295, ETH: 1650, SOL: 70.93, BNB: 580, ADA: 0.45, XRP: 0.94, DOGE: 0.16, DOT: 5.2, SUI: 0.66, PAXG: 3650, HYPE: 63.01, TAO: 183.55, PEPE: 0.0000075 };

@@ -16,7 +16,7 @@ window.TradeMasterWarRoom = (function() {
   let shiftConfig = { enabled: true, startHour: 8, endHour: 21, intervalMin: 60, lastAutoThinkAt: 0 };
   let shiftTimerId = null;
   let isAutonomousThinking = false;
-  const TM_APP_VERSION = 'v10.5';
+  const TM_APP_VERSION = 'v10.6';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let activeBridgeUrl = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
     ? window.location.origin
@@ -125,6 +125,9 @@ window.TradeMasterWarRoom = (function() {
     btcChange: 0,
     ethPrice: 0,
     solPrice: 0,
+    hypePrice: 0,
+    taoPrice: 0,
+    paxgPrice: 0,
     ihsgPrice: 5338,
     nextAspect: 'Menunggu scan Ephemeris...',
     btcDetail: 'Klik "Jalankan Cek Lintas Ruangan" untuk menarik analisa detail BTC, Ephemeris, dan IHSG.',
@@ -137,19 +140,19 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '6/6 Modul Aktif',
-    pwaVersion: 'v10.5 (Contextual Dev Dispatch)',
+    pwaVersion: 'v10.6 (Auto Price Alert 4 Aset)',
     lastDeploySync: '--:-- WIB'
   };
 
   let freshnessAudit = {
     checkedAt: '--:-- WIB',
     isChecking: false,
-    crypto: { ok: false, label: 'Mengecek OKX/HL...', detail: 'Menarik harga BTC, ETH, SOL, HYPE, TAO, PAXG' },
+    crypto: { ok: false, label: 'Mengecek OKX/HL...', detail: 'Menarik harga BTC, HYPE, TAO, Gold (PAXG), ETH, SOL' },
     sentiment: { ok: false, label: 'Mengecek Sentimen...', detail: 'Fear & Greed + BTC Dominance' },
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
-    modules: { ok: true, label: '6/6 Modul + Alert Aktif', detail: 'News, Combo, Saham, Cycle, Whale & Price Alert Watcher' },
-    cache: { ok: true, label: 'PWA v10.5 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
+    modules: { ok: true, label: '6/6 Modul + Alert 4 Aset', detail: 'BTC, HYPE, TAO & Gold (PAXG) Auto-Alert Telegram' },
+    cache: { ok: true, label: 'PWA v10.6 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
   };
 
   // ==================== LIVING LEGO STUDIO SIMULATION STATE ====================
@@ -539,7 +542,7 @@ window.TradeMasterWarRoom = (function() {
           ok: btcPrice > 0 && !String(tickerSource).toLowerCase().includes('fallback'),
           label: btcPrice > 0 ? `${tickerSource} (${latency}ms)` : 'Offline Fallback',
           detail: btcPrice > 0
-            ? `BTC ${formatUsd(btcPrice)} · ETH ${formatUsd(ethPrice)} · SOL $${solPrice.toFixed(2)} · HYPE $${hypePrice.toFixed(2)}`
+            ? `BTC ${formatUsd(btcPrice)} · HYPE $${hypePrice.toFixed(2)} · TAO $${taoPrice.toFixed(2)} · Gold $${Math.round(paxgPrice).toLocaleString('en-US')}`
             : 'Menunggu respon OKX / Hyperliquid'
         },
         sentiment: {
@@ -625,6 +628,9 @@ window.TradeMasterWarRoom = (function() {
         btcChange,
         ethPrice,
         solPrice,
+        hypePrice,
+        taoPrice,
+        paxgPrice,
         ihsgPrice,
         nextAspect: nextAspectText,
         btcDetail,
@@ -632,6 +638,10 @@ window.TradeMasterWarRoom = (function() {
         needsDashboardUpdate: needsUpdate,
         updateReason
       };
+
+      if (tickersRes.status === 'fulfilled' && Array.isArray(tickersRes.value) && window.TradeMasterAlerts && typeof window.TradeMasterAlerts.checkLiveTickers === 'function') {
+        window.TradeMasterAlerts.checkLiveTickers(tickersRes.value);
+      }
 
       setAgentState('analyst', 'DONE', `Analisa selesai · Kirim ke Dev Room & Telegram`, 100, 'Kirim laporan ke Dev & Telegram ✈️');
 
@@ -2059,6 +2069,12 @@ window.TradeMasterWarRoom = (function() {
     const chgStr = `${(analysisReport.btcChange || 0) >= 0 ? '+' : ''}${(analysisReport.btcChange || 0).toFixed(2)}%`;
     const ethStr = analysisReport.ethPrice > 0 ? formatUsd(analysisReport.ethPrice) : '-';
     const solStr = analysisReport.solPrice > 0 ? formatUsd(analysisReport.solPrice) : '-';
+    const hypeStr = analysisReport.hypePrice > 0 ? `$${analysisReport.hypePrice.toFixed(2)}` : '-';
+    const taoStr = analysisReport.taoPrice > 0 ? `$${analysisReport.taoPrice.toFixed(2)}` : '-';
+    const paxgStr = analysisReport.paxgPrice > 0 ? formatUsd(analysisReport.paxgPrice) : '-';
+    const activeAlerts = (window.TradeMasterAlerts && typeof window.TradeMasterAlerts.getActiveCount === 'function')
+      ? window.TradeMasterAlerts.getActiveCount()
+      : 0;
     const ihsgStr = (analysisReport.ihsgPrice || 5338).toLocaleString('id-ID');
 
     const msg = customNote && customNote.length > 80
@@ -2066,10 +2082,12 @@ window.TradeMasterWarRoom = (function() {
       : `📊 <b>HASIL ANALISA ASTRAQUANT (TRADEMASTER)</b>\n` +
         `🕒 <i>${nowTimeStr()} · ${contextLabel}</i>\n` +
         `----------------------------------------\n` +
-        `🪙 <b>CRYPTO (BTC &amp; ASTRONACCI):</b>\n` +
-        `• BTC: <b>${btcStr}</b> (${chgStr}) | ETH ${ethStr} | SOL ${solStr}\n` +
+        `🪙 <b>CRYPTO 4 ASET INTI &amp; ASTRONACCI:</b>\n` +
+        `• BTC: <b>${btcStr}</b> (${chgStr}) | HYPE <b>${hypeStr}</b> | TAO <b>${taoStr}</b>\n` +
+        `• Gold (PAXG): <b>${paxgStr}</b> | ETH ${ethStr} | SOL ${solStr}\n` +
+        `• 🔔 Price Alert Aktif: <b>${activeAlerts} Target</b> (BTC, HYPE, TAO &amp; Gold dipantau tiap 15 detik)\n` +
         `• Analisa: ${analysisReport.btcDetail}\n` +
-        `• 🎯 Area Beli Aman: <b>$55,100 – $57,300</b> (SL &lt; $53,800)\n` +
+        `• 🎯 Area Beli Aman BTC: <b>$55,100 – $57,300</b> (SL &lt; $53,800)\n` +
         `• 🚀 Konfirmasi Naik: Tembus &gt; $65,400 → TP $68.5k – $71.7k\n` +
         `• 🪐 Aspek Planet: ${analysisReport.nextAspect}\n` +
         `----------------------------------------\n` +
@@ -4406,6 +4424,8 @@ window.TradeMasterWarRoom = (function() {
       const eth = tickers.find(t => t.symbol === 'ETH');
       const sol = tickers.find(t => t.symbol === 'SOL');
       const hype = tickers.find(t => t.symbol === 'HYPE');
+      const tao = tickers.find(t => t.symbol === 'TAO');
+      const paxg = tickers.find(t => t.symbol === 'PAXG');
 
       if (btc) {
         analysisReport.btcPrice = btc.price;
@@ -4423,10 +4443,21 @@ window.TradeMasterWarRoom = (function() {
       }
       if (eth) analysisReport.ethPrice = eth.price;
       if (sol) analysisReport.solPrice = sol.price;
+      if (hype) analysisReport.hypePrice = hype.price;
+      if (tao) analysisReport.taoPrice = tao.price;
+      if (paxg) analysisReport.paxgPrice = paxg.price;
       if (idxSnap && idxSnap.ihsg) analysisReport.ihsgPrice = idxSnap.ihsg.price;
+
+      if (window.TradeMasterAlerts && typeof window.TradeMasterAlerts.checkLiveTickers === 'function') {
+        window.TradeMasterAlerts.checkLiveTickers(tickers);
+      }
 
       devTelemetry.apiLatencyMs = latency;
       devTelemetry.tickerCount = tickers.length || 13;
+
+      const activeAlertsCount = (window.TradeMasterAlerts && typeof window.TradeMasterAlerts.getActiveCount === 'function')
+        ? window.TradeMasterAlerts.getActiveCount()
+        : 0;
 
       freshnessAudit = {
         checkedAt: nowTimeStr(),
@@ -4435,7 +4466,7 @@ window.TradeMasterWarRoom = (function() {
           ok: Boolean(btc && btc.price > 0 && !String(btc.source || '').toLowerCase().includes('fallback')),
           label: btc ? `${btc.source || 'OKX/HL'} (${latency}ms)` : 'Offline Fallback',
           detail: btc
-            ? `BTC ${formatUsd(btc.price)} · ETH ${formatUsd(eth?.price || 0)} · SOL $${(sol?.price || 0).toFixed(2)} · HYPE $${(hype?.price || 0).toFixed(2)}`
+            ? `BTC ${formatUsd(btc.price)} · HYPE $${(hype?.price || 0).toFixed(2)} · TAO $${(tao?.price || 0).toFixed(2)} · Gold ${formatUsd(paxg?.price || 0)}`
             : 'Menunggu respon OKX / Hyperliquid'
         },
         sentiment: {
@@ -4459,8 +4490,8 @@ window.TradeMasterWarRoom = (function() {
         },
         modules: {
           ok: true,
-          label: '6/6 Modul Aktif',
-          detail: `News, Combo, Astro, Saham, Cycle & Whale siap (${nowTimeStr()})`
+          label: `6/6 Modul · ${activeAlertsCount} Price Alert`,
+          detail: `Auto-Monitor BTC, HYPE, TAO & Gold → Telegram (${nowTimeStr()})`
         },
         cache: {
           ok: true,

@@ -1028,6 +1028,98 @@ window.TradeMasterAstronacci = (function() {
     renderForecastTable(tickers, lunar, fibClusters);
   }
 
+  function roundAlertPrice(val) {
+    if (!isFinite(val) || val <= 0) return 0;
+    if (val >= 1000) return Math.round(val / 50) * 50;
+    if (val >= 100) return Math.round(val);
+    if (val >= 10) return Number(val.toFixed(2));
+    return Number(val.toFixed(4));
+  }
+
+  function getCoreWatchlistAlertPresets(tickers = []) {
+    const now = new Date();
+    const lunar = getLunarInfo(now);
+    const timeTag = lunar.daysToNewMoon <= lunar.daysToFullMoon
+      ? `New Moon ${formatDateID(lunar.nextNewMoonDate)}`
+      : `Full Moon ${formatDateID(lunar.nextFullMoonDate)}`;
+
+    let aspectHint = timeTag;
+    if (window.TradeMasterEphemeris && typeof window.TradeMasterEphemeris.getNextTriggerSummary === 'function') {
+      const trig = window.TradeMasterEphemeris.getNextTriggerSummary(now);
+      if (trig && trig.text) aspectHint = trig.text;
+    }
+
+    const findPx = (sym, fallback) => {
+      const tk = Array.isArray(tickers) ? tickers.find(t => (t.symbol || '').toUpperCase() === sym) : null;
+      return (tk && tk.price > 0) ? tk.price : fallback;
+    };
+
+    const btcPx = findPx('BTC', 59295);
+    const hypePx = findPx('HYPE', 63.01);
+    const taoPx = findPx('TAO', 183.55);
+    const paxgPx = findPx('PAXG', 3650);
+
+    // BTC uses the primary Astronacci Time Support 9 Des zones when live price is in range, otherwise dynamically scales to -4.5% PRZ
+    const btcBuyTarget = (btcPx > 57800 && btcPx < 68000) ? 57300 : roundAlertPrice(btcPx * 0.955);
+    const btcBreakTarget = btcPx < 64500 ? 65400 : roundAlertPrice(btcPx * 1.055);
+    const hypeBuyTarget = roundAlertPrice(hypePx * 0.935);
+    const taoBuyTarget = roundAlertPrice(taoPx * 0.93);
+    const paxgBuyTarget = roundAlertPrice(paxgPx * 0.972);
+
+    return [
+      {
+        id: 'core-btc-buy',
+        symbol: 'BTC',
+        displayName: 'BTC',
+        condition: 'LTE',
+        targetPrice: btcBuyTarget,
+        note: `Area Beli Utama BTC (Time Support 9 Des · ${timeTag})`,
+        coreAsset: true,
+        autoCalibrated: true
+      },
+      {
+        id: 'core-btc-breakout',
+        symbol: 'BTC',
+        displayName: 'BTC',
+        condition: 'GTE',
+        targetPrice: btcBreakTarget,
+        note: `Konfirmasi Breakout BTC (${aspectHint})`,
+        coreAsset: true,
+        autoCalibrated: true
+      },
+      {
+        id: 'core-hype-buy',
+        symbol: 'HYPE',
+        displayName: 'HYPE',
+        condition: 'LTE',
+        targetPrice: hypeBuyTarget,
+        note: `Zona Beli PRZ HYPE (-6.5% dari spot · ${timeTag})`,
+        coreAsset: true,
+        autoCalibrated: true
+      },
+      {
+        id: 'core-tao-buy',
+        symbol: 'TAO',
+        displayName: 'TAO',
+        condition: 'LTE',
+        targetPrice: taoBuyTarget,
+        note: `Area Akumulasi Subnet AI TAO (-7% dari spot · ${timeTag})`,
+        coreAsset: true,
+        autoCalibrated: true
+      },
+      {
+        id: 'core-paxg-buy',
+        symbol: 'PAXG',
+        displayName: 'Gold (PAXG)',
+        condition: 'LTE',
+        targetPrice: paxgBuyTarget,
+        note: `Area Diskon Emas / Hedge Gold (-2.8% dari spot · ${timeTag})`,
+        coreAsset: true,
+        autoCalibrated: true
+      }
+    ];
+  }
+
   return {
     refresh,
     setFilter,
@@ -1038,6 +1130,7 @@ window.TradeMasterAstronacci = (function() {
     openReal90DayAnalysis,
     closeReal90DayModal,
     setEphemerisHorizon,
-    getLunarInfo
+    getLunarInfo,
+    getCoreWatchlistAlertPresets
   };
 })();

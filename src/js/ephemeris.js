@@ -274,10 +274,27 @@ window.TradeMasterEphemeris = (function() {
     return getAspectsInRange(startDate, endDate, 12);
   }
 
+  function getNextTriggerSummary(date = new Date()) {
+    const upcoming = getUpcomingAspects(date, 45);
+    const nextEvt = upcoming.find(a => a.daysAway >= 0) || upcoming[0];
+    if (!nextEvt) {
+      return { text: 'Pantau jendela Lunar Astronacci', daysAway: null, bias: 'REVERSAL' };
+    }
+    const dStr = nextEvt.date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+    const hTag = nextEvt.daysAway === 0 ? 'Hari Ini' : `H-${nextEvt.daysAway}`;
+    return {
+      text: `${nextEvt.pair} ${nextEvt.aspectName} (${dStr}, ${hTag})`,
+      daysAway: nextEvt.daysAway,
+      bias: nextEvt.bias,
+      impact: nextEvt.impact
+    };
+  }
+
   return {
     getAllPositions,
     getMercuryMotion,
     getUpcomingAspects,
-    getAspectsInRange
+    getAspectsInRange,
+    getNextTriggerSummary
   };
 })();

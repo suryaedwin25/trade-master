@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=10.5">
+  <link rel="stylesheet" href="src/styles/main.css?v=10.6">
 </head>
 <body>
   <div class="app-container">
@@ -86,6 +86,14 @@
           <div class="tm-sidebar-watch-row" onclick="navigateTo('contrarian')" title="Buka Crypto Combo">
             <span style="font-weight: 700;">HYPE / USDT</span>
             <span id="sidebar-watch-hype" style="color: #0284c7; font-weight: 800; font-variant-numeric: tabular-nums;">Loading...</span>
+          </div>
+          <div class="tm-sidebar-watch-row" onclick="navigateTo('contrarian')" title="Buka Crypto Combo">
+            <span style="font-weight: 700;">TAO / USDT</span>
+            <span id="sidebar-watch-tao" style="color: #7c3aed; font-weight: 800; font-variant-numeric: tabular-nums;">Loading...</span>
+          </div>
+          <div class="tm-sidebar-watch-row" onclick="navigateTo('contrarian')" title="Buka Crypto Combo">
+            <span style="font-weight: 700;">GOLD (PAXG)</span>
+            <span id="sidebar-watch-paxg" style="color: #b45309; font-weight: 800; font-variant-numeric: tabular-nums;">Loading...</span>
           </div>
         </div>
       </div>
@@ -1179,25 +1187,52 @@
 
           </div>
 
-          <!-- Smart Price Alert Otomatis + 1-Klik Sync PC <-> HP Android (v10.2) -->
+          <!-- Smart Price Alert Otomatis + 1-Klik Sync PC <-> HP Android (v10.6) -->
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 24px; margin-top: 24px;">
             <!-- Smart Price Alert Watcher -->
             <div class="whale-hub-card" style="padding: 22px; border-radius: 14px; background: var(--card-bg); border: 1px solid var(--card-border);">
               <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
                 <div>
                   <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 8px;">
-                    <span>🔔</span> Smart Price Alert Otomatis
+                    <span>🔔</span> Price Alert Otomatis (BTC, HYPE, TAO &amp; Gold)
                   </h3>
                   <p style="font-size: 0.74rem; color: var(--text-muted); margin: 4px 0 0 0;">
-                    Pantau harga live OKX/Hyperliquid tiap 15 detik &amp; kirim notif Telegram + Toast saat menyentuh target PRZ/SL/TP.
+                    Pantau harga live OKX/Hyperliquid tiap 15 detik &amp; kirim notif Telegram otomatis saat menyentuh area beli — tanpa buka chart terus-menerus.
                   </p>
                 </div>
                 <span id="price-alert-count-badge" class="tm-badge tm-badge-info" style="font-size: 0.7rem;">0 Alert Aktif</span>
               </div>
 
+              <!-- Auto-Monitor Core 4 Toggle -->
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #f8fafc; border: 1px solid #e2e8f0; padding: 10px 12px; border-radius: 10px; margin-bottom: 12px;">
+                <div>
+                  <div style="font-size: 0.78rem; font-weight: 800; color: #0f172a;">🤖 Auto-Alert Area Beli 4 Aset Inti</div>
+                  <div style="font-size: 0.69rem; color: #64748b;">Otomatis pasang &amp; pantau target BTC, HYPE, TAO &amp; Gold (PAXG)</div>
+                </div>
+                <label style="position: relative; display: inline-block; width: 44px; height: 24px; cursor: pointer; flex-shrink: 0;">
+                  <input type="checkbox" id="pa-auto-core4-toggle" checked onchange="TradeMasterAlerts.toggleAutoCore4(this.checked)" style="opacity: 0; width: 0; height: 0;">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <!-- Live 4-Asset Watchlist Grid (BTC, HYPE, TAO, Gold/PAXG) -->
+              <div id="price-alert-core4-grid" class="tm-core4-grid">
+                <!-- Hydrated by TradeMasterAlerts -->
+              </div>
+
+              <!-- Quick-Tap Symbol Chips for Mobile -->
+              <div class="tm-symbol-chips" aria-label="Pilih Cepat Aset">
+                <button type="button" class="tm-symbol-chip active" onclick="TradeMasterAlerts.pickFormSymbol('BTC', this)">₿ BTC</button>
+                <button type="button" class="tm-symbol-chip" onclick="TradeMasterAlerts.pickFormSymbol('HYPE', this)">⚡ HYPE</button>
+                <button type="button" class="tm-symbol-chip" onclick="TradeMasterAlerts.pickFormSymbol('TAO', this)">🧠 TAO</button>
+                <button type="button" class="tm-symbol-chip" onclick="TradeMasterAlerts.pickFormSymbol('PAXG', this)">🥇 Gold (PAXG)</button>
+                <button type="button" class="tm-symbol-chip" onclick="TradeMasterAlerts.pickFormSymbol('ETH', this)">ETH</button>
+                <button type="button" class="tm-symbol-chip" onclick="TradeMasterAlerts.pickFormSymbol('SOL', this)">SOL</button>
+              </div>
+
               <form onsubmit="event.preventDefault(); TradeMasterAlerts.addAlertFromForm();" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px;">
                 <div class="tm-alert-form-grid">
-                  <input type="text" id="pa-symbol" placeholder="Koin (BTC)" value="BTC" required class="select-asset" style="width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: 800; text-transform: uppercase; background: #fff; color: var(--text-main);">
+                  <input type="text" id="pa-symbol" placeholder="Koin (BTC / GOLD)" value="BTC" required class="select-asset" style="width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: 800; text-transform: uppercase; background: #fff; color: var(--text-main);">
                   <select id="pa-condition" class="select-asset" style="width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: 700; background: #fff; color: var(--text-main);">
                     <option value="LTE">⬇️ Turun menyentuh / di bawah (≤)</option>
                     <option value="GTE">⬆️ Naik menyentuh / di atas (≥)</option>
@@ -1211,10 +1246,15 @@
               </form>
 
               <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
-                <button type="button" onclick="TradeMasterAlerts.loadPresetAlerts()" class="tm-pill-btn" style="font-size: 0.73rem; height: 32px; background: #eef2ff; border-color: #c7d2fe; color: #4338ca;">
-                  ✨ Isi Preset Rekomendasi (BTC, HYPE, TAO, PAXG)
+                <button type="button" onclick="TradeMasterAlerts.loadPresetAlerts(true)" class="tm-pill-btn" style="font-size: 0.73rem; height: 32px; background: #eef2ff; border-color: #c7d2fe; color: #4338ca;">
+                  ✨ Kalibrasi Area Beli Live (BTC, HYPE, TAO, Gold)
+                </button>
+                <button type="button" onclick="TradeMasterAlerts.sendAlertSummaryToTelegram()" class="tm-pill-btn" style="font-size: 0.73rem; height: 32px; background: #f0f9ff; border-color: #bae6fd; color: #0369a1;">
+                  ✈️ Kirim Status 4 Aset ke Telegram
                 </button>
               </div>
+
+              <div id="pa-telegram-summary-msg" style="display: none; margin-bottom: 10px; padding: 10px 12px; border-radius: 8px; font-size: 0.76rem;"></div>
 
               <div id="price-alerts-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 290px; overflow-y: auto;">
                 <!-- Rendered by TradeMasterAlerts -->
@@ -1269,6 +1309,7 @@
                 <button type="button" class="combo-tab-btn" data-mode="ARIST" onclick="window.setCryptoComboTab('ARIST')" style="padding: 7px 12px; border-radius: 8px; border: 1px solid #4f46e5; background: #4f46e5; color: #ffffff; font-size: 0.74rem; font-weight: 800; cursor: pointer;">🎯 Harga (Arist MD)</button>
                 <button type="button" class="combo-tab-btn" data-mode="ASTRO" onclick="window.setCryptoComboTab('ASTRO')" style="padding: 7px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; font-size: 0.74rem; font-weight: 800; cursor: pointer;">🌙 Waktu (Astronacci)</button>
                 <button type="button" class="combo-tab-btn" data-mode="ALL" onclick="window.setCryptoComboTab('ALL')" style="padding: 7px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; font-size: 0.74rem; font-weight: 800; cursor: pointer;">⚡ Gabungan</button>
+                <button type="button" onclick="navigateTo('telegram')" style="padding: 7px 12px; border-radius: 8px; border: 1px solid #a7f3d0; background: #ecfdf5; color: #047857; font-size: 0.74rem; font-weight: 800; cursor: pointer;">🔔 Auto-Alert 4 Aset</button>
               </div>
             </div>
           </div>
@@ -2433,20 +2474,20 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=10.5"></script>
-  <script src="src/js/api.js?v=10.5"></script>
-  <script src="src/js/ta.js?v=10.5"></script>
-  <script src="src/js/impact.js?v=10.5"></script>
-  <script src="src/js/macro.js?v=10.5"></script>
-  <script src="src/js/macro-news.js?v=10.5"></script>
-  <script src="src/js/contrarian.js?v=10.5"></script>
-  <script src="src/js/ephemeris.js?v=10.5"></script>
-  <script src="src/js/astronacci.js?v=10.5"></script>
-  <script src="src/js/idx-astronacci.js?v=10.5"></script>
-  <script src="src/js/warroom.js?v=10.5"></script>
-  <script src="src/js/whale-radar.js?v=10.5"></script>
-  <script src="src/js/cycle.js?v=10.5"></script>
-  <script src="src/js/app.js?v=10.5"></script>
+  <script src="src/js/auth.js?v=10.6"></script>
+  <script src="src/js/api.js?v=10.6"></script>
+  <script src="src/js/ta.js?v=10.6"></script>
+  <script src="src/js/impact.js?v=10.6"></script>
+  <script src="src/js/macro.js?v=10.6"></script>
+  <script src="src/js/macro-news.js?v=10.6"></script>
+  <script src="src/js/contrarian.js?v=10.6"></script>
+  <script src="src/js/ephemeris.js?v=10.6"></script>
+  <script src="src/js/astronacci.js?v=10.6"></script>
+  <script src="src/js/idx-astronacci.js?v=10.6"></script>
+  <script src="src/js/warroom.js?v=10.6"></script>
+  <script src="src/js/whale-radar.js?v=10.6"></script>
+  <script src="src/js/cycle.js?v=10.6"></script>
+  <script src="src/js/app.js?v=10.6"></script>
 
   <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
   <script>
@@ -2901,9 +2942,32 @@
         el.innerHTML = `<span class="ticker-label">${label}:</span> <span class="ticker-val ${isUp ? 'up' : 'down'}">${arrow} $${priceStr} (${isUp ? '+' : ''}${item.change.toFixed(2)}%)</span>`;
       }
 
-      // Smart Price Alert Watcher & 1-Click PC<->HP Sync Engine (v10.2)
+      // Smart Price Alert Watcher & 1-Click PC<->HP Sync Engine (v10.6 Auto 4-Asset Watchlist)
       const STORAGE_ALERTS_KEY = 'trademaster_price_alerts_v1';
+      const STORAGE_AUTO_CORE4_KEY = 'trademaster_core4_auto_alert_v1';
+      const STORAGE_CORE4_CALIB_KEY = 'trademaster_core4_calibrated_v1';
       let lastPriceSnapshot = {};
+      let lastTickersList = [];
+
+      function normalizeAlertSymbol(symbol) {
+        const clean = String(symbol || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (clean === 'GOLD' || clean === 'XAU' || clean === 'XAUUSD' || clean === 'EMAS') return 'PAXG';
+        return clean;
+      }
+
+      function displayAlertSymbol(symbol) {
+        const norm = normalizeAlertSymbol(symbol);
+        return norm === 'PAXG' ? 'Gold (PAXG)' : norm;
+      }
+
+      function isAutoCore4Enabled() {
+        try {
+          const val = localStorage.getItem(STORAGE_AUTO_CORE4_KEY);
+          return val === null ? true : val === 'true';
+        } catch (e) {
+          return true;
+        }
+      }
 
       function showToast(htmlMsg) {
         let toast = document.getElementById('tm-global-toast');
@@ -2943,7 +3007,14 @@
 
       function renderSidebarWatchlist(tickers) {
         if (!Array.isArray(tickers)) return;
-        const map = { BTC: 'sidebar-watch-btc', ETH: 'sidebar-watch-eth', SOL: 'sidebar-watch-sol', HYPE: 'sidebar-watch-hype' };
+        const map = {
+          BTC: 'sidebar-watch-btc',
+          ETH: 'sidebar-watch-eth',
+          SOL: 'sidebar-watch-sol',
+          HYPE: 'sidebar-watch-hype',
+          TAO: 'sidebar-watch-tao',
+          PAXG: 'sidebar-watch-paxg'
+        };
         Object.entries(map).forEach(([sym, elId]) => {
           const el = document.getElementById(elId);
           const tk = tickers.find(t => (t.symbol || '').toUpperCase() === sym);
@@ -2954,21 +3025,114 @@
         });
       }
 
+      function getDynamicCore4Presets(tickers = []) {
+        if (window.TradeMasterAstronacci && typeof window.TradeMasterAstronacci.getCoreWatchlistAlertPresets === 'function') {
+          return window.TradeMasterAstronacci.getCoreWatchlistAlertPresets(tickers);
+        }
+        return [
+          { id: 'core-btc-buy', symbol: 'BTC', displayName: 'BTC', condition: 'LTE', targetPrice: 57300, note: 'Area Beli Utama (Time Support 9 Des)', coreAsset: true, autoCalibrated: true },
+          { id: 'core-btc-breakout', symbol: 'BTC', displayName: 'BTC', condition: 'GTE', targetPrice: 65400, note: 'Konfirmasi Breakout Tren Naik', coreAsset: true, autoCalibrated: true },
+          { id: 'core-hype-buy', symbol: 'HYPE', displayName: 'HYPE', condition: 'LTE', targetPrice: 58.0, note: 'Pullback Support Katalis ETF', coreAsset: true, autoCalibrated: true },
+          { id: 'core-tao-buy', symbol: 'TAO', displayName: 'TAO', condition: 'LTE', targetPrice: 170.0, note: 'Zona Akumulasi Subnet AI', coreAsset: true, autoCalibrated: true },
+          { id: 'core-paxg-buy', symbol: 'PAXG', displayName: 'Gold (PAXG)', condition: 'LTE', targetPrice: 3550, note: 'Area Diskon Emas / Hedge Gold', coreAsset: true, autoCalibrated: true }
+        ];
+      }
+
+      function ensureCore4AutoAlerts(tickers = [], forceRecalibrate = false) {
+        if (!forceRecalibrate && !isAutoCore4Enabled()) return false;
+        const current = loadPriceAlerts();
+        const hasAnyAlert = current.length > 0;
+        let alreadyCalibrated = false;
+        try { alreadyCalibrated = localStorage.getItem(STORAGE_CORE4_CALIB_KEY) === 'true'; } catch (e) {}
+
+        const presets = getDynamicCore4Presets(tickers);
+        const hasLiveFeed = Array.isArray(tickers) && tickers.some(t => t && t.price > 0 && !String(t.source || '').toLowerCase().includes('fallback'));
+
+        // Auto-seed if alerts are empty, or gently calibrate auto-managed targets once real live prices arrive
+        if (!hasAnyAlert || forceRecalibrate || (hasLiveFeed && !alreadyCalibrated)) {
+          const manualAlerts = current.filter(a => !a.coreAsset);
+          const mergedCore = presets.map(p => {
+            const existing = current.find(c => c.id === p.id || (c.coreAsset && c.symbol === p.symbol && c.condition === p.condition));
+            if (existing && !forceRecalibrate && (!hasLiveFeed || alreadyCalibrated)) {
+              return existing;
+            }
+            return {
+              id: p.id,
+              symbol: p.symbol,
+              condition: p.condition,
+              targetPrice: p.targetPrice,
+              note: p.note,
+              coreAsset: true,
+              autoCalibrated: true,
+              triggeredAt: (existing && existing.triggeredAt && !forceRecalibrate) ? existing.triggeredAt : ''
+            };
+          });
+          savePriceAlerts([...mergedCore, ...manualAlerts]);
+          if (hasLiveFeed) {
+            try { localStorage.setItem(STORAGE_CORE4_CALIB_KEY, 'true'); } catch (e) {}
+          }
+          return true;
+        }
+        return false;
+      }
+
+      function renderCore4WatchlistCards(alerts) {
+        const gridEl = document.getElementById('price-alert-core4-grid');
+        if (!gridEl) return;
+        const coreMeta = [
+          { sym: 'BTC', label: '₿ BTC', accent: '#4f46e5' },
+          { sym: 'HYPE', label: '⚡ HYPE', accent: '#0284c7' },
+          { sym: 'TAO', label: '🧠 TAO', accent: '#7c3aed' },
+          { sym: 'PAXG', label: '🥇 Gold', accent: '#b45309' }
+        ];
+        gridEl.innerHTML = coreMeta.map(m => {
+          const live = lastPriceSnapshot[m.sym] || 0;
+          const buyAlert = alerts.find(a => normalizeAlertSymbol(a.symbol) === m.sym && a.condition === 'LTE') || alerts.find(a => normalizeAlertSymbol(a.symbol) === m.sym);
+          const isHit = Boolean(buyAlert && buyAlert.triggeredAt);
+          let distText = 'Menunggu live...';
+          if (live > 0 && buyAlert) {
+            const pct = ((buyAlert.targetPrice - live) / live) * 100;
+            distText = isHit ? `✅ Terpicu ${buyAlert.triggeredAt}` : `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}% ke target`;
+          } else if (buyAlert) {
+            distText = `Target $${formatAlertPrice(buyAlert.targetPrice)}`;
+          } else {
+            distText = 'Belum dipasang';
+          }
+          return `
+            <div class="tm-core4-pill ${isHit ? 'is-hit' : ''}" onclick="TradeMasterAlerts.pickFormSymbol('${m.sym}')" style="cursor: pointer;" title="Ketuk untuk edit alert ${m.label}">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 4px;">
+                <span style="font-size: 0.72rem; font-weight: 900; color: ${m.accent};">${m.label}</span>
+                <span style="font-size: 0.64rem; font-weight: 800; color: ${isHit ? '#047857' : '#64748b'};">${buyAlert ? (buyAlert.condition === 'GTE' ? '≥' : '≤') + '$' + formatAlertPrice(buyAlert.targetPrice) : '—'}</span>
+              </div>
+              <div style="font-size: 0.88rem; font-weight: 900; color: #0f172a; font-family: monospace;">${live > 0 ? '$' + formatAlertPrice(live) : 'Loading...'}</div>
+              <div style="font-size: 0.66rem; font-weight: 700; color: ${isHit ? '#047857' : '#475569'}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${distText}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
       function renderAlertsUI() {
         const listEl = document.getElementById('price-alerts-list');
         const badgeEl = document.getElementById('price-alert-count-badge');
+        const autoToggleEl = document.getElementById('pa-auto-core4-toggle');
+        if (autoToggleEl) autoToggleEl.checked = isAutoCore4Enabled();
+
         const alerts = loadPriceAlerts();
         const activeCount = alerts.filter(a => !a.triggeredAt).length;
         if (badgeEl) {
           badgeEl.textContent = `${activeCount} Aktif · ${alerts.length} Total`;
         }
+        renderCore4WatchlistCards(alerts);
+
         if (!listEl) return;
         if (alerts.length === 0) {
-          listEl.innerHTML = `<div style="padding: 18px 12px; text-align: center; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; font-size: 0.78rem; color: #64748b;">Belum ada Price Alert. Klik <b>✨ Isi Preset Rekomendasi</b> di atas atau tambah target dari tabel Crypto Combo!</div>`;
+          listEl.innerHTML = `<div style="padding: 18px 12px; text-align: center; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; font-size: 0.78rem; color: #64748b;">Belum ada Price Alert. Klik <b>✨ Kalibrasi Area Beli Live (BTC, HYPE, TAO, Gold)</b> di atas atau tambah target manual!</div>`;
           return;
         }
         listEl.innerHTML = alerts.map(a => {
-          const live = lastPriceSnapshot[a.symbol] || 0;
+          const sym = normalizeAlertSymbol(a.symbol);
+          const dispSym = displayAlertSymbol(sym);
+          const live = lastPriceSnapshot[sym] || 0;
           const distStr = live > 0
             ? `${(((a.targetPrice - live) / live) * 100 >= 0 ? '+' : '')}${(((a.targetPrice - live) / live) * 100).toFixed(1)}% dari $${formatAlertPrice(live)}`
             : 'Menunggu feed live...';
@@ -2978,7 +3142,7 @@
             <div class="tm-alert-item ${isTrig ? 'is-triggered' : ''}">
               <div style="min-width: 0; flex: 1 1 180px;">
                 <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                  <span style="font-weight: 900; font-size: 0.88rem; color: #0f172a;">${a.symbol} ${condLabel} $${formatAlertPrice(a.targetPrice)}</span>
+                  <span style="font-weight: 900; font-size: 0.88rem; color: #0f172a;">${dispSym} ${condLabel} $${formatAlertPrice(a.targetPrice)}</span>
                   <span class="tm-badge ${isTrig ? 'tm-badge-bull' : 'tm-badge-info'}" style="font-size: 0.64rem; padding: 2px 7px;">${isTrig ? `✅ TERPICU (${a.triggeredAt})` : '🟢 MEMANTAU'}</span>
                 </div>
                 <div style="font-size: 0.72rem; color: #475569; margin-top: 3px;">
@@ -2994,22 +3158,49 @@
         }).join('');
       }
 
+      async function dispatchTelegramHtml(botToken, chatId, msg) {
+        const isLocal = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+        if (isLocal) {
+          try {
+            const bRes = await fetch(`${window.location.origin}/api/telegram`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ botToken, chatId, text: msg })
+            });
+            const bJson = await bRes.json();
+            if (bRes.ok && bJson && bJson.ok) return { success: true };
+          } catch (e) {}
+        }
+        if (window.TradeMasterAPI && typeof window.TradeMasterAPI.sendTelegramMessage === 'function') {
+          return await window.TradeMasterAPI.sendTelegramMessage(botToken, chatId, msg);
+        }
+        throw new Error('TradeMasterAPI.sendTelegramMessage tidak tersedia');
+      }
+
       async function triggerAlertDelivery(alertItem, livePrice) {
-        const condTxt = alertItem.condition === 'GTE' ? 'NAIK MENYENTUH ≥' : 'TURUN MENYENTUH ≤';
-        showToast(`<b>${alertItem.symbol}</b> ${condTxt} <b>$${formatAlertPrice(alertItem.targetPrice)}</b> (Live: $${formatAlertPrice(livePrice)})`);
+        const dispSym = displayAlertSymbol(alertItem.symbol);
+        const condTxt = alertItem.condition === 'GTE' ? 'NAIK MENYENTUH ≥' : 'TURUN MENYENTUH AREA BELI ≤';
+        showToast(`<b>${dispSym}</b> ${condTxt} <b>$${formatAlertPrice(alertItem.targetPrice)}</b> (Live: $${formatAlertPrice(livePrice)})`);
 
         const cfg = getSavedConfig();
-        if (cfg && cfg.enabled && cfg.botToken && cfg.chatId && window.TradeMasterAPI && typeof window.TradeMasterAPI.sendTelegramMessage === 'function') {
-          const msg = `🔔 <b>PRICE ALERT TRADEMASTER TERPICU!</b>\n` +
+        if (cfg && cfg.enabled && cfg.botToken && cfg.chatId) {
+          let astroLine = '';
+          if (window.TradeMasterEphemeris && typeof window.TradeMasterEphemeris.getNextTriggerSummary === 'function') {
+            const trig = window.TradeMasterEphemeris.getNextTriggerSummary(new Date());
+            if (trig && trig.text) astroLine = `🪐 <b>Timing Ephemeris:</b> ${trig.text}\n`;
+          }
+          const msg = `🔔 <b>PRICE ALERT OTOMATIS TRADEMASTER!</b>\n` +
             `----------------------------------------\n` +
-            `💎 <b>Aset:</b> ${alertItem.symbol}/USDT\n` +
-            `⚡ <b>Kondisi:</b> ${condTxt} $${formatAlertPrice(alertItem.targetPrice)}\n` +
+            `💎 <b>Aset:</b> ${dispSym}\n` +
+            `⚡ <b>Sinyal:</b> ${condTxt} <b>$${formatAlertPrice(alertItem.targetPrice)}</b>\n` +
             `💵 <b>Harga Live:</b> $${formatAlertPrice(livePrice)}\n` +
-            (alertItem.note ? `📝 <b>Catatan:</b> ${alertItem.note}\n` : '') +
+            (alertItem.note ? `📝 <b>Analisa Area:</b> ${alertItem.note}\n` : '') +
+            astroLine +
             `----------------------------------------\n` +
+            `🎯 <i>Harga sudah menyentuh target pantauan — silakan cek konfirmasi entry Anda!</i>\n` +
             `🕒 <i>${new Date().toLocaleTimeString('id-ID')} WIB</i>`;
           try {
-            await window.TradeMasterAPI.sendTelegramMessage(cfg.botToken, cfg.chatId, msg);
+            await dispatchTelegramHtml(cfg.botToken, cfg.chatId, msg);
           } catch (e) {}
         }
       }
@@ -3017,8 +3208,15 @@
       function checkLivePriceAlerts(tickers) {
         if (!Array.isArray(tickers) || tickers.length === 0) return;
         tickers.forEach(t => {
-          if (t && t.symbol && t.price > 0) lastPriceSnapshot[t.symbol.toUpperCase()] = t.price;
+          if (t && t.symbol && t.price > 0) {
+            const norm = normalizeAlertSymbol(t.symbol);
+            lastPriceSnapshot[norm] = t.price;
+          }
         });
+        if (tickers.length >= 4) {
+          lastTickersList = tickers;
+          ensureCore4AutoAlerts(tickers, false);
+        }
 
         const alerts = loadPriceAlerts();
         if (alerts.length === 0) {
@@ -3027,8 +3225,13 @@
         }
         let changed = false;
         alerts.forEach(a => {
+          const normSym = normalizeAlertSymbol(a.symbol);
+          if (normSym !== a.symbol) {
+            a.symbol = normSym;
+            changed = true;
+          }
           if (a.triggeredAt) return;
-          const live = lastPriceSnapshot[a.symbol];
+          const live = lastPriceSnapshot[normSym];
           if (!live || live <= 0) return;
           const hit = a.condition === 'GTE' ? (live >= a.targetPrice) : (live <= a.targetPrice);
           if (hit) {
@@ -3046,13 +3249,46 @@
         getActiveCount() {
           return loadPriceAlerts().filter(a => !a.triggeredAt).length;
         },
+        checkLiveTickers: checkLivePriceAlerts,
         renderAlertsUI,
+        pickFormSymbol(symbol, chipEl) {
+          const norm = normalizeAlertSymbol(symbol);
+          const symInp = document.getElementById('pa-symbol');
+          if (symInp) symInp.value = norm === 'PAXG' ? 'GOLD' : norm;
+          document.querySelectorAll('.tm-symbol-chip').forEach(c => c.classList.remove('active'));
+          if (chipEl) {
+            chipEl.classList.add('active');
+          } else {
+            document.querySelectorAll('.tm-symbol-chip').forEach(c => {
+              const txt = (c.textContent || '').toUpperCase();
+              if ((norm === 'PAXG' && txt.includes('GOLD')) || txt.includes(norm)) c.classList.add('active');
+            });
+          }
+          const live = lastPriceSnapshot[norm];
+          const tgtInp = document.getElementById('pa-target');
+          const condSel = document.getElementById('pa-condition');
+          if (live && tgtInp && !tgtInp.value) {
+            const cond = condSel ? condSel.value : 'LTE';
+            const suggested = cond === 'GTE' ? live * 1.04 : live * 0.95;
+            tgtInp.placeholder = `Live $${formatAlertPrice(live)} (mis. ${formatAlertPrice(suggested)})`;
+          }
+        },
+        toggleAutoCore4(enabled) {
+          try { localStorage.setItem(STORAGE_AUTO_CORE4_KEY, String(Boolean(enabled))); } catch (e) {}
+          if (enabled) {
+            ensureCore4AutoAlerts(lastTickersList, false);
+            renderAlertsUI();
+            showToast('🤖 Auto-Alert Area Beli <b>BTC, HYPE, TAO &amp; Gold</b> AKTIF!');
+          } else {
+            showToast('⏸️ Auto-Alert 4 Aset Inti dijeda (alert manual tetap dipantau).');
+          }
+        },
         addAlert({ symbol, condition = 'LTE', targetPrice, note = '' }) {
-          const sym = String(symbol || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+          const sym = normalizeAlertSymbol(symbol);
           const tgt = parseFloat(targetPrice);
           if (!sym || !isFinite(tgt) || tgt <= 0) return false;
           const alerts = loadPriceAlerts();
-          const exists = alerts.some(a => a.symbol === sym && a.condition === condition && Math.abs(a.targetPrice - tgt) < 1e-8 && !a.triggeredAt);
+          const exists = alerts.some(a => normalizeAlertSymbol(a.symbol) === sym && a.condition === condition && Math.abs(a.targetPrice - tgt) < 1e-8 && !a.triggeredAt);
           if (!exists) {
             alerts.unshift({
               id: `pa-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -3065,7 +3301,7 @@
             savePriceAlerts(alerts);
           }
           renderAlertsUI();
-          showToast(`Alert dipasang: <b>${sym} ${condition === 'GTE' ? '≥' : '≤'} $${formatAlertPrice(tgt)}</b>`);
+          showToast(`Alert dipasang: <b>${displayAlertSymbol(sym)} ${condition === 'GTE' ? '≥' : '≤'} $${formatAlertPrice(tgt)}</b>`);
           return true;
         },
         addAlertFromForm() {
@@ -3080,15 +3316,70 @@
             if (noteEl) noteEl.value = '';
           }
         },
-        loadPresetAlerts() {
-          const presets = [
-            { symbol: 'BTC', condition: 'LTE', targetPrice: 57300, note: 'Area Beli Utama (Time Support 9 Des)' },
-            { symbol: 'BTC', condition: 'GTE', targetPrice: 65400, note: 'Konfirmasi Breakout Tren Naik' },
-            { symbol: 'HYPE', condition: 'LTE', targetPrice: 58.0, note: 'Pullback Support Katalis ETF' },
-            { symbol: 'TAO', condition: 'LTE', targetPrice: 170.0, note: 'Zona Akumulasi Subnet AI' },
-            { symbol: 'PAXG', condition: 'LTE', targetPrice: 3550, note: 'Area Diskon Emas / Hedge' }
-          ];
-          presets.forEach(p => this.addAlert(p));
+        loadPresetAlerts(forceRecalibrate = true) {
+          ensureCore4AutoAlerts(lastTickersList, forceRecalibrate);
+          renderAlertsUI();
+          showToast('✨ Target Area Beli otomatis <b>BTC, HYPE, TAO &amp; Gold (PAXG)</b> berhasil dikalibrasi dari harga live!');
+        },
+        async sendAlertSummaryToTelegram() {
+          const msgEl = document.getElementById('pa-telegram-summary-msg');
+          const cfg = getSavedConfig();
+          if (!cfg || !cfg.botToken || !cfg.chatId) {
+            if (msgEl) {
+              msgEl.style.display = 'block';
+              msgEl.style.background = '#fef2f2';
+              msgEl.style.border = '1px solid #fecaca';
+              msgEl.style.color = '#991b1b';
+              msgEl.innerHTML = '⚠️ Bot Token &amp; Chat ID Telegram belum diisi! Silakan isi di form sebelah kiri lalu klik Simpan.';
+            }
+            return;
+          }
+          const alerts = loadPriceAlerts();
+          const lines = ['BTC', 'HYPE', 'TAO', 'PAXG'].map(sym => {
+            const disp = sym === 'PAXG' ? 'Gold (PAXG)' : sym;
+            const live = lastPriceSnapshot[sym] || 0;
+            const item = alerts.find(a => normalizeAlertSymbol(a.symbol) === sym && a.condition === 'LTE') || alerts.find(a => normalizeAlertSymbol(a.symbol) === sym);
+            const liveTxt = live > 0 ? `$${formatAlertPrice(live)}` : 'Live';
+            const tgtTxt = item ? `${item.condition === 'GTE' ? '≥' : '≤'} $${formatAlertPrice(item.targetPrice)}` : 'Belum diset';
+            return `• <b>${disp}:</b> Spot <b>${liveTxt}</b> → Target Beli <b>${tgtTxt}</b>`;
+          }).join('\n');
+
+          let astroTxt = '';
+          if (window.TradeMasterEphemeris && typeof window.TradeMasterEphemeris.getNextTriggerSummary === 'function') {
+            const t = window.TradeMasterEphemeris.getNextTriggerSummary(new Date());
+            if (t && t.text) astroTxt = `\n🪐 <b>Ephemeris Terdekat:</b> ${t.text}`;
+          }
+
+          const htmlMsg = `🔔 <b>RINGKASAN PRICE ALERT OTOMATIS (4 ASET INTI)</b>\n` +
+            `----------------------------------------\n` +
+            `${lines}${astroTxt}\n` +
+            `----------------------------------------\n` +
+            `✅ <i>Watcher aktif memantau live Non-Binance tiap 15 detik. Notif otomatis masuk jika menyentuh area beli!</i>\n` +
+            `🕒 <i>${new Date().toLocaleTimeString('id-ID')} WIB</i>`;
+
+          if (msgEl) {
+            msgEl.style.display = 'block';
+            msgEl.style.background = '#f0f9ff';
+            msgEl.style.border = '1px solid #bae6fd';
+            msgEl.style.color = '#075985';
+            msgEl.innerHTML = '⏳ Mengirim ringkasan alert 4 aset ke Telegram...';
+          }
+          try {
+            await dispatchTelegramHtml(cfg.botToken, cfg.chatId, htmlMsg);
+            if (msgEl) {
+              msgEl.style.background = '#ecfdf5';
+              msgEl.style.border = '1px solid #a7f3d0';
+              msgEl.style.color = '#065f46';
+              msgEl.innerHTML = '🎉 Berhasil! Status Price Alert BTC, HYPE, TAO &amp; Gold sudah dikirim ke Telegram Anda.';
+            }
+          } catch (e) {
+            if (msgEl) {
+              msgEl.style.background = '#fef2f2';
+              msgEl.style.border = '1px solid #fecaca';
+              msgEl.style.color = '#991b1b';
+              msgEl.innerHTML = `❌ Gagal mengirim ke Telegram: ${e.message}`;
+            }
+          }
         },
         removeAlert(id) {
           const filtered = loadPriceAlerts().filter(a => a.id !== id);
@@ -3217,7 +3508,7 @@
         exportSyncFile(msgId = 'tm-sync-status-msg') {
           const fileObj = {
             app: 'TradeMaster',
-            version: 'v10.5',
+            version: 'v10.6',
             exportedAt: new Date().toISOString(),
             syncCode: this.exportSyncCode(),
             payload: this.buildSyncPayload()
@@ -3357,6 +3648,7 @@
           syncFieldsFromConfig(initialCfg);
           updateBadges(initialCfg);
         }
+        ensureCore4AutoAlerts([], false);
         renderAlertsUI();
         if (window.TradeMasterAlerts && typeof window.TradeMasterAlerts.renderSyncInventory === 'function') {
           window.TradeMasterAlerts.renderSyncInventory();
