@@ -1,5 +1,5 @@
 /* TradeMaster PWA Service Worker (Network-First for Always-Fresh Live Data) */
-const CACHE_NAME = 'trademaster-pwa-v10.12';
+const CACHE_NAME = 'trademaster-pwa-v10.13';
 const CORE_ASSETS = [
   './',
   './index.html',
