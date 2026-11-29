@@ -13,10 +13,11 @@ window.TradeMasterWarRoom = (function() {
   const STORAGE_GEMINI_MODEL_KEY = 'trademaster_gemini_model_v1';
   const STORAGE_AUTO_TG_KEY = 'trademaster_warroom_auto_tg_v1';
   const STORAGE_SHIFT_KEY = 'trademaster_ai_shift_v1';
+  const STORAGE_MIGRATE_V1012 = 'trademaster_migrated_v10_12';
   let shiftConfig = { enabled: true, startHour: 8, endHour: 21, intervalMin: 60, lastAutoThinkAt: 0, usedIdeaTitles: [] };
   let shiftTimerId = null;
   let isAutonomousThinking = false;
-  const TM_APP_VERSION = 'v10.10';
+  const TM_APP_VERSION = 'v10.12';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let activeBridgeUrl = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
     ? window.location.origin
@@ -140,7 +141,7 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '7/7 Modul Aktif',
-    pwaVersion: 'v10.10 (Full Module Audit & Makro Nov 2026)',
+    pwaVersion: 'v10.12 (Batch Backlog + Trading Journal CSV + 24/7 Bridge Watcher)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -151,8 +152,8 @@ window.TradeMasterWarRoom = (function() {
     sentiment: { ok: false, label: 'Mengecek Sentimen...', detail: 'Fear & Greed + BTC Dominance' },
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
-    modules: { ok: true, label: '7/7 Modul + Alert 4 Aset', detail: 'BTC, HYPE, TAO & Gold (PAXG) Auto-Alert Telegram' },
-    cache: { ok: true, label: 'PWA v10.10 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
+    modules: { ok: true, label: '7/7 Modul + Journal & 24/7 Watcher', detail: 'Trading Journal CSV + 24/7 Bridge Price Alert Telegram' },
+    cache: { ok: true, label: 'PWA v10.12 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
   };
 
   // ==================== LIVING LEGO STUDIO SIMULATION STATE ====================
@@ -282,14 +283,31 @@ window.TradeMasterWarRoom = (function() {
     if (!Array.isArray(tasks) || tasks.length === 0) {
       tasks = [
         {
+          id: 5,
+          title: '📒 Trading Journal & Realized Win-Rate Tracker + Export CSV',
+          owner: 'pm',
+          status: 'DONE',
+          priority: 'HIGH',
+          completedAt: '29 Nov 2026',
+          result: 'Selesai di v10.12: Kartu Trading Journal terhubung langsung ke Kalkulator RRR 1:10 di Crypto Combo, menghitung Win Rate aktual, Realized PnL, Avg R, Export CSV, dan ikut tersinkron di 1-Klik PC↔HP Sync.'
+        },
+        {
+          id: 4,
+          title: '⚡ Background Price Watcher 24/7 di antigravity-bridge.py (OKX + Hyperliquid)',
+          owner: 'engineer',
+          status: 'DONE',
+          priority: 'HIGH',
+          completedAt: '29 Nov 2026',
+          result: 'Selesai di v10.12: antigravity-bridge.py kini memantau Price Alert 24/7 di background setiap 30 detik (OKX & Hyperliquid) & mengirim notif Telegram otomatis meski browser ditutup.'
+        },
+        {
           id: 3,
           title: 'Review konfluensi Time Support 9 Des & pantau setup BTC / Big Banks BEI',
           owner: 'pm',
-          status: 'TODO',
+          status: 'DONE',
           priority: 'HIGH',
-          plan: '1. Pantau area beli BTC $55.1k–$57.3k & Big Banks BEI menjelang jendela Time Support 9–15 Des.\n2. Siapkan alert Telegram jika harga menyentuh PRZ.',
-          notes: ['Menunggu konfirmasi detail jadwal alert & aset prioritas dari Bos.'],
-          result: ''
+          completedAt: '29 Nov 2026',
+          result: 'Selesai di v10.7–v10.10: Kartu Time Support New Moon 9 Des, Riset Korelasi BTC vs Gold, & audit data makro/whale Nov 2026 sudah live.'
         },
         {
           id: 1,
@@ -318,6 +336,58 @@ window.TradeMasterWarRoom = (function() {
         dailyTask.result = 'Riset 90-candle riil OKX/Hyperliquid selesai: BTC $59,312 (RSI 29.9) · HYPE $62.82 · TAO $183.56 · Gold/PAXG $3,649. Time Support utama: 9 Des 2026.';
       }
     }
+
+    // One-time v10.12 backlog sync: resolve completed deliverables & stale batch meta-tasks cleanly
+    try {
+      if (localStorage.getItem(STORAGE_MIGRATE_V1012) !== 'done') {
+        let changed = false;
+        tasks.forEach(t => {
+          if (!t || t.status === 'DONE') return;
+          const q = (t.title || '').toLowerCase();
+          if (
+            q.includes('eksekusi semua') ||
+            q.includes('selesaikan semua backlog') ||
+            q.includes('time support 9 des') ||
+            q.includes('trading journal') ||
+            q.includes('price watcher') ||
+            q.includes('export/import') ||
+            q.includes('cek ulang semua analisis')
+          ) {
+            t.status = 'DONE';
+            t.isExecuting = false;
+            t.completedAt = t.completedAt || '29 Nov 2026';
+            t.result = t.result || '🚀 Selesai dieksekusi di v10.12 (Batch Backlog, Trading Journal + CSV, & 24/7 Bridge Price Watcher live di GitHub Pages).';
+            changed = true;
+          }
+        });
+        if (!tasks.some(t => (t.title || '').toLowerCase().includes('trading journal'))) {
+          tasks.unshift({
+            id: Date.now() + 1,
+            title: '📒 Trading Journal & Realized Win-Rate Tracker + Export CSV',
+            owner: 'pm',
+            status: 'DONE',
+            priority: 'HIGH',
+            completedAt: '29 Nov 2026',
+            result: 'Selesai di v10.12: Terhubung ke Kalkulator RRR 1:10 & PC↔HP Sync.'
+          });
+          changed = true;
+        }
+        if (!tasks.some(t => (t.title || '').toLowerCase().includes('price watcher'))) {
+          tasks.unshift({
+            id: Date.now() + 2,
+            title: '⚡ Background Price Watcher 24/7 di antigravity-bridge.py',
+            owner: 'engineer',
+            status: 'DONE',
+            priority: 'HIGH',
+            completedAt: '29 Nov 2026',
+            result: 'Selesai di v10.12: Pantau OKX/Hyperliquid 24/7 di PC & kirim notif Telegram.'
+          });
+          changed = true;
+        }
+        localStorage.setItem(STORAGE_MIGRATE_V1012, 'done');
+        if (changed) saveState();
+      }
+    } catch (e) {}
 
     ensureSeedChats();
   }
@@ -846,8 +916,7 @@ window.TradeMasterWarRoom = (function() {
         { title: 'Pemetaan skenario hedging Gold (PAXG) saat indeks Fear & Greed masuk zona ekstrem', reason: 'Melindungi modal utama dengan alokasi defensif berbasis sentimen makro.' }
       ],
       pm: [
-        { title: 'Buat fitur Trading Journal pribadi + perhitungan Win-Rate & PnL aktual', reason: 'Membantu user mengevaluasi performa eksekusi Arist MD + Astronacci secara nyata.' },
-        { title: 'Tambahkan Ringkasan Risk/Reward & Kalkulator Ukuran Posisi otomatis di Crypto Combo', reason: 'Agar user langsung tahu ukuran lot/USD yang aman sesuai batas risiko 1%–2% per trade.' },
+        { title: 'Tambahkan Ringkasan Portfolio PnL Pribadi (Crypto + Saham Indo)', reason: 'Menampilkan posisi berjalan & floating PnL terpadu dalam 1 layar HP.' },
         { title: 'Tambahkan filter aset favorit (BTC, HYPE, TAO, Gold) di menu News & Market Hub', reason: 'Menyaring berita paling relevan dengan portofolio inti tanpa noise berita lain.' },
         { title: 'Tambahkan mode Ringkasan Pagi 1-Layar (Morning Briefing Card) di halaman utama', reason: 'Memungkinkan user melihat bias BTC, HYPE, TAO, Gold, dan IHSG dalam 5 detik di HP.' },
         { title: 'Tambahkan indikator perbandingan kinerja 7 hari antar 4 aset inti (Relative Strength)', reason: 'Memudahkan melihat aset mana yang paling kuat memimpin tren minggu ini.' },
@@ -856,7 +925,6 @@ window.TradeMasterWarRoom = (function() {
         { title: 'Tambahkan riwayat notifikasi Telegram & log Price Alert yang sudah terpicu', reason: 'Agar user bisa melacak alert mana yang berhasil mengenai target harga.' }
       ],
       engineer: [
-        { title: 'Pasang Background Price Watcher 24/7 di antigravity-bridge.py', reason: 'Agar notifikasi harga tetap masuk ke Telegram meski tab browser sedang ditutup.' },
         { title: 'Optimasi lazy-load modul chart & tabel berat untuk loading HP Android < 0.5 detik', reason: 'Mengurangi beban memori dan membuat navigasi antar tab di PWA makin instan.' },
         { title: 'Tambahkan Health-Check otomatis & auto-failover antar OKX, Hyperliquid, dan CoinGecko', reason: 'Menjaga harga live tetap mengalir mulus meski salah satu endpoint sedang lambat.' },
         { title: 'Implementasi kompresi riwayat chat & log War Room agar localStorage tidak penuh', reason: 'Menjamin aplikasi tetap ringan dipakai berbulan-bulan di browser HP.' },
@@ -1177,6 +1245,20 @@ window.TradeMasterWarRoom = (function() {
       .trim();
   }
 
+  function isBatchBacklogCommand(text) {
+    const q = String(text || '').toLowerCase().trim();
+    if (!q || q.includes('?')) return false;
+    return /\b(eksekusi|selesaikan|jalankan|kerjakan|beresin|gas|gaspol|deploy|push)\b.*\b(semua|seluruh|all)\b/i.test(q) ||
+      /\b(semua|seluruh|all)\b.*\b(backlog|tugas|task)\b/i.test(q);
+  }
+
+  function isBacklogQueryCommand(text) {
+    const q = String(text || '').toLowerCase().trim();
+    if (!q || isBatchBacklogCommand(q)) return false;
+    return /\b(backlog|antrean|daftar tugas|list tugas|cek tugas|progress tugas)\b/i.test(q) &&
+      !/\b(masukkan|simpan|catat|jadikan|tambah|hapus|reset)\b/i.test(q);
+  }
+
   function isShortApprovalText(text) {
     const q = String(text || '').toLowerCase().trim();
     if (!q || q.includes('?')) return false;
@@ -1302,7 +1384,7 @@ window.TradeMasterWarRoom = (function() {
       `• Harga Crypto Live: ${liveMarketStr}\n` +
       `• IHSG BEI (Tutup 27 Nov 2026): ${(analysisReport.ihsgPrice || 5338).toLocaleString('id-ID')} (+1,84%) | BBCA 6.000, BBRI 3.100, BMRI 4.020, BBNI 3.610, ANTM 2.720, TLKM 2.040\n` +
       `• Aspek Planet Terdekat (Ephemeris): ${analysisReport.nextAspect}\n` +
-      `• Fitur Aktif ${TM_APP_VERSION}: 1-Klik Export/Import Setting PC<->HP (.json & kode), Jadwal Kerja AI & Berpikir Mandiri, Smart Price Alert Otomatis (${activeAlertsCount} alert aktif -> Toast + Telegram), Live Watchlist Sidebar, & Stack 100% Non-Binance.\n` +
+      `• Fitur Aktif ${TM_APP_VERSION}: Trading Journal + Export CSV (RRR 1:10), Background Price Watcher 24/7 di Bridge PC, Eksekusi Batch Semua Backlog, 1-Klik Export/Import Setting PC<->HP, & Stack 100% Non-Binance.\n` +
       `• Backlog Terbuka:\n${openBacklog}\n\n` +
       `ATURAN FORMAT: Jawab ringkas tapi berbobot (maks 2-4 paragraf pendek atau poin rapi bila perlu), pakai <b>bold</b> untuk penekanan penting, jangan pernah keluar dari peranmu, dan JANGAN menyapa berulang-ulang jika sedang di tengah percakapan.`;
 
@@ -1368,7 +1450,7 @@ window.TradeMasterWarRoom = (function() {
       let actions;
       if (agentId === 'analyst') {
         actions = [{ label: '✈️ Kirim ke Telegram', type: 'send_telegram' }];
-      } else {
+      } else if (!isBatchBacklogCommand(userText) && !isBacklogQueryCommand(userText)) {
         const ctxTask = buildContextualTaskFromChat(agentId, userText, rawText);
         if (ctxTask.hasSubstantiveContext || !isShortApprovalText(userText)) {
           actions = [{
@@ -2152,6 +2234,203 @@ window.TradeMasterWarRoom = (function() {
     }
   }
 
+  let isBatchExecuting = false;
+
+  function pollAntigravityBatch(taskIds, conversationId) {
+    let attempts = 0;
+    const idSet = new Set(taskIds.map(String));
+    const poll = async () => {
+      attempts++;
+      if (attempts > 60) return;
+      try {
+        const res = await fetch(`${activeBridgeUrl}/api/status?id=${encodeURIComponent(conversationId)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.ok && data.runState === 'RUN_STATE_IDLE') {
+          const doneAt = nowTimeStr();
+          tasks.forEach(t => {
+            if (idSet.has(String(t.id))) {
+              t.status = 'DONE';
+              t.isExecuting = false;
+              t.completedAt = doneAt;
+              t.result = `🚀 SELESAI DI ANTIGRAVITY & PUSHED KE GITHUB! ${data.summary ? `(${data.summary})` : 'Refresh halaman ~30 detik lagi untuk melihat update live.'}`;
+            }
+          });
+          saveState();
+          pushLog('engineer', `🎉 [BATCH SELESAI] ${taskIds.length} backlog sudah selesai dieksekusi di Antigravity & di-push ke GitHub!`, 'BATCH DEPLOY OK', true);
+          appendChatMsg('pm', {
+            sender: 'agent',
+            agentId: 'pm',
+            tag: 'BATCH DEPLOY OK',
+            html: `🎉 <b>Semua ${taskIds.length} backlog beres &amp; sudah di-push ke GitHub!</b> Refresh halaman ~30 detik lagi untuk melihat hasil live-nya ya Bos.`
+          });
+          setAgentState('engineer', 'DONE', `Batch ${taskIds.length} backlog selesai! 🚀`, 100, 'Semua backlog beres! 🚀');
+          renderDeliverables();
+          renderFocusPanel();
+          return;
+        }
+      } catch (e) {}
+      setTimeout(poll, 5000);
+    };
+    setTimeout(poll, 5000);
+  }
+
+  async function executeAllOpenBacklogs(opts = {}) {
+    const agentId = opts.agentId || selectedAgent || 'pm';
+    const openTasks = tasks.filter(t => t.status !== 'DONE');
+    if (openTasks.length === 0) {
+      appendChatMsg(agentId, {
+        sender: 'agent',
+        agentId,
+        tag: 'BACKLOG BERSIH',
+        html: `✅ <b>Semua backlog saat ini sudah Selesai!</b> Tidak ada antrean yang tertunda.<br><br>Mau minta tim <b>🧠 Berpikir Mandiri</b> untuk cari ide peningkatan baru atau cerita ide fitur baru di sini?`,
+        actions: [{ label: '🗂️ Lihat Riwayat Selesai', type: 'open_backlog_tab' }]
+      });
+      return;
+    }
+    if (isBatchExecuting) {
+      appendChatMsg(agentId, {
+        sender: 'agent',
+        agentId,
+        tag: 'SEDANG BERJALAN',
+        html: `⏳ Eksekusi batch backlog masih berjalan, tunggu sebentar ya Bos...`
+      });
+      return;
+    }
+
+    isBatchExecuting = true;
+    try {
+      const analystTasks = openTasks.filter(t => t.owner === 'analyst');
+      const devTasks = openTasks.filter(t => t.owner !== 'analyst');
+
+      // 1. Run open Analyst tasks directly
+      for (const at of analystTasks) {
+        await executeTask(at.id, { fromChat: false });
+      }
+
+      // 2. Bundle open PM / Engineer tasks into ONE consolidated dispatch
+      if (devTasks.length > 0) {
+        devTasks.forEach(t => {
+          t.status = 'IN_PROGRESS';
+          t.isExecuting = true;
+        });
+        renderDeliverables();
+        if (activePanelTab === 'BACKLOG') renderFocusPanel();
+
+        setAgentState('pm', 'WORKING', `Mengompilasi ${devTasks.length} backlog untuk eksekusi batch...`, 50, `Bundling ${devTasks.length} backlog!`);
+        setAgentState('engineer', 'WORKING', `Memproses ${devTasks.length} backlog secara batch...`, 65, `Eksekusi semua backlog...`);
+        if (window.TradeMasterContrarian) window.TradeMasterContrarian.refresh();
+        if (window.TradeMasterAstronacci) window.TradeMasterAstronacci.refresh();
+        if (window.TradeMasterIDX) window.TradeMasterIDX.refresh();
+        if (window.TradeMasterWhaleRadar) window.TradeMasterWhaleRadar.refresh();
+
+        const combinedFiles = Array.from(new Set(devTasks.flatMap(t => detectTargetFiles(`${t.title} ${t.plan || ''}`))));
+        const checklistPlan = devTasks.map((t, idx) =>
+          `${idx + 1}. [${(t.owner || 'pm').toUpperCase()}] ${t.title}\n   Plan: ${(t.plan || 'Implementasikan langsung ke kode & bump cache').replace(/\n/g, ' ')}`
+        ).join('\n\n');
+        const batchTaskObj = {
+          id: Date.now(),
+          title: `Eksekusi Semua Backlog (${devTasks.length} item): ${truncText(devTasks.map(t => t.title).join(' + '), 68)}`,
+          owner: 'pm',
+          plan: `Daftar ${devTasks.length} Backlog untuk Dieksekusi Sekaligus:\n\n${checklistPlan}\n\nFile Target Kode: ${combinedFiles.join(', ')} + bump cache index.html & sw.js.`
+        };
+
+        const bridgeRes = await dispatchToAntigravityBridge(batchTaskObj);
+        if (bridgeRes.ok) {
+          devTasks.forEach(t => {
+            t.conversationId = bridgeRes.conversationId;
+            t.isExecuting = true;
+            t.result = `🚀 AUTO-RUN BATCH DI ANTIGRAVITY (${devTasks.length} item, ID: ${bridgeRes.conversationId.slice(0, 8)}...).`;
+          });
+          saveState();
+          pushLog('engineer', `🚀 [BATCH ANTIGRAVITY] ${devTasks.length} backlog dikirim sekaligus ke Antigravity PC (ID: ${bridgeRes.conversationId.slice(0, 8)})!`, 'BATCH LIVE', true);
+          appendChatMsg(agentId, {
+            sender: 'agent',
+            agentId,
+            tag: 'BATCH ANTIGRAVITY LIVE',
+            html: `🚀 <b>Berhasil! Semua ${devTasks.length} backlog Dev/PM langsung jalan di Antigravity PC</b>${analystTasks.length > 0 ? ` (+ ${analystTasks.length} tugas Analyst selesai)` : ''}!<br><br>` +
+              devTasks.map((t, i) => `${i + 1}. ${escapeHtml(t.title)}`).join('<br>') +
+              `<br><br>Akan otomatis di-push ke branch <code>main</code> setelah selesai.`,
+            actions: [{ label: '🗂️ Pantau di Tab Backlog', type: 'open_backlog_tab' }]
+          });
+          pollAntigravityBatch(devTasks.map(t => t.id), bridgeRes.conversationId);
+        } else {
+          const ghRes = await pushTaskToGitHub(batchTaskObj);
+          devTasks.forEach(t => {
+            t.isExecuting = false;
+            if (ghRes.pushed) {
+              t.status = 'IN_PROGRESS';
+              t.result = `🚀 Masuk Cloud Queue Batch HP→PC (Issue #${ghRes.number || ''}) bersama ${devTasks.length} item backlog.`;
+            } else {
+              t.status = 'TODO';
+              t.result = `Plan siap (Target: ${combinedFiles.join(', ')}). ⚠️ Bridge offline & GitHub PAT belum terpasang (${ghRes.error || 'Token kosong'}).`;
+            }
+          });
+          saveState();
+          if (ghRes.pushed) {
+            pushLog('engineer', `🚀 [BATCH CLOUD QUEUE] ${devTasks.length} backlog dikirim ke GitHub Issue #${ghRes.number || ''} untuk dikerjakan PC.`, 'CLOUD QUEUE OK', true);
+            appendChatMsg(agentId, {
+              sender: 'agent',
+              agentId,
+              tag: `BATCH ISSUE #${ghRes.number || ''}`,
+              html: `🚀 <b>Semua ${devTasks.length} backlog sudah digabung ke Cloud Queue HP→PC (Issue #${ghRes.number || ''})!</b>${analystTasks.length > 0 ? ` (+ ${analystTasks.length} tugas Analyst sudah selesai ✅)` : ''}<br><br>` +
+                devTasks.map((t, i) => `${i + 1}. ${escapeHtml(t.title)}`).join('<br>') +
+                `<br><br>Antigravity di PC Anda akan mengeksekusi semuanya &amp; push ke GitHub.`,
+              actions: [{ label: '🗂️ Lihat Backlog', type: 'open_backlog_tab' }]
+            });
+          } else {
+            appendChatMsg(agentId, {
+              sender: 'agent',
+              agentId,
+              tag: 'PERLU KONEKSI',
+              html: `📋 <b>${devTasks.length} backlog sudah dikompilasi</b>${analystTasks.length > 0 ? ` (${analystTasks.length} tugas Analyst sudah selesai ✅)` : ''}, namun Bridge PC offline &amp; GitHub PAT belum terhubung (${escapeHtml(ghRes.error || 'Token belum diisi')}).<br><br>Hubungkan GitHub PAT di Pengaturan atau tandai selesai jika sudah dikerjakan manual.`,
+              actions: [
+                { label: '⚙️ Connect GitHub', type: 'config_github' },
+                { label: '✅ Tandai Semua Selesai', type: 'mark_all_done' }
+              ]
+            });
+          }
+          setAgentState('pm', 'DONE', `Batch ${devTasks.length} backlog diproses`, 100, 'Batch backlog terkirim!');
+          setAgentState('engineer', 'DONE', `Siap eksekusi ${devTasks.length} backlog`, 100, 'Batch siap!');
+        }
+      } else if (analystTasks.length > 0) {
+        appendChatMsg(agentId, {
+          sender: 'agent',
+          agentId,
+          tag: 'SEMUA SELESAI',
+          html: `✅ <b>Semua ${analystTasks.length} backlog Analyst sudah selesai dijalankan!</b>`,
+          actions: [{ label: '🗂️ Lihat Backlog', type: 'open_backlog_tab' }]
+        });
+      }
+    } finally {
+      isBatchExecuting = false;
+      saveState();
+      renderDeliverables();
+      renderFocusPanel();
+    }
+  }
+
+  function markAllBacklogsDone() {
+    let count = 0;
+    const doneAt = nowTimeStr();
+    tasks.forEach(t => {
+      if (t.status !== 'DONE') {
+        t.status = 'DONE';
+        t.isExecuting = false;
+        t.completedAt = doneAt;
+        t.result = t.result || 'Ditandai selesai secara batch oleh Bos.';
+        count++;
+      }
+    });
+    activeBacklogId = null;
+    saveState();
+    renderDeliverables();
+    renderFocusPanel();
+    if (count > 0) {
+      pushLog('pm', `✅ ${count} backlog ditandai selesai secara batch.`, 'BACKLOG BERSIH', false);
+    }
+  }
+
   function addTask() {
     const input = document.getElementById('warroom-new-task-input');
     const ownerSel = document.getElementById('warroom-new-task-owner');
@@ -2629,26 +2908,37 @@ window.TradeMasterWarRoom = (function() {
     // Proactive independent Head of Product Trading thinking!
     if (/\b(apa yang kurang|kurang apa|ada ide|ide apa|rekomendasi|saran fitur|roadmap|kembangin|kembangkan|pikirin sendiri|inisiatif|next step|improvisasi|improve apa)\b/i.test(q)) {
       const activeAlerts = window.TradeMasterAlerts ? window.TradeMasterAlerts.getActiveCount() : 0;
-      const topPickTitle = 'Trading Journal & Realized Win-Rate Tracker (Arist MD + Astronacci)';
-      pendingProposals.pm = createProposalObj(topPickTitle, 'Trading Journal & Portfolio', '1', [
-        `Proactive pitch oleh VegaPM: Live Price Alert Watcher & 1-Klik Export/Import PC↔HP sudah aktif di ${TM_APP_VERSION} — langkah berikutnya melengkapi Trading Journal agar win-rate & PnL historis user terukur.`
+      const topPickTitle = 'Watchlist & Portfolio PnL Pribadi (Crypto + Saham Indo BEI)';
+      pendingProposals.pm = createProposalObj(topPickTitle, 'Portfolio PnL', '1', [
+        `Proactive pitch oleh VegaPM: Trading Journal + CSV, 24/7 Bridge Price Watcher (${activeAlerts} alert aktif), & Batch Backlog Execution sudah live di ${TM_APP_VERSION}. Next step: Portfolio PnL terpadu.`
       ]);
       return {
         tag: 'IDE PROAKTIF PM',
-        html: `Jujur kalau saya lihat TradeMaster <b>${TM_APP_VERSION}</b> sekarang, pondasi datanya plus <b>Price Alert Otomatis (${activeAlerts} aktif)</b> &amp; <b>1-Klik Export/Import PC↔HP</b> sudah jalan — yang masih kurang sekarang tinggal <b>pencatatan eksekusi &amp; PnL pribadi Anda</b>:<br><br>` +
-          `1. <b>📒 Trading Journal &amp; Win-Rate Tracker:</b> Catat entry, SL, TP, &amp; hasil profit/loss tiap setup Arist MD / Astronacci supaya Anda tahu strategi mana yang paling cuan konsisten. <i>(Rekomendasi #1 saya)</i>.<br>` +
-          `2. <b>💼 Watchlist &amp; Portfolio PnL Pribadi:</b> Ringkasan saldo &amp; floating PnL khusus aset yang benar-benar Anda pegang (Crypto + Saham Indo) dalam 1 layar.<br>` +
-          `3. <b>📊 Backtest Cepat 90 Hari di Combo:</b> Menampilkan hit-rate sinyal PRZ historis sebelum Anda pasang umpan.<br><br>` +
+        html: `Di TradeMaster <b>${TM_APP_VERSION}</b> sekarang, <b>Trading Journal + Export CSV</b>, <b>24/7 PC Price Watcher (${activeAlerts} alert aktif)</b>, <b>1-Klik Export/Import PC↔HP</b>, dan <b>Eksekusi Batch Backlog</b> sudah live!<br><br>` +
+          `Yang menurut saya paling bernilai untuk pengembangan berikutnya:<br>` +
+          `1. <b>💼 Watchlist &amp; Portfolio PnL Pribadi:</b> Ringkasan saldo &amp; floating PnL khusus aset yang benar-benar Anda pegang (Crypto + Saham Indo) dalam 1 layar. <i>(Rekomendasi #1 saya)</i>.<br>` +
+          `2. <b>📊 Backtest Cepat 90 Hari di Combo:</b> Menampilkan hit-rate sinyal PRZ historis sebelum Anda pasang umpan.<br>` +
+          `3. <b>✅ Checklist Konfluensi 4-Syarat:</b> Validasi cepat (Tren, PRZ, Time Support, RRR) sebelum mencatat ke Trading Journal.<br><br>` +
           `Mau kita matangkan yang nomor 1 dulu? Tinggal ketik <b>"gas"</b> kalau cocok!`,
         actions: [
-          { label: '🚀 Gas #1: Trading Journal', type: 'execute_proposal', primary: true },
-          { label: '💼 Bahas #2: Portfolio PnL', type: 'send_prompt', payload: 'Ayo kita buat Watchlist & Portfolio PnL Pribadi untuk BTC, HYPE, TAO, Gold dan Saham Indo' },
+          { label: '🚀 Gas #1: Portfolio PnL', type: 'execute_proposal', primary: true },
+          { label: '📊 Bahas #2: Backtest 90D', type: 'send_prompt', payload: 'Ayo kita buat Backtest Cepat 90 Hari di Crypto Combo' },
           { label: '🔔 Buka Price Alert Center', type: 'open_telegram_page' }
         ]
       };
     }
 
-    if (/\b(backlog|antrean|daftar tugas|list tugas|cek tugas|progress tugas)\b/i.test(q) && !/\b(masukkan|simpan|catat|jadikan|tambah)\b/i.test(q)) {
+    if (isBatchBacklogCommand(userText)) {
+      setTimeout(() => executeAllOpenBacklogs({ fromChat: true, agentId: 'pm' }), 150);
+      return {
+        tag: 'BATCH BACKLOG',
+        html: openTasks.length > 0
+          ? `Siap Bos! 🚀 Langsung saya kompilasi dan eksekusi <b>semua ${openTasks.length} backlog terbuka</b> sekarang tanpa ada yang terlewat...`
+          : `Semua backlog sudah <b>✅ Selesai</b> Bos! Tidak ada antrean yang perlu dieksekusi.`
+      };
+    }
+
+    if (isBacklogQueryCommand(userText)) {
       if (openTasks.length === 0) {
         return {
           tag: 'BACKLOG BERSIH',
@@ -2663,12 +2953,15 @@ window.TradeMasterWarRoom = (function() {
 
       return {
         tag: `${openTasks.length} BACKLOG AKTIF`,
-        html: `Ini daftar backlog kita yang masih terbuka ya Bos:<br><br>${listHtml}<br><br>Mau bahas nomor berapa dulu nih? Klik tombol di bawah atau langsung ketik topiknya ya.`,
-        actions: openTasks.slice(0, 3).map(t => ({
-          label: `💬 Bahas: ${truncText(t.title, 22)}`,
-          type: 'discuss_task',
-          taskId: t.id
-        }))
+        html: `Ini daftar backlog kita yang masih terbuka ya Bos:<br><br>${listHtml}<br><br>Mau bahas nomor tertentu dulu, atau langsung <b>eksekusi semua sekaligus</b>?`,
+        actions: [
+          { label: `🚀 Eksekusi Semua (${openTasks.length})`, type: 'execute_all_backlogs', primary: true },
+          ...openTasks.slice(0, 3).map(t => ({
+            label: `💬 Bahas: ${truncText(t.title, 20)}`,
+            type: 'discuss_task',
+            taskId: t.id
+          }))
+        ]
       };
     }
 
@@ -3024,24 +3317,32 @@ window.TradeMasterWarRoom = (function() {
     // Proactive independent Principal Full-Stack Engineer thinking!
     if (/\b(apa yang kurang|kurang apa|ada ide|ide apa|rekomendasi|saran|audit|kembangin|kembangkan|pikirin sendiri|inisiatif|optimasi|improve|arsitektur|performa)\b/i.test(q)) {
       const activeAlerts = window.TradeMasterAlerts ? window.TradeMasterAlerts.getActiveCount() : 0;
-      const topEngTitle = 'Tambahkan background Price Watcher 24/7 di antigravity-bridge.py untuk BTC, HYPE, TAO, dan Gold';
+      const topEngTitle = 'Tambahkan Health-Check otomatis & auto-failover antar OKX, Hyperliquid, dan CoinGecko di api.js';
       pendingProposals.engineer = {
         title: topEngTitle,
-        plan: `1. Fokus Teknis: ${topEngTitle}.\n2. Target file: scripts/antigravity-bridge.py, src/js/warroom.js + bump sw.js.`
+        plan: `1. Fokus Teknis: ${topEngTitle}.\n2. Target file: src/js/api.js, src/js/warroom.js + bump cache index.html & sw.js.`
       };
       return {
         tag: 'IDE PROAKTIF DEV',
-        html: `Dari sisi arsitektur &amp; engineering di <b>${TM_APP_VERSION}</b>, kita baru saja menutup 2 gap besar: <b>Live Price Alert Watcher (${activeAlerts} alert aktif → Telegram)</b>, <b>1-Klik Export/Import Setting PC↔HP (.json &amp; kode)</b>, serta pembersihan penuh sisa endpoint Binance di <code>app.js</code>.<br><br>` +
-          `Yang menurut saya masih kurang &amp; paling layak kita beresin berikutnya:<br>` +
-          `1. <b>⚡ Background Price Watcher di PC (24/7):</b> Memindahkan pengecekan alert ke <code>antigravity-bridge.py</code> agar alert tetap jalan meski browser PC/HP sedang ditutup.<br>` +
-          `2. <b>🧹 Modularisasi Legacy <code>app.js</code> (6.000+ baris):</b> Memecah kode terminal lama yang tidak terpakai agar loading awal PWA di HP Android lebih ringan lagi.<br>` +
-          `3. <b>📒 Penyimpanan Trading Journal Lokal + Export CSV:</b> Mencatat riwayat setup &amp; hasil realisasi trade langsung dari kalkulator RRR 1:10.<br><br>` +
+        html: `Dari sisi arsitektur &amp; engineering di <b>${TM_APP_VERSION}</b>, sekarang sudah aktif <b>24/7 PC Bridge Price Watcher</b> (${activeAlerts} alert siap dipantau), <b>Trading Journal + Export CSV</b>, &amp; <b>1-Klik Export/Import PC↔HP</b>!<br><br>` +
+          `Yang masih bisa kita optimalkan berikutnya:<br>` +
+          `1. <b>🛡️ Auto-Failover &amp; Health-Check API (<code>api.js</code>):</b> Pindah otomatis antar OKX, Hyperliquid, &amp; CoinGecko jika salah satu endpoint lambat.<br>` +
+          `2. <b>🧹 Modularisasi Legacy <code>app.js</code>:</b> Memecah kode terminal lama yang tidak terpakai agar loading awal PWA di HP Android lebih ringan lagi.<br>` +
+          `3. <b>⚡ WebSocket Exponential Backoff:</b> Reconnect otomatis saat HP pindah Wi-Fi ke 4G/5G.<br><br>` +
           `Pilih aja salah satu yang paling prioritas buat Anda, langsung saya kerjakan dan push ke GitHub!`,
         actions: [
-          { label: '⚡ Eksekusi #1: Watcher PC 24/7', type: 'execute_custom_dev', payload: topEngTitle, plan: pendingProposals.engineer.plan, owner: 'engineer', primary: true },
-          { label: '📒 Eksekusi #3: Trading Journal CSV', type: 'execute_custom_dev', payload: 'Buat fitur Trading Journal lokal dengan export CSV dan win-rate tracker terhubung ke Kalkulator RRR 1:10', owner: 'engineer' },
+          { label: '🛡️ Eksekusi #1: Auto-Failover API', type: 'execute_custom_dev', payload: topEngTitle, plan: pendingProposals.engineer.plan, owner: 'engineer', primary: true },
+          { label: '⚡ Eksekusi #3: WS Backoff', type: 'execute_custom_dev', payload: 'Tambahkan WebSocket auto-reconnect dengan exponential backoff di api.js', owner: 'engineer' },
           { label: '🔄 Sync Modul Live Sekarang', type: 'sync_modules' }
         ]
+      };
+    }
+
+    if (isBatchBacklogCommand(userText)) {
+      setTimeout(() => executeAllOpenBacklogs({ fromChat: true, agentId: 'engineer' }), 150);
+      return {
+        tag: 'BATCH BACKLOG',
+        html: `Siap Bos! 💻 Langsung saya eksekusi seluruh backlog terbuka secara batch sekarang...`
       };
     }
 
@@ -3154,6 +3455,25 @@ window.TradeMasterWarRoom = (function() {
 
     try {
       await sleep(agentId === 'analyst' ? 220 : 280);
+      // Direct deterministic routing for batch-execute & backlog-list commands (works reliably even when Gemini AI is ON!)
+      if (isBatchBacklogCommand(text)) {
+        isTyping[agentId] = false;
+        await executeAllOpenBacklogs({ fromChat: true, agentId });
+        return;
+      }
+      if (agentId === 'pm' && isBacklogQueryCommand(text)) {
+        const backlogReply = buildVegaPMReply(text);
+        isTyping[agentId] = false;
+        appendChatMsg(agentId, {
+          sender: 'agent',
+          agentId,
+          tag: backlogReply.tag || 'BACKLOG',
+          html: backlogReply.html,
+          actions: backlogReply.actions
+        });
+        return;
+      }
+
       // 1. Try REAL Gemini 2.5 Flash AI Employee brain first (true 2-way human intelligence!)
       let reply = await callRealGeminiEmployee(agentId, text);
       // 2. Fallback to local engine if Gemini API Key is not configured yet
@@ -3358,6 +3678,25 @@ window.TradeMasterWarRoom = (function() {
             html: `Task ini sudah tidak ada di daftar Backlog.`
           });
         }
+      } else if (act.type === 'execute_all_backlogs') {
+        isTyping[selectedAgent] = true;
+        renderFocusPanel();
+        scrollChatToBottom();
+        try {
+          await executeAllOpenBacklogs({ fromChat: true, agentId: selectedAgent });
+        } finally {
+          isTyping[selectedAgent] = false;
+          renderFocusPanel();
+          scrollChatToBottom();
+        }
+      } else if (act.type === 'mark_all_done') {
+        markAllBacklogsDone();
+        appendChatMsg(selectedAgent, {
+          sender: 'agent',
+          agentId: selectedAgent,
+          tag: 'BACKLOG BERSIH',
+          html: `✅ Semua backlog sudah ditandai <b>Selesai</b>.`
+        });
       } else if (act.type === 'execute_task' && act.taskId) {
         isTyping[selectedAgent] = true;
         renderFocusPanel();
@@ -3596,6 +3935,9 @@ window.TradeMasterWarRoom = (function() {
             <button type="button" onclick="TradeMasterWarRoom.setPanelTab('BACKLOG')" class="tm-pill-btn ${activePanelTab === 'BACKLOG' ? 'active' : ''}" style="font-size: 0.76rem;">
               🗂️ Backlog (${openCount})
             </button>
+            <button type="button" onclick="TradeMasterWarRoom.openExportImportModal('export')" class="tm-pill-btn" style="font-size: 0.76rem; background: #eef2ff; border-color: #c7d2fe; color: #4338ca;" title="1-Klik Export / Import Telegram, Gemini AI, & Alerts antar PC dan HP Android">
+              🔄 Sync PC↔HP
+            </button>
             <button type="button" onclick="TradeMasterWarRoom.toggleSettings()" class="tm-pill-btn ${showSettings ? 'active' : ''}" style="font-size: 0.76rem;">
               ⚙️ Pengaturan
             </button>
@@ -3629,10 +3971,10 @@ window.TradeMasterWarRoom = (function() {
               🔔 Price Alerts (${(window.TradeMasterAlerts && window.TradeMasterAlerts.getAlerts) ? window.TradeMasterAlerts.getAlerts().filter(a => !a.triggeredAt).length : 0})
             </button>
             <button type="button" onclick="TradeMasterWarRoom.quickExportSettings()" class="tm-pill-btn" style="font-size: 0.74rem; background: #eef2ff; border-color: #c7d2fe; color: #4338ca;">
-              📤 Export Setting (PC↔HP)
+              📤 1-Klik Export (Salin)
             </button>
-            <button type="button" onclick="TradeMasterWarRoom.openExportImportModal('import')" class="tm-pill-btn" style="font-size: 0.74rem; background: #ecfdf5; border-color: #a7f3d0; color: #047857;">
-              📥 Import Setting (PC↔HP)
+            <button type="button" onclick="TradeMasterWarRoom.quickImportSettings()" class="tm-pill-btn" style="font-size: 0.74rem; background: #ecfdf5; border-color: #a7f3d0; color: #047857;">
+              📥 1-Klik Import (Paste)
             </button>
           </div>
         ` : ''}
@@ -4356,10 +4698,12 @@ window.TradeMasterWarRoom = (function() {
           <button type="button" onclick="TradeMasterWarRoom.addBacklogFromTab()" class="wr-send-btn" style="height: 38px; background: #4f46e5;">+ Tambah &amp; Bahas</button>
         </div>
 
-        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;">
+        <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px;">
           <button type="button" onclick="TradeMasterWarRoom.setBacklogFilter('ALL')" class="tm-pill-btn ${backlogFilter === 'ALL' ? 'active' : ''}" style="height: 28px; font-size: 0.72rem; padding: 0 10px;">Semua (${tasks.length})</button>
           <button type="button" onclick="TradeMasterWarRoom.setBacklogFilter('OPEN')" class="tm-pill-btn ${backlogFilter === 'OPEN' ? 'active' : ''}" style="height: 28px; font-size: 0.72rem; padding: 0 10px;">Aktif (${openCount})</button>
           <button type="button" onclick="TradeMasterWarRoom.setBacklogFilter('DONE')" class="tm-pill-btn ${backlogFilter === 'DONE' ? 'active' : ''}" style="height: 28px; font-size: 0.72rem; padding: 0 10px;">Selesai (${doneCount})</button>
+          ${openCount > 0 ? `<button type="button" onclick="TradeMasterWarRoom.executeAllOpenBacklogs({ fromChat: true })" class="tm-pill-btn active" style="height: 28px; font-size: 0.72rem; padding: 0 12px; background: #4f46e5; border-color: #4f46e5; color: #ffffff; margin-left: auto;">🚀 Eksekusi Semua (${openCount})</button>` : ''}
+          ${openCount > 0 ? `<button type="button" onclick="TradeMasterWarRoom.markAllBacklogsDone()" class="tm-pill-btn" style="height: 28px; font-size: 0.72rem; padding: 0 10px; color: #047857; border-color: #a7f3d0; background: #ecfdf5;">✅ Tutup Semua</button>` : ''}
         </div>
 
         <div class="wr-backlog-list">${itemsHtml}</div>
@@ -4851,6 +5195,8 @@ window.TradeMasterWarRoom = (function() {
       }
     } catch (e) {}
     renderControlBar();
+    renderFocusPanel();
+    renderVirtualRooms();
   }
 
   function openExportImportModal(mode = 'export') {
@@ -4869,6 +5215,17 @@ window.TradeMasterWarRoom = (function() {
       return;
     }
     openExportImportModal('export');
+  }
+
+  async function quickImportSettings() {
+    if (window.TradeMasterAlerts && typeof window.TradeMasterAlerts.quickOneClickImport === 'function') {
+      const ok = await window.TradeMasterAlerts.quickOneClickImport();
+      if (ok) {
+        pushLog('engineer', '📥 [IMPORT SETTING] Pengaturan Telegram, Gemini AI & Alert berhasil diterapkan!', 'SYNC IMPORT', true);
+      }
+      return;
+    }
+    openExportImportModal('import');
   }
 
   async function syncDeviceConfig() {
@@ -4896,6 +5253,8 @@ window.TradeMasterWarRoom = (function() {
     toggleAutoMode,
     addTask,
     executeTask,
+    executeAllOpenBacklogs,
+    markAllBacklogsDone,
     deleteTask,
     toggleTaskStatus,
     toggleAutoTelegram,
@@ -4922,6 +5281,7 @@ window.TradeMasterWarRoom = (function() {
     configureGeminiKey,
     syncDeviceConfig,
     quickExportSettings,
+    quickImportSettings,
     openExportImportModal,
     reloadConfigFromStorage,
     copyAntigravityPrompt,

@@ -3483,6 +3483,18 @@ tr:hover td {
   color: #065f46;
 }
 
+.btn-topbar-lock.sync-pill {
+  background: #eef2ff;
+  border-color: rgba(79, 70, 229, 0.25);
+  color: #4338ca;
+}
+
+.btn-topbar-lock.sync-pill:hover {
+  background: #e0e7ff;
+  border-color: rgba(79, 70, 229, 0.45);
+  color: #3730a3;
+}
+
 .btn-login-sidebar {
   width: 100%;
   background: var(--primary-glow);
@@ -4794,6 +4806,74 @@ input:checked + .toggle-slider:before {
   color: #065f46;
 }
 
+.tm-sync-btn.info {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+  color: #0369a1;
+}
+
+.tm-sync-btn.info:hover {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.tm-sync-textarea-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.tm-sync-clear-btn {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 0.71rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.tm-sync-clear-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.tm-sync-inline-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.75rem;
+  color: #312e81;
+}
+
+.tm-sync-inline-btn {
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid #a5b4fc;
+  background: #ffffff;
+  color: #4338ca;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+
+.tm-sync-inline-btn:hover {
+  background: #4f46e5;
+  border-color: #4f46e5;
+  color: #ffffff;
+}
+
 .tm-sync-code-textarea {
   width: 100%;
   padding: 10px 12px;
@@ -4815,6 +4895,84 @@ input:checked + .toggle-slider:before {
 
   .tm-sync-btn-grid {
     grid-template-columns: 1fr;
+  }
+
+  .tm-sync-inline-banner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* ================= TRADING JOURNAL & REALIZED WIN-RATE TRACKER ================= */
+.tj-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.tj-kpi-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+
+.tj-kpi-lbl {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #64748b;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+
+.tj-kpi-val {
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.tj-entry-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 11px 13px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+}
+
+.tj-act-btn {
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tj-act-btn.win {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #047857;
+}
+
+.tj-act-btn.loss {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+@media (max-width: 720px) {
+  .tj-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
 }
 

@@ -13,6 +13,9 @@ window.TradeMasterContrarian = (function () {
   let currentSearch = '';
   let displayLimit = 40;
 
+  const JOURNAL_STORAGE_KEY = 'trademaster_trading_journal_v1';
+  let journalFilter = 'ALL';
+
   let calcState = {
     symbol: 'BTC',
     direction: 'LONG',
@@ -437,7 +440,243 @@ window.TradeMasterContrarian = (function () {
     }
   }
 
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function loadJournal() {
+    try {
+      const raw = localStorage.getItem(JOURNAL_STORAGE_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveJournal(entries) {
+    try {
+      localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify((entries || []).slice(0, 200)));
+    } catch (e) {}
+  }
+
+  function renderJournal() {
+    const kpiEl = document.getElementById('tj-kpi-grid');
+    const listEl = document.getElementById('tj-entries-list');
+    if (!kpiEl || !listEl) return;
+
+    const entries = loadJournal();
+    const closed = entries.filter(e => e.status === 'WIN' || e.status === 'LOSS' || e.status === 'BEP');
+    const wins = closed.filter(e => e.status === 'WIN');
+    const losses = closed.filter(e => e.status === 'LOSS');
+    const openCount = entries.filter(e => e.status === 'OPEN').length;
+    const winRate = closed.length > 0 ? (wins.length / closed.length) * 100 : 0;
+    const totalPnl = closed.reduce((acc, e) => acc + (Number(e.pnlUsd) || 0), 0);
+    const avgR = closed.length > 0
+      ? closed.reduce((acc, e) => acc + (Number(e.rMultiple) || 0), 0) / closed.length
+      : 0;
+
+    kpiEl.innerHTML = `
+      <div class="tj-kpi-box">
+        <div class="tj-kpi-lbl">Total Trade</div>
+        <div class="tj-kpi-val">${entries.length} <span style="font-size:0.72rem;color:#64748b;font-weight:700;">(${openCount} Open)</span></div>
+      </div>
+      <div class="tj-kpi-box">
+        <div class="tj-kpi-lbl">Win Rate Aktual</div>
+        <div class="tj-kpi-val" style="color:${winRate >= 10 ? '#047857' : '#0f172a'};">${winRate.toFixed(1)}% <span style="font-size:0.7rem;color:#64748b;font-weight:700;">(${wins.length}W/${losses.length}L)</span></div>
+      </div>
+      <div class="tj-kpi-box">
+        <div class="tj-kpi-lbl">Realized PnL</div>
+        <div class="tj-kpi-val" style="color:${totalPnl >= 0 ? '#047857' : '#dc2626'};">${totalPnl >= 0 ? '+' : '-'}$${Math.abs(totalPnl).toLocaleString('en-US', { maximumFractionDigits: 2 })}</div>
+      </div>
+      <div class="tj-kpi-box">
+        <div class="tj-kpi-lbl">Rata-rata R</div>
+        <div class="tj-kpi-val" style="color:${avgR >= 0 ? '#4f46e5' : '#dc2626'};">${avgR >= 0 ? '+' : ''}${avgR.toFixed(2)}R</div>
+      </div>
+    `;
+
+    document.querySelectorAll('.tj-filter-btn').forEach(btn => {
+      const f = btn.getAttribute('data-filter');
+      btn.classList.toggle('active', f === journalFilter);
+    });
+
+    const filtered = entries.filter(e => {
+      if (journalFilter === 'OPEN') return e.status === 'OPEN';
+      if (journalFilter === 'WIN') return e.status === 'WIN';
+      if (journalFilter === 'LOSS') return e.status === 'LOSS';
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div style="padding:18px;text-align:center;color:#64748b;font-size:0.78rem;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;">Belum ada catatan trade di filter ini. Klik <b>"📒 Catat Setup Ini ke Journal"</b> dari Kalkulator RRR di atas untuk mulai melacak Win Rate &amp; PnL!</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(item => {
+      const isWin = item.status === 'WIN';
+      const isLoss = item.status === 'LOSS';
+      const isBep = item.status === 'BEP';
+      const isOpen = item.status === 'OPEN';
+      const badgeCls = isWin ? 'tm-badge-bull' : isLoss ? 'tm-badge-bear' : isBep ? 'tm-badge-info' : 'tm-badge-warn';
+      const badgeTxt = isWin ? `✅ WIN (+${item.rMultiple}R)` : isLoss ? `❌ LOSS (-1R)` : isBep ? `⚖️ BEP (0R)` : `⏳ OPEN`;
+      const pnlTxt = isOpen
+        ? `Risiko: -$${Number(item.riskUsd || 0).toFixed(0)} · Target: +$${Number((item.riskUsd || 0) * (item.rrr || 10)).toFixed(0)}`
+        : `${item.pnlUsd >= 0 ? '+' : '-'}$${Math.abs(Number(item.pnlUsd || 0)).toLocaleString('en-US', { maximumFractionDigits: 2 })} (${item.rMultiple >= 0 ? '+' : ''}${Number(item.rMultiple || 0).toFixed(1)}R)`;
+
+      return `
+        <div class="tj-entry-row">
+          <div style="flex:1;min-width:190px;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+              <span style="font-weight:900;font-size:0.86rem;color:#0f172a;">${escapeHtml(item.symbol)}/USDT</span>
+              <span class="tm-badge ${item.direction === 'LONG' ? 'tm-badge-bull' : 'tm-badge-bear'}" style="font-size:0.64rem;padding:2px 7px;">${escapeHtml(item.direction)}</span>
+              <span class="tm-badge ${badgeCls}" style="font-size:0.64rem;padding:2px 7px;">${badgeTxt}</span>
+              <span style="font-size:0.68rem;color:#94a3b8;font-weight:600;">${escapeHtml(item.createdAt || '')}</span>
+            </div>
+            <div style="font-size:0.75rem;color:#334155;font-family:monospace;font-weight:700;">
+              Entry: $${formatPrice(item.entry)} · SL: $${formatPrice(item.sl)} · TP (1:${item.rrr}): $${formatPrice(item.tp)}
+            </div>
+            <div style="font-size:0.73rem;margin-top:3px;font-weight:700;color:${isWin ? '#047857' : isLoss ? '#dc2626' : '#475569'};">
+              ${pnlTxt}${item.note ? ` · <span style="font-weight:500;color:#64748b;">${escapeHtml(item.note)}</span>` : ''}
+            </div>
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+            ${isOpen ? `
+              <button type="button" onclick="TradeMasterContrarian.closeJournalTrade('${item.id}', 'WIN')" class="tj-act-btn win" title="Tandai kena Take Profit">✅ Win</button>
+              <button type="button" onclick="TradeMasterContrarian.closeJournalTrade('${item.id}', 'LOSS')" class="tj-act-btn loss" title="Tandai kena Stop Loss">❌ Loss</button>
+              <button type="button" onclick="TradeMasterContrarian.closeJournalTrade('${item.id}', 'BEP')" class="tj-act-btn" title="Tutup Impas (Break Even)">⚖️ BEP</button>
+            ` : `
+              <button type="button" onclick="TradeMasterContrarian.closeJournalTrade('${item.id}', 'OPEN')" class="tj-act-btn" title="Buka kembali">↩️ Open</button>
+            `}
+            <button type="button" onclick="TradeMasterContrarian.deleteJournalEntry('${item.id}')" class="tj-act-btn" style="color:#94a3b8;" title="Hapus catatan">✕</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function logCurrentToJournal() {
+    calculateRRR();
+    const dir = calcState.direction || 'LONG';
+    const entry = Number(calcState.entry) || 0;
+    const sl = Number(calcState.stopLoss) || 0;
+    const rrr = Number(calcState.rrrTarget) || 10;
+    const capital = Number(calcState.capital) || 10000;
+    const riskPct = Number(calcState.riskPercent) || 1;
+    const dist = dir === 'LONG' ? (entry - sl) : (sl - entry);
+    if (entry <= 0 || sl <= 0 || dist <= 0) {
+      alert('Pastikan Harga Entry & Stop Loss pada Kalkulator RRR sudah valid sebelum mencatat ke Journal.');
+      return;
+    }
+    const tp = dir === 'LONG' ? entry + (dist * rrr) : Math.max(0, entry - (dist * rrr));
+    const riskUsd = capital * (riskPct / 100);
+    const noteEl = document.getElementById('tj-quick-note');
+    const note = noteEl ? noteEl.value.trim() : '';
+
+    const entries = loadJournal();
+    entries.unshift({
+      id: 'tj_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      symbol: (calcState.symbol || 'BTC').toUpperCase(),
+      direction: dir,
+      entry,
+      sl,
+      tp,
+      rrr,
+      riskUsd,
+      status: 'OPEN',
+      pnlUsd: 0,
+      rMultiple: 0,
+      note: note || `Setup PRZ 1:${rrr} (Arist MD + Astronacci)`,
+      createdAt: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }) + ' ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+    });
+    saveJournal(entries);
+    if (noteEl) noteEl.value = '';
+    renderJournal();
+    const jEl = document.getElementById('contrarian-trading-journal');
+    if (jEl) jEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function closeJournalTrade(id, outcome) {
+    const entries = loadJournal();
+    const item = entries.find(e => e.id === id);
+    if (!item) return;
+    const risk = Number(item.riskUsd) || 100;
+    const rrr = Number(item.rrr) || 10;
+    item.status = outcome;
+    if (outcome === 'WIN') {
+      item.rMultiple = rrr;
+      item.pnlUsd = Number((risk * rrr).toFixed(2));
+    } else if (outcome === 'LOSS') {
+      item.rMultiple = -1;
+      item.pnlUsd = Number((-risk).toFixed(2));
+    } else {
+      item.rMultiple = 0;
+      item.pnlUsd = 0;
+    }
+    item.closedAt = outcome === 'OPEN' ? '' : new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    saveJournal(entries);
+    renderJournal();
+  }
+
+  function deleteJournalEntry(id) {
+    saveJournal(loadJournal().filter(e => e.id !== id));
+    renderJournal();
+  }
+
+  function setJournalFilter(filter) {
+    journalFilter = filter || 'ALL';
+    renderJournal();
+  }
+
+  function exportJournalCsv() {
+    const entries = loadJournal();
+    if (entries.length === 0) {
+      alert('Belum ada catatan di Trading Journal untuk di-export.');
+      return;
+    }
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const headers = ['ID', 'Tanggal', 'Aset', 'Arah', 'Entry', 'StopLoss', 'TakeProfit', 'TargetRRR', 'RiskUSD', 'Status', 'PnL_USD', 'R_Multiple', 'Catatan'];
+    const rows = entries.map(e => [
+      e.id, e.createdAt, e.symbol, e.direction, e.entry, e.sl, e.tp, e.rrr, e.riskUsd, e.status, e.pnlUsd, e.rMultiple, e.note || ''
+    ].map(esc).join(','));
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `trademaster-journal-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function createAlertFromCalculator() {
+    calculateRRR();
+    const sym = (calcState.symbol || 'BTC').toUpperCase();
+    const entry = Number(calcState.entry) || 0;
+    const sl = Number(calcState.stopLoss) || 0;
+    const rrr = Number(calcState.rrrTarget) || 10;
+    const cond = (calcState.direction || 'LONG') === 'LONG' ? 'LTE' : 'GTE';
+    if (entry <= 0) return;
+    if (window.TradeMasterAlerts && typeof window.TradeMasterAlerts.addAlert === 'function') {
+      window.TradeMasterAlerts.addAlert({
+        symbol: sym,
+        condition: cond,
+        targetPrice: entry,
+        note: `Entry RRR 1:${rrr} (SL $${formatPrice(sl)})`
+      });
+    } else {
+      alert('Modul Price Alert sedang disiapkan.');
+    }
+  }
+
   async function refresh() {
+    renderJournal();
     let tickers = [];
     try {
       if (window.TradeMasterAPI && typeof window.TradeMasterAPI.getAllCryptoTickers === 'function') {
@@ -466,6 +705,7 @@ window.TradeMasterContrarian = (function () {
 
   return {
     refresh,
+    refreshJournal: renderJournal,
     setFilter,
     setSearch,
     showMore,
@@ -473,6 +713,12 @@ window.TradeMasterContrarian = (function () {
     setRRRPreset,
     calculateRRR,
     sendSetupToTelegram,
-    createPriceAlertFromSetup
+    createPriceAlertFromSetup,
+    logCurrentToJournal,
+    closeJournalTrade,
+    deleteJournalEntry,
+    setJournalFilter,
+    exportJournalCsv,
+    createAlertFromCalculator
   };
 })();

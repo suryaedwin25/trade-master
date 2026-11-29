@@ -17,6 +17,14 @@ PORT = 8787
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 GITHUB_REPO = "suryaedwin25/trade-master"
 STATE_FILE = os.path.join(tempfile.gettempdir(), "trademaster_dispatched_issues.json")
+ALERTS_STATE_FILE = os.path.join(tempfile.gettempdir(), "trademaster_bridge_alerts.json")
+watcher_lock = threading.Lock()
+watcher_status = {
+    "lastCheck": "--:-- WIB",
+    "lastError": "",
+    "activeCount": 0,
+    "triggeredTotal": 0,
+}
 
 LS_ADDRESS = os.environ.get("ANTIGRAVITY_LS_ADDRESS", "").strip()
 CSRF_TOKEN = os.environ.get("ANTIGRAVITY_CSRF_TOKEN", "").strip()
@@ -39,6 +47,156 @@ def save_dispatched_issues(ids_set):
             json.dump(sorted(list(ids_set)), f)
     except Exception:
         pass
+
+
+def load_bridge_alerts():
+    with watcher_lock:
+        try:
+            if os.path.isfile(ALERTS_STATE_FILE):
+                with open(ALERTS_STATE_FILE, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                    if isinstance(data, dict):
+                        return data
+        except Exception:
+            pass
+    return {"botToken": "", "chatId": "", "alerts": []}
+
+
+def save_bridge_alerts(data):
+    with watcher_lock:
+        try:
+            with open(ALERTS_STATE_FILE, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+        except Exception:
+            pass
+
+
+def fetch_live_prices_non_binance():
+    prices = {}
+    # 1. OKX Spot Public Tickers
+    try:
+        req = urllib.request.Request(
+            "https://www.okx.com/api/v5/market/tickers?instType=SPOT",
+            headers={"User-Agent": "TradeMaster-Bridge"},
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        for row in payload.get("data") or []:
+            inst = str(row.get("instId") or "")
+            if inst.endswith("-USDT"):
+                sym = inst[:-5].upper()
+                try:
+                    last_px = float(row.get("last") or 0)
+                    if last_px > 0:
+                        prices[sym] = last_px
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
+    # 2. Hyperliquid AllMids fallback / supplement (ideal for HYPE & majors)
+    try:
+        req = urllib.request.Request(
+            "https://api.hyperliquid.xyz/info",
+            data=json.dumps({"type": "allMids"}).encode("utf-8"),
+            method="POST",
+            headers={"Content-Type": "application/json", "User-Agent": "TradeMaster-Bridge"},
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            mids = json.loads(resp.read().decode("utf-8"))
+        if isinstance(mids, dict):
+            for k, v in mids.items():
+                sym = str(k).upper()
+                if sym not in prices:
+                    try:
+                        px = float(v)
+                        if px > 0:
+                            prices[sym] = px
+                    except Exception:
+                        pass
+    except Exception:
+        pass
+
+    return prices
+
+
+def send_telegram_html(bot_token: str, chat_id: str, html_text: str):
+    token = (bot_token or "").strip()
+    if token.lower().startswith("bot"):
+        token = token[3:]
+    if not token or not chat_id or not html_text:
+        return False
+    tg_url = f"https://api.telegram.org/bot{token}/sendMessage"
+    payload = json.dumps({
+        "chat_id": str(chat_id).strip(),
+        "text": html_text[:4000],
+        "parse_mode": "HTML",
+        "disable_web_page_preview": True,
+    }).encode("utf-8")
+    req = urllib.request.Request(tg_url, data=payload, method="POST", headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        res_data = json.loads(resp.read().decode("utf-8"))
+        return bool(res_data.get("ok"))
+
+
+def background_price_watcher():
+    """24/7 Non-Binance background Price Watcher on PC (OKX + Hyperliquid -> Telegram)."""
+    while True:
+        try:
+            state = load_bridge_alerts()
+            alerts = state.get("alerts") or []
+            active_alerts = [a for a in alerts if isinstance(a, dict) and not a.get("triggeredAt")]
+            watcher_status["activeCount"] = len(active_alerts)
+            bot_token = (state.get("botToken") or "").strip()
+            chat_id = str(state.get("chatId") or "").strip()
+
+            if active_alerts and bot_token and chat_id:
+                prices = fetch_live_prices_non_binance()
+                if prices:
+                    changed = False
+                    for a in alerts:
+                        if not isinstance(a, dict) or a.get("triggeredAt"):
+                            continue
+                        sym = str(a.get("symbol") or "").upper()
+                        if sym == "GOLD":
+                            sym = "PAXG"
+                        live = prices.get(sym)
+                        target = float(a.get("targetPrice") or 0)
+                        cond = str(a.get("condition") or "LTE").upper()
+                        if not live or target <= 0:
+                            continue
+                        hit = (live <= target) if cond == "LTE" else (live >= target)
+                        if hit:
+                            now_str = time.strftime("%H:%M:%S WIB")
+                            a["triggeredAt"] = now_str
+                            changed = True
+                            watcher_status["triggeredTotal"] += 1
+                            live_str = f"${live:,.0f}" if live >= 100 else f"${live:.2f}"
+                            tgt_str = f"${target:,.0f}" if target >= 100 else f"${target:.2f}"
+                            dir_txt = "TURUN menyentuh / di bawah" if cond == "LTE" else "NAIK menyentuh / di atas"
+                            note_txt = str(a.get("note") or "Target Price Alert")
+                            msg = (
+                                f"🔔 <b>PRICE ALERT TERPICU (24/7 PC WATCHER)</b>\n"
+                                f"----------------------------------------\n"
+                                f"💎 <b>Aset:</b> {sym}/USDT\n"
+                                f"💵 <b>Harga Live:</b> {live_str}\n"
+                                f"🎯 <b>Kondisi:</b> {dir_txt} {tgt_str}\n"
+                                f"📝 <b>Catatan:</b> {note_txt}\n"
+                                f"----------------------------------------\n"
+                                f"🕒 <i>{now_str} · Stack Non-Binance (OKX/HL)</i>"
+                            )
+                            try:
+                                send_telegram_html(bot_token, chat_id, msg)
+                            except Exception as tg_err:
+                                watcher_status["lastError"] = str(tg_err)
+                    if changed:
+                        state["alerts"] = alerts
+                        save_bridge_alerts(state)
+                    watcher_status["lastCheck"] = time.strftime("%H:%M:%S WIB")
+                    watcher_status["lastError"] = ""
+        except Exception as e:
+            watcher_status["lastError"] = str(e)
+        time.sleep(30)
 
 
 def dispatch_to_antigravity(title: str, owner: str = "pm", plan: str = "", source_label: str = "TRADEMASTER AI WAR ROOM"):
@@ -218,6 +376,19 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 "connected": bool(LS_ADDRESS and CSRF_TOKEN),
                 "hasProjectId": bool(PROJECT_ID),
                 "port": PORT,
+                "watcher247": True,
+                "watcherStatus": watcher_status,
+            })
+            return
+
+        if parsed.path == "/api/alerts/status":
+            state = load_bridge_alerts()
+            self._send_json(200, {
+                "ok": True,
+                "watcherRunning": True,
+                "hasTelegram": bool(state.get("botToken") and state.get("chatId")),
+                "alertsCount": len(state.get("alerts") or []),
+                "watcherStatus": watcher_status,
             })
             return
 
@@ -282,6 +453,32 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 self._send_json(500, {"ok": False, "error": str(e)})
             return
 
+        if parsed.path == "/api/alerts/sync":
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length).decode("utf-8", errors="replace") if length > 0 else "{}"
+            try:
+                body = json.loads(raw)
+            except Exception:
+                self._send_json(400, {"ok": False, "error": "Invalid JSON"})
+                return
+            incoming_alerts = body.get("alerts") if isinstance(body.get("alerts"), list) else []
+            existing = load_bridge_alerts()
+            merged = [dict(a) for a in incoming_alerts if isinstance(a, dict)]
+            new_state = {
+                "botToken": (body.get("botToken") or existing.get("botToken") or "").strip(),
+                "chatId": str(body.get("chatId") or existing.get("chatId") or "").strip(),
+                "alerts": merged,
+                "syncedAt": time.strftime("%H:%M:%S WIB"),
+            }
+            save_bridge_alerts(new_state)
+            watcher_status["activeCount"] = len([a for a in merged if not a.get("triggeredAt")])
+            self._send_json(200, {
+                "ok": True,
+                "activeCount": watcher_status["activeCount"],
+                "totalAlerts": len(merged),
+            })
+            return
+
         if parsed.path != "/api/dispatch":
             self._send_json(404, {"ok": False, "error": "Not found"})
             return
@@ -322,6 +519,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     if LS_ADDRESS and CSRF_TOKEN:
         threading.Thread(target=github_cloud_queue_poller, daemon=True).start()
+    threading.Thread(target=background_price_watcher, daemon=True).start()
     server = ThreadingHTTPServer((HOST, PORT), BridgeHandler)
-    print(f"TradeMaster Local App & Antigravity Bridge listening on http://localhost:{PORT} (LS={bool(LS_ADDRESS)}, CloudQueue=ON)", flush=True)
+    print(f"TradeMaster Local App & Antigravity Bridge listening on http://localhost:{PORT} (LS={bool(LS_ADDRESS)}, CloudQueue=ON, Watcher247=ON)", flush=True)
     server.serve_forever()
