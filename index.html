@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=10.7">
+  <link rel="stylesheet" href="src/styles/main.css?v=10.9">
 </head>
 <body>
   <div class="app-container">
@@ -974,8 +974,8 @@
                 <div>
                   <label class="simulator-label">Tren Kurs Rupiah (USD/IDR)</label>
                   <select class="simulator-select" id="sim-idr-trend">
-                    <option value="strong" selected>Rupiah Menguat (< Rp 16.000)</option>
-                    <option value="weak">Rupiah Melemah (> Rp 16.400)</option>
+                    <option value="strong" selected>Rupiah Menguat (&lt; Rp 18.000)</option>
+                    <option value="weak">Rupiah Melemah (&gt; Rp 18.500)</option>
                   </select>
                 </div>
                 <div>
@@ -1483,11 +1483,11 @@
                 <div class="rrr-kpi-pair">
                   <div style="background: #ffffff; border: 1px solid var(--card-border); border-radius: 10px; padding: 12px;">
                     <div style="font-size: 0.68rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Target Take Profit (TP)</div>
-                    <div id="res-tp-price" style="font-size: 1.15rem; font-weight: 900; color: var(--success); font-family: monospace; margin-top: 2px;">$103,750</div>
+                    <div id="res-tp-price" style="font-size: 1.15rem; font-weight: 900; color: var(--success); font-family: monospace; margin-top: 2px;">$75,300</div>
                   </div>
                   <div style="background: #ffffff; border: 1px solid var(--card-border); border-radius: 10px; padding: 12px;">
                     <div style="font-size: 0.68rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Ukuran Posisi (Position Size)</div>
-                    <div id="res-pos-size" style="font-size: 0.92rem; font-weight: 800; color: var(--text-main); font-family: monospace; margin-top: 4px;">$5,000 (0.0578 BTC)</div>
+                    <div id="res-pos-size" style="font-size: 0.92rem; font-weight: 800; color: var(--text-main); font-family: monospace; margin-top: 4px;">$3,183 (0.0556 BTC)</div>
                   </div>
                 </div>
 
@@ -1546,7 +1546,7 @@
                 </p>
               </div>
               <div id="astro-hero-spot-pill" style="background: #f8fafc; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 10px; font-size: 0.84rem; font-weight: 800; color: var(--text-main);">
-                BTC Live: <span id="astro-hero-btc-price" style="color: var(--primary); font-family: monospace;">$59,295</span>
+                BTC Live: <span id="astro-hero-btc-price" style="color: var(--primary); font-family: monospace;">$58,900</span>
               </div>
             </div>
 
@@ -1727,17 +1727,17 @@
           <div class="cycle-kpi-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 20px;">
             <div class="whale-hub-card" style="padding: 18px;">
               <div style="font-size: 0.7rem; color: var(--text-muted); font-weight: 800; text-transform: uppercase;">BTC Spot Live & Drawdown</div>
-              <div id="cycle-live-btc" style="font-size: 1.5rem; font-weight: 900; color: var(--text-main); font-family: monospace; margin-top: 4px;">$60,500</div>
+              <div id="cycle-live-btc" style="font-size: 1.5rem; font-weight: 900; color: var(--text-main); font-family: monospace; margin-top: 4px;">$58,900</div>
               <div id="cycle-live-dd" style="font-size: 0.74rem; color: var(--text-muted); margin-top: 4px;">Menghitung drawdown dari ATH...</div>
             </div>
             <div class="whale-hub-card" style="padding: 18px;">
               <div style="font-size: 0.7rem; color: var(--primary); font-weight: 800; text-transform: uppercase;">Usia Bear Market (Pasca ATH)</div>
-              <div id="cycle-days-ath" style="font-size: 1.5rem; font-weight: 900; color: var(--primary); margin-top: 4px;">418 Hari</div>
+              <div id="cycle-days-ath" style="font-size: 1.5rem; font-weight: 900; color: var(--primary); margin-top: 4px;">420 Hari</div>
               <div id="cycle-days-ath-sub" style="font-size: 0.74rem; color: var(--text-muted); margin-top: 4px;">Rata-rata historis bottom: <b>363 – 410 hari</b></div>
             </div>
             <div class="whale-hub-card" style="padding: 18px;">
               <div style="font-size: 0.7rem; color: var(--success); font-weight: 800; text-transform: uppercase;">Countdown Halving Ke-5 (Apr 2028)</div>
-              <div id="cycle-next-halving" style="font-size: 1.5rem; font-weight: 900; color: var(--success); margin-top: 4px;">507 Hari</div>
+              <div id="cycle-next-halving" style="font-size: 1.5rem; font-weight: 900; color: var(--success); margin-top: 4px;">505 Hari</div>
               <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 4px;">Target Siklus Bull 2028–2029: <b>$200k+</b></div>
             </div>
           </div>
@@ -2479,20 +2479,20 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=10.7"></script>
-  <script src="src/js/api.js?v=10.7"></script>
-  <script src="src/js/ta.js?v=10.7"></script>
-  <script src="src/js/impact.js?v=10.7"></script>
-  <script src="src/js/macro.js?v=10.7"></script>
-  <script src="src/js/macro-news.js?v=10.7"></script>
-  <script src="src/js/contrarian.js?v=10.7"></script>
-  <script src="src/js/ephemeris.js?v=10.7"></script>
-  <script src="src/js/astronacci.js?v=10.7"></script>
-  <script src="src/js/idx-astronacci.js?v=10.7"></script>
-  <script src="src/js/warroom.js?v=10.7"></script>
-  <script src="src/js/whale-radar.js?v=10.7"></script>
-  <script src="src/js/cycle.js?v=10.7"></script>
-  <script src="src/js/app.js?v=10.7"></script>
+  <script src="src/js/auth.js?v=10.9"></script>
+  <script src="src/js/api.js?v=10.9"></script>
+  <script src="src/js/ta.js?v=10.9"></script>
+  <script src="src/js/impact.js?v=10.9"></script>
+  <script src="src/js/macro.js?v=10.9"></script>
+  <script src="src/js/macro-news.js?v=10.9"></script>
+  <script src="src/js/contrarian.js?v=10.9"></script>
+  <script src="src/js/ephemeris.js?v=10.9"></script>
+  <script src="src/js/astronacci.js?v=10.9"></script>
+  <script src="src/js/idx-astronacci.js?v=10.9"></script>
+  <script src="src/js/warroom.js?v=10.9"></script>
+  <script src="src/js/whale-radar.js?v=10.9"></script>
+  <script src="src/js/cycle.js?v=10.9"></script>
+  <script src="src/js/app.js?v=10.9"></script>
 
   <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
   <script>
@@ -3513,7 +3513,7 @@
         exportSyncFile(msgId = 'tm-sync-status-msg') {
           const fileObj = {
             app: 'TradeMaster',
-            version: 'v10.7',
+            version: 'v10.9',
             exportedAt: new Date().toISOString(),
             syncCode: this.exportSyncCode(),
             payload: this.buildSyncPayload()

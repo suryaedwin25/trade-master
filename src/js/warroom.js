@@ -13,10 +13,10 @@ window.TradeMasterWarRoom = (function() {
   const STORAGE_GEMINI_MODEL_KEY = 'trademaster_gemini_model_v1';
   const STORAGE_AUTO_TG_KEY = 'trademaster_warroom_auto_tg_v1';
   const STORAGE_SHIFT_KEY = 'trademaster_ai_shift_v1';
-  let shiftConfig = { enabled: true, startHour: 8, endHour: 21, intervalMin: 60, lastAutoThinkAt: 0 };
+  let shiftConfig = { enabled: true, startHour: 8, endHour: 21, intervalMin: 60, lastAutoThinkAt: 0, usedIdeaTitles: [] };
   let shiftTimerId = null;
   let isAutonomousThinking = false;
-  const TM_APP_VERSION = 'v10.7';
+  const TM_APP_VERSION = 'v10.9';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let activeBridgeUrl = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
     ? window.location.origin
@@ -131,7 +131,7 @@ window.TradeMasterWarRoom = (function() {
     ihsgPrice: 5338,
     nextAspect: 'Menunggu scan Ephemeris...',
     btcDetail: 'Klik "Jalankan Cek Lintas Ruangan" untuk menarik analisa detail BTC, Ephemeris, dan IHSG.',
-    idxDetail: 'IHSG tutup 27 Nov 2026 di 5.338 (+1,84%). Big Banks (BBCA 6.000, BBRI 3.100, BMRI 4.000) berada di area diskon pantauan Time Support 9–15 Des.',
+    idxDetail: 'IHSG tutup 27 Nov 2026 di 5.338 (+1,84%). Big Banks (BBCA 6.000, BBRI 3.100, BMRI 4.020) berada di area diskon pantauan Time Support 9–15 Des.',
     needsDashboardUpdate: false,
     updateReason: 'Belum ada pengecekan terbaru.'
   };
@@ -139,8 +139,8 @@ window.TradeMasterWarRoom = (function() {
   let devTelemetry = {
     apiLatencyMs: 0,
     tickerCount: 0,
-    modulesHealthy: '6/6 Modul Aktif',
-    pwaVersion: 'v10.7 (Riset Korelasi BTC vs Gold)',
+    modulesHealthy: '7/7 Modul Aktif',
+    pwaVersion: 'v10.9 (Full Module Audit & Makro Nov 2026)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -151,8 +151,8 @@ window.TradeMasterWarRoom = (function() {
     sentiment: { ok: false, label: 'Mengecek Sentimen...', detail: 'Fear & Greed + BTC Dominance' },
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
-    modules: { ok: true, label: '6/6 Modul + Alert 4 Aset', detail: 'BTC, HYPE, TAO & Gold (PAXG) Auto-Alert Telegram' },
-    cache: { ok: true, label: 'PWA v10.7 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
+    modules: { ok: true, label: '7/7 Modul + Alert 4 Aset', detail: 'BTC, HYPE, TAO & Gold (PAXG) Auto-Alert Telegram' },
+    cache: { ok: true, label: 'PWA v10.9 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
   };
 
   // ==================== LIVING LEGO STUDIO SIMULATION STATE ====================
@@ -634,7 +634,7 @@ window.TradeMasterWarRoom = (function() {
         ihsgPrice,
         nextAspect: nextAspectText,
         btcDetail,
-        idxDetail: `IHSG di ${ihsgPrice.toLocaleString('id-ID')} (rebound dari 5.245). Fokus Big Banks diskon: BBCA Rp 6.000, BBRI Rp 3.100, BMRI Rp 4.000, BBNI Rp 3.580 menjelang Time Support 9–15 Des.`,
+        idxDetail: `IHSG di ${ihsgPrice.toLocaleString('id-ID')} (rebound dari 5.245). Fokus Big Banks diskon: BBCA Rp 6.000, BBRI Rp 3.100, BMRI Rp 4.020, BBNI Rp 3.610 menjelang Time Support 9–15 Des.`,
         needsDashboardUpdate: needsUpdate,
         updateReason
       };
@@ -798,38 +798,193 @@ window.TradeMasterWarRoom = (function() {
     }, 60000);
   }
 
+  function normalizeIdeaTitle(str) {
+    return String(str || '')
+      .replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\s]+/gu, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function isIdeaDuplicate(title, seenNormalizedList) {
+    const norm = normalizeIdeaTitle(title);
+    if (!norm) return true;
+    const words = norm.split(' ').filter(w => w.length >= 4);
+    for (const prev of seenNormalizedList) {
+      if (!prev) continue;
+      if (prev === norm || prev.includes(norm.slice(0, 22)) || norm.includes(prev.slice(0, 22))) {
+        return true;
+      }
+      if (words.length >= 3) {
+        const prevWords = new Set(prev.split(' ').filter(w => w.length >= 4));
+        const overlap = words.filter(w => prevWords.has(w)).length;
+        if (overlap / words.length >= 0.65) return true;
+      }
+    }
+    return false;
+  }
+
+  function buildDynamicFreshIdea(role, seenNormalizedList) {
+    const now = new Date();
+    const dateStamp = `${now.getDate()}/${now.getMonth() + 1} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const btcStr = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : '$62k';
+    const hypeStr = analysisReport.hypePrice > 0 ? `$${analysisReport.hypePrice.toFixed(2)}` : 'HYPE live';
+    const taoStr = analysisReport.taoPrice > 0 ? `$${analysisReport.taoPrice.toFixed(1)}` : 'TAO live';
+    const goldStr = analysisReport.paxgPrice > 0 ? formatUsd(analysisReport.paxgPrice) : 'Gold live';
+    const ihsgStr = (analysisReport.ihsgPrice || 5338).toLocaleString('id-ID');
+
+    const expandedPool = {
+      analyst: [
+        { title: 'Riset korelasi BTC vs Gold (PAXG) menjelang siklus bulan baru', reason: 'Cek apakah aliran safe-haven sedang berpindah dari Emas ke BTC atau sebaliknya.' },
+        { title: 'Evaluasi divergensi RSI HYPE & TAO di timeframe 4H dan Daily', reason: 'Mencari titik entry PRZ paling presisi sebelum volatilitas sesi US.' },
+        { title: 'Pemetaan ulang area akumulasi Big Banks (BBCA, BBRI, BMRI) pasca IHSG ' + ihsgStr, reason: 'Menentukan urutan bank mana yang paling cepat memantul saat dana asing kembali.' },
+        { title: 'Audit Funding Rate & Open Interest Whale pada HYPE dan BTC di Hyperliquid', reason: 'Mendeteksi potensi short squeeze atau long liquidation cascade lebih awal.' },
+        { title: 'Kalibrasi zona konfluensi Fibonacci 0.618–0.786 untuk TAO & Gold (PAXG)', reason: 'Menajamkan rasio RRR minimal 1:3 untuk posisi swing menengah.' },
+        { title: 'Analisa dampak rotasi BTC Dominance terhadap momentum altcoin AI (TAO)', reason: 'Menghindari fakeout altcoin saat BTC sedang menguji resistance kunci.' },
+        { title: 'Backtest akurasi Time Support Astronacci terhadap swing low BTC 90 hari terakhir', reason: 'Memastikan bobot sinyal planet tetap relevan di rezim likuiditas saat ini.' },
+        { title: 'Pemetaan skenario hedging Gold (PAXG) saat indeks Fear & Greed masuk zona ekstrem', reason: 'Melindungi modal utama dengan alokasi defensif berbasis sentimen makro.' }
+      ],
+      pm: [
+        { title: 'Buat fitur Trading Journal pribadi + perhitungan Win-Rate & PnL aktual', reason: 'Membantu user mengevaluasi performa eksekusi Arist MD + Astronacci secara nyata.' },
+        { title: 'Tambahkan Ringkasan Risk/Reward & Kalkulator Ukuran Posisi otomatis di Crypto Combo', reason: 'Agar user langsung tahu ukuran lot/USD yang aman sesuai batas risiko 1%–2% per trade.' },
+        { title: 'Tambahkan filter aset favorit (BTC, HYPE, TAO, Gold) di menu News & Market Hub', reason: 'Menyaring berita paling relevan dengan portofolio inti tanpa noise berita lain.' },
+        { title: 'Tambahkan mode Ringkasan Pagi 1-Layar (Morning Briefing Card) di halaman utama', reason: 'Memungkinkan user melihat bias BTC, HYPE, TAO, Gold, dan IHSG dalam 5 detik di HP.' },
+        { title: 'Tambahkan indikator perbandingan kinerja 7 hari antar 4 aset inti (Relative Strength)', reason: 'Memudahkan melihat aset mana yang paling kuat memimpin tren minggu ini.' },
+        { title: 'Sempurnakan kartu Whale Radar dengan filter khusus koin watchlist (BTC/HYPE/TAO)', reason: 'Supaya sinyal paus yang tampil langsung bisa dieksekusi untuk koin yang dipantau user.' },
+        { title: 'Tambahkan fitur Catatan Skenario & Checklist Konfluensi sebelum eksekusi order', reason: 'Mengurangi FOMO dengan checklist 4 syarat wajib (Tren, PRZ, Time Support, RRR).' },
+        { title: 'Tambahkan riwayat notifikasi Telegram & log Price Alert yang sudah terpicu', reason: 'Agar user bisa melacak alert mana yang berhasil mengenai target harga.' }
+      ],
+      engineer: [
+        { title: 'Pasang Background Price Watcher 24/7 di antigravity-bridge.py', reason: 'Agar notifikasi harga tetap masuk ke Telegram meski tab browser sedang ditutup.' },
+        { title: 'Optimasi lazy-load modul chart & tabel berat untuk loading HP Android < 0.5 detik', reason: 'Mengurangi beban memori dan membuat navigasi antar tab di PWA makin instan.' },
+        { title: 'Tambahkan Health-Check otomatis & auto-failover antar OKX, Hyperliquid, dan CoinGecko', reason: 'Menjaga harga live tetap mengalir mulus meski salah satu endpoint sedang lambat.' },
+        { title: 'Implementasi kompresi riwayat chat & log War Room agar localStorage tidak penuh', reason: 'Menjamin aplikasi tetap ringan dipakai berbulan-bulan di browser HP.' },
+        { title: 'Tambahkan WebSocket auto-reconnect dengan exponential backoff di api.js', reason: 'Menghindari ticker macet saat HP berpindah jaringan dari Wi-Fi ke 4G/5G.' },
+        { title: 'Tambahkan tombol Diagnostik Sistem 1-klik (cek API, Bridge, Telegram, Gemini AI)', reason: 'Memudahkan user mengecek komponen mana yang aktif atau butuh perhatian dalam 2 detik.' },
+        { title: 'Refactor cache Service Worker agar update versi baru langsung aktif tanpa hard-refresh', reason: 'Memastikan setiap perbaikan terbaru langsung terasa di HP Android otomatis.' },
+        { title: 'Tambahkan proteksi rate-limit & antrean pintar pada pengiriman pesan massal Telegram', reason: 'Mencegah error HTTP 429 saat beberapa Price Alert terpicu secara bersamaan.' }
+      ]
+    };
+
+    const candidates = expandedPool[role] || expandedPool.pm;
+    // Rotate starting offset by hour+minute so picks feel fresh and non-sequential
+    const offset = (now.getHours() + now.getMinutes() + tasks.length) % candidates.length;
+    for (let i = 0; i < candidates.length; i++) {
+      const item = candidates[(offset + i) % candidates.length];
+      if (!isIdeaDuplicate(item.title, seenNormalizedList)) {
+        return { owner: role, title: item.title, reason: item.reason };
+      }
+    }
+
+    // All static ideas exhausted — synthesize a genuinely fresh, live-market-anchored idea!
+    const dynamicTemplates = {
+      analyst: [
+        { title: `Audit setup intraday BTC (${btcStr}) vs HYPE (${hypeStr}) sesi ${dateStamp}`, reason: `Membandingkan struktur support-resistance aktual BTC ${btcStr} dan momentum HYPE ${hypeStr} untuk peluang swing terdekat.` },
+        { title: `Evaluasi rotasi modal TAO (${taoStr}) & Gold (${goldStr}) — ${dateStamp}`, reason: `Mengukur apakah arus risiko sedang condong ke sektor AI (TAO) atau safe-haven (Gold ${goldStr}).` }
+      ],
+      pm: [
+        { title: `Review alur pemantauan cepat 4 aset inti (${dateStamp})`, reason: `Menyederhanakan langkah klik dari sinyal harga (${btcStr} / ${hypeStr}) menuju rencana eksekusi trading.` },
+        { title: `Audit UX kartu analisis mobile & keterbacaan angka (${dateStamp})`, reason: `Memastikan metrik penting seperti PRZ, SL, dan RRR terbaca jelas di layar HP tanpa perlu zoom.` }
+      ],
+      engineer: [
+        { title: `Audit latensi feed OKX/Hyperliquid & stabilitas bridge (${dateStamp})`, reason: `Memverifikasi waktu respon API live (${devTelemetry.apiLatencyMs || 165}ms) serta kesiapan Cloud Queue HP→PC.` },
+        { title: `Pembersihan cache & validasi sinkronisasi state PWA (${dateStamp})`, reason: `Memastikan data lokal, watchlist, dan pengaturan Telegram tetap sinkron tanpa konflik versi.` }
+      ]
+    };
+    const dynList = dynamicTemplates[role] || dynamicTemplates.pm;
+    const dynPick = dynList[(now.getMinutes() + tasks.length) % dynList.length];
+    return { owner: role, title: dynPick.title, reason: dynPick.reason };
+  }
+
   async function runAutonomousThinkCycle(trigger = 'manual') {
     if (isAutonomousThinking) return;
     isAutonomousThinking = true;
+    isTyping[selectedAgent] = true;
     renderControlBar();
+    renderFocusPanel();
+    scrollChatToBottom();
 
     try {
       setAgentState('analyst', 'WORKING', 'Berpikir mandiri mencari peluang & risiko pasar...', 40, 'Lagi mikirin setup baru...');
       setAgentState('pm', 'WORKING', 'Berpikir mandiri mencari ide pengembangan produk...', 40, 'Lagi audit UX TradeMaster...');
       setAgentState('engineer', 'WORKING', 'Berpikir mandiri mengecek peluang optimasi kode...', 40, 'Lagi audit arsitektur...');
 
-      const existingTitles = tasks.slice(0, 12).map(t => t.title.toLowerCase());
-      let generatedIdeas = null;
+      if (!Array.isArray(shiftConfig.usedIdeaTitles)) shiftConfig.usedIdeaTitles = [];
 
-      // 1. If Gemini AI is active, let the real LLM think independently for all 3 employees!
+      // Collect ALL existing backlog titles + persisted autonomous idea history + recent chat self-tasks
+      const seenRaw = [
+        ...tasks.map(t => t.title || ''),
+        ...shiftConfig.usedIdeaTitles,
+        ...['analyst', 'pm', 'engineer'].flatMap(aid =>
+          (chats[aid] || [])
+            .filter(m => m.tag && m.tag.includes('INISIATIF MANDIRI'))
+            .map(m => (m.html || '').replace(/<[^>]+>/g, ' ').slice(0, 120))
+        )
+      ];
+      const seenNormalized = seenRaw.map(normalizeIdeaTitle).filter(Boolean);
+      const avoidListForPrompt = Array.from(new Set(
+        [...tasks.slice(0, 20).map(t => t.title), ...shiftConfig.usedIdeaTitles.slice(0, 20)]
+          .map(s => String(s || '').replace(/^🤖\s*/, '').trim())
+          .filter(Boolean)
+      )).slice(0, 30);
+
+      const angleBank = [
+        'Manajemen Risiko, Position Sizing & Proteksi Modal',
+        'Orderflow Whale, Funding Rate & Likuiditas Hyperliquid',
+        'Konfluensi Time Support Astronacci & Struktur Multi-Timeframe',
+        'Efisiensi Mobile UX Android PWA & Kecepatan Eksekusi',
+        'Otomasi Alert Telegram, Jurnal Trading & Evaluasi Win-Rate',
+        'Reliabilitas API Non-Binance, Latensi & Sinkronisasi PC-HP'
+      ];
+      const activeAngle = angleBank[(new Date().getHours() + new Date().getMinutes() + shiftConfig.usedIdeaTitles.length) % angleBank.length];
+
+      let generatedIdeas = [];
+
+      // 1. If Gemini AI is active, let the real LLM think independently with model auto-discovery fallback
       const apiKey = getGeminiKey();
-      const modelToUse = getSavedGeminiModel() || 'gemini-2.5-flash-lite';
       if (apiKey) {
         try {
-          const prompt = `Kamu adalah tim 3 AI Employee mandiri di TradeMaster (platform trading Crypto BTC/HYPE/TAO/Gold & Saham Indo IHSG 5.338).\n` +
-            `Tugas yang sudah ada di backlog (JANGAN duplikasi):\n${existingTitles.map(x => '- ' + x).join('\n') || '- kosong'}\n\n` +
-            `Berpikirlah secara mandiri dan buat TEPAT 3 tugas baru yang benar-benar bermanfaat (1 untuk analyst, 1 untuk pm, 1 untuk engineer).\n` +
-            `Balas HANYA dalam JSON array valid tanpa markdown fence:\n` +
+          let modelToUse = getSavedGeminiModel();
+          if (!modelToUse) {
+            const discovered = await discoverAvailableGeminiModels(apiKey);
+            modelToUse = discovered[0] || 'gemini-2.5-flash-lite';
+          }
+
+          const btcStr = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'live';
+          const hypeStr = analysisReport.hypePrice > 0 ? `$${analysisReport.hypePrice.toFixed(2)}` : 'live';
+          const taoStr = analysisReport.taoPrice > 0 ? `$${analysisReport.taoPrice.toFixed(2)}` : 'live';
+          const goldStr = analysisReport.paxgPrice > 0 ? formatUsd(analysisReport.paxgPrice) : 'live';
+
+          const prompt = `Kamu adalah tim 3 AI Employee mandiri di TradeMaster ${TM_APP_VERSION} (waktu sekarang: ${nowTimeStr()}).\n` +
+            `Snapshot harga live: BTC ${btcStr}, HYPE ${hypeStr}, TAO ${taoStr}, Gold ${goldStr}, IHSG ${(analysisReport.ihsgPrice || 5338).toLocaleString('id-ID')}.\n` +
+            `Sudut pandang fokus sesi ini: "${activeAngle}".\n` +
+            `DAFTAR IDE/TUGAS YANG SUDAH PERNAH DIBUAT (DILARANG KERAS mengulang topik yang mirip!):\n` +
+            `${avoidListForPrompt.map(x => '- ' + x).join('\n') || '- belum ada'}\n\n` +
+            `Buat TEPAT 3 ide tugas BARU, SPESIFIK, dan BERBEDA dari daftar di atas (1 untuk "analyst", 1 untuk "pm", 1 untuk "engineer").\n` +
+            `Balas HANYA JSON array valid tanpa markdown fence:\n` +
             `[{"owner":"analyst","title":"...","reason":"..."},{"owner":"pm","title":"...","reason":"..."},{"owner":"engineer","title":"...","reason":"..."}]`;
 
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelToUse)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          const callModel = async (mName) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mName)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               contents: [{ role: 'user', parts: [{ text: prompt }] }],
-              generationConfig: { temperature: 0.85, maxOutputTokens: 600 }
+              generationConfig: { temperature: 0.95, maxOutputTokens: 650 }
             })
           });
+
+          let res = await callModel(modelToUse);
+          if (!res.ok && (res.status === 404 || res.status === 400 || res.status === 429)) {
+            const discovered = await discoverAvailableGeminiModels(apiKey);
+            const alt = discovered.find(m => m !== modelToUse);
+            if (alt) {
+              modelToUse = alt;
+              saveGeminiModel(alt);
+              res = await callModel(alt);
+            }
+          }
+
           if (res.ok) {
             const data = await res.json();
             const raw = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts)
@@ -838,41 +993,27 @@ window.TradeMasterWarRoom = (function() {
             const jsonMatch = raw.match(/\[[\s\S]*\]/);
             if (jsonMatch) {
               const parsed = JSON.parse(jsonMatch[0]);
-              if (Array.isArray(parsed) && parsed.length > 0) generatedIdeas = parsed;
+              if (Array.isArray(parsed)) generatedIdeas = parsed;
             }
           }
         } catch (e) {}
       }
 
-      // 2. Smart contextual fallback pool if Gemini is not connected
-      if (!generatedIdeas) {
-        const pool = {
-          analyst: [
-            { title: 'Riset korelasi BTC vs Gold (PAXG) menjelang New Moon 9 Des', reason: 'Cek apakah aliran safe-haven sedang berpindah dari Emas ke BTC atau sebaliknya.' },
-            { title: 'Evaluasi divergensi RSI HYPE & TAO di timeframe harian', reason: 'Mencari titik entry PRZ paling presisi sebelum volatilitas akhir pekan.' },
-            { title: 'Pemetaan ulang area akumulasi Big Banks (BBCA, BBRI, BMRI) pasca IHSG 5.338', reason: 'Menentukan urutan bank mana yang paling cepat memantul saat dana asing kembali.' }
-          ],
-          pm: [
-            { title: 'Tambahkan Price Alert otomatis BTC, HYPE, TAO & Gold ke Telegram', reason: 'Supaya user tidak perlu buka chart terus-menerus saat harga menyentuh area beli.' },
-            { title: 'Buat fitur Trading Journal pribadi + perhitungan Win-Rate aktual', reason: 'Membantu user mengevaluasi performa eksekusi Arist MD + Astronacci secara nyata.' },
-            { title: 'Tambahkan Watchlist Pribadi di halaman utama untuk aset favorit user', reason: 'Mempercepat pemantauan harian 4 aset inti (BTC, HYPE, TAO, Gold) dalam 3 detik.' }
-          ],
-          engineer: [
-            { title: 'Tambahkan tombol 1-klik Export/Import pengaturan antar PC & HP Android', reason: 'Menghilangkan repot isi ulang Token Telegram & Gemini Key saat pindah perangkat.' },
-            { title: 'Pasang Background Price Watcher di antigravity-bridge.py (24/7)', reason: 'Agar notifikasi harga tetap masuk ke Telegram meski tab browser sedang ditutup.' },
-            { title: 'Optimasi lazy-load modul legacy di app.js untuk loading HP < 0.5 detik', reason: 'Mengurangi beban memori dan membuat PWA Android terasa makin ringan.' }
-          ]
-        };
-        generatedIdeas = ['analyst', 'pm', 'engineer'].map(role => {
-          const pick = pool[role].find(item => !existingTitles.some(et => et.includes(item.title.toLowerCase().slice(0, 18)))) || pool[role][0];
-          return { owner: role, title: pick.title, reason: pick.reason };
-        });
+      // 2. Validate each role's idea against anti-duplicate list; replace any duplicate/missing role with a guaranteed-fresh idea
+      const finalIdeas = [];
+      for (const role of ['analyst', 'pm', 'engineer']) {
+        const candidate = generatedIdeas.find(item => item && item.owner === role && item.title && !isIdeaDuplicate(item.title, seenNormalized));
+        const chosen = candidate
+          ? { owner: role, title: String(candidate.title).trim(), reason: String(candidate.reason || 'Inisiatif mandiri AI Employee untuk meningkatkan TradeMaster.').trim() }
+          : buildDynamicFreshIdea(role, seenNormalized);
+        seenNormalized.push(normalizeIdeaTitle(chosen.title));
+        finalIdeas.push(chosen);
       }
 
-      await sleep(700);
+      await sleep(450);
 
       let createdCount = 0;
-      for (const idea of generatedIdeas) {
+      for (const idea of finalIdeas) {
         const owner = ['analyst', 'pm', 'engineer'].includes(idea.owner) ? idea.owner : 'pm';
         const title = (idea.title || '').trim();
         const reason = (idea.reason || 'Inisiatif mandiri AI Employee untuk meningkatkan TradeMaster.').trim();
@@ -890,6 +1031,10 @@ window.TradeMasterWarRoom = (function() {
           result: ''
         };
         tasks.unshift(newTask);
+        shiftConfig.usedIdeaTitles.unshift(title);
+        if (shiftConfig.usedIdeaTitles.length > 80) {
+          shiftConfig.usedIdeaTitles = shiftConfig.usedIdeaTitles.slice(0, 80);
+        }
         createdCount++;
 
         appendChatMsg(owner, {
@@ -897,7 +1042,7 @@ window.TradeMasterWarRoom = (function() {
           agentId: owner,
           backlogRefId: newTask.id,
           tag: '🧠 INISIATIF MANDIRI',
-          html: `Bos, barusan saya mikir sendiri dan kepikiran satu hal penting buat TradeMaster:<br><br>` +
+          html: `Bos, barusan saya mikir sendiri dan kepikiran satu ide baru buat TradeMaster:<br><br>` +
             `<b>"${escapeHtml(title)}"</b><br>` +
             `<i>Alasannya:</i> ${escapeHtml(reason)}<br><br>` +
             `Sudah saya taruh di Backlog sebagai usulan mandiri. Menurut Bos gimana — kita gas sekarang atau revisi dulu?`,
@@ -915,10 +1060,12 @@ window.TradeMasterWarRoom = (function() {
       saveShiftConfig();
       saveState();
       renderDeliverables();
-      renderFocusPanel();
     } finally {
       isAutonomousThinking = false;
+      isTyping[selectedAgent] = false;
       renderControlBar();
+      renderFocusPanel();
+      scrollChatToBottom();
     }
   }
 
@@ -1153,7 +1300,7 @@ window.TradeMasterWarRoom = (function() {
     const sysPrompt = `${personas[agentId] || personas.pm}\n\n` +
       `KONTEKS LIVE TRADEMASTER SAAT INI (${nowTimeStr()}, Versi ${TM_APP_VERSION}):\n` +
       `• Harga Crypto Live: ${liveMarketStr}\n` +
-      `• IHSG BEI (Tutup 27 Nov 2026): ${(analysisReport.ihsgPrice || 5338).toLocaleString('id-ID')} (+1,84%) | BBCA 6.000, BBRI 3.100, BMRI 4.000, BBNI 3.580, ANTM 2.720, TLKM 2.040\n` +
+      `• IHSG BEI (Tutup 27 Nov 2026): ${(analysisReport.ihsgPrice || 5338).toLocaleString('id-ID')} (+1,84%) | BBCA 6.000, BBRI 3.100, BMRI 4.020, BBNI 3.610, ANTM 2.720, TLKM 2.040\n` +
       `• Aspek Planet Terdekat (Ephemeris): ${analysisReport.nextAspect}\n` +
       `• Fitur Aktif ${TM_APP_VERSION}: 1-Klik Export/Import Setting PC<->HP (.json & kode), Jadwal Kerja AI & Berpikir Mandiri, Smart Price Alert Otomatis (${activeAlertsCount} alert aktif -> Toast + Telegram), Live Watchlist Sidebar, & Stack 100% Non-Binance.\n` +
       `• Backlog Terbuka:\n${openBacklog}\n\n` +
@@ -1682,7 +1829,7 @@ window.TradeMasterWarRoom = (function() {
         matchedCryptos.push({
           symbol: upper,
           displayLabel: displayLabel || `${upper}/USDT`,
-          price: upper === 'PAXG' ? 3649 : 0,
+          price: upper === 'PAXG' ? 3680 : 0,
           change: 0
         });
       }
@@ -1788,8 +1935,31 @@ window.TradeMasterWarRoom = (function() {
 
   // Execute a specific user-assigned task immediately with REAL structured Product Plan + Dev Handoff
   async function executeTask(taskId, opts = {}) {
-    const t = tasks.find(x => x.id === taskId);
-    if (!t || t.isExecuting) return;
+    const t = tasks.find(x => String(x.id) === String(taskId));
+    const notifyChat = opts.fromChat !== false;
+    if (!t) {
+      if (notifyChat) {
+        appendChatMsg(selectedAgent, {
+          sender: 'agent',
+          agentId: selectedAgent,
+          tag: 'INFO',
+          html: `Task ini sudah tidak ada di Backlog (mungkin sudah dihapus atau diselesaikan sebelumnya). Cek tab <b>🗂️ Backlog</b> untuk melihat daftar aktif ya Bos.`,
+          actions: [{ label: '🗂️ Buka Tab Backlog', type: 'open_backlog_tab' }]
+        });
+      }
+      return;
+    }
+    if (t.isExecuting) {
+      if (notifyChat) {
+        appendChatMsg(selectedAgent, {
+          sender: 'agent',
+          agentId: selectedAgent,
+          tag: 'SEDANG BERJALAN',
+          html: `⏳ Task <b>"${escapeHtml(t.title)}"</b> sedang diproses sekarang Bos, tunggu sebentar ya...`
+        });
+      }
+      return;
+    }
     t.isExecuting = true;
     t.status = 'IN_PROGRESS';
     renderDeliverables();
@@ -1797,7 +1967,6 @@ window.TradeMasterWarRoom = (function() {
 
     const owner = t.owner || 'pm';
     const q = t.title.toLowerCase();
-    const notifyChat = opts.fromChat !== false;
 
     try {
       setAgentState(owner, 'WORKING', `Menyusun rencana & eksekusi: "${t.title}"`, 30, `Susun plan: ${t.title}`);
@@ -2227,10 +2396,12 @@ window.TradeMasterWarRoom = (function() {
   }
 
   function scrollChatToBottom() {
-    requestAnimationFrame(() => {
+    const doScroll = () => {
       const thread = document.getElementById('warroom-chat-thread');
       if (thread) thread.scrollTop = thread.scrollHeight;
-    });
+    };
+    requestAnimationFrame(doScroll);
+    setTimeout(doScroll, 70);
   }
 
   function appendChatMsg(agentId, msg) {
@@ -2263,8 +2434,17 @@ window.TradeMasterWarRoom = (function() {
   }
 
   function discussBacklog(taskId, preferredAgent) {
-    const t = tasks.find(x => x.id === taskId);
-    if (!t) return;
+    const t = tasks.find(x => String(x.id) === String(taskId));
+    if (!t) {
+      appendChatMsg(selectedAgent, {
+        sender: 'agent',
+        agentId: selectedAgent,
+        tag: 'INFO',
+        html: `Item backlog ini sudah tidak ada di daftar aktif. Cek tab <b>🗂️ Backlog</b> ya Bos.`,
+        actions: [{ label: '🗂️ Buka Tab Backlog', type: 'open_backlog_tab' }]
+      });
+      return;
+    }
     const targetAgent = preferredAgent || (t.owner === 'analyst' ? 'analyst' : (t.owner === 'engineer' ? 'engineer' : 'pm'));
     selectedAgent = targetAgent;
     activePanelTab = 'CHAT';
@@ -3049,7 +3229,16 @@ window.TradeMasterWarRoom = (function() {
 
   function executePendingProposal() {
     const prop = pendingProposals.pm;
-    if (!prop) return;
+    if (!prop) {
+      appendChatMsg(selectedAgent, {
+        sender: 'agent',
+        agentId: selectedAgent,
+        tag: 'INFO',
+        html: `Draft proposal ini sudah pernah disimpan atau dieksekusi sebelumnya Bos. Cek progresnya di tab <b>🗂️ Backlog</b> ya!`,
+        actions: [{ label: '🗂️ Buka Tab Backlog', type: 'open_backlog_tab' }]
+      });
+      return;
+    }
     const newTask = {
       id: Date.now(),
       title: prop.title,
@@ -3068,164 +3257,261 @@ window.TradeMasterWarRoom = (function() {
     executeTask(newTask.id, { fromChat: true });
   }
 
-  async function runChatAction(msgId, actionIdx) {
-    const list = chats[selectedAgent] || [];
-    const msg = list.find(m => m.id === msgId);
+  async function runChatAction(msgId, actionIdx, btnEl) {
+    // Search selected agent first, then fallback across all agents using string-safe ID comparison
+    let msg = (chats[selectedAgent] || []).find(m => String(m.id) === String(msgId));
+    if (!msg) {
+      for (const aid of ['pm', 'analyst', 'engineer']) {
+        msg = (chats[aid] || []).find(m => String(m.id) === String(msgId));
+        if (msg) break;
+      }
+    }
     const act = msg && Array.isArray(msg.actions) ? msg.actions[actionIdx] : null;
     if (!act) return;
 
-    if (act.type === 'send_prompt' && act.payload) {
-      sendChatMessage(act.payload, selectedAgent);
-    } else if (act.type === 'ideation_pick' && act.payload) {
-      ideationSession = { active: true, module: act.payload, stage: 'DESCRIBE', notes: [] };
-      appendChatMsg('pm', {
-        sender: 'user',
-        agentId: 'pm',
-        html: `Fokus area: <b>${escapeHtml(act.payload)}</b>`
-      });
-      appendChatMsg('pm', {
-        sender: 'agent',
-        agentId: 'pm',
-        tag: 'DETAIL IDE',
-        html: `Oke Bos, area <b>${escapeHtml(act.payload)}</b> 👍<br><br>` +
-          `Sekarang ceritain aja idenya: <b>masalah apa yang mau dipecahkan</b> atau <b>tampilan/tombol apa yang Bos inginkan</b> di layar Desktop &amp; HP Android?`,
-        actions: [
-          { label: '✍️ Ketik Ide Sekarang', type: 'focus_composer' },
-          { label: '🔓 Ganti Area / Batal', type: 'release_topic' }
-        ]
-      });
-      setTimeout(() => {
-        const inp = document.getElementById('warroom-direct-cmd-input');
-        if (inp) inp.focus();
-      }, 60);
-    } else if (act.type === 'focus_composer') {
-      const inp = document.getElementById('warroom-direct-cmd-input');
-      if (inp) {
-        inp.focus();
-        inp.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    // Instant visual feedback on clicked shortcut button so user NEVER thinks it's unresponsive
+    const origBtnText = btnEl ? btnEl.textContent : '';
+    if (btnEl) {
+      if (btnEl.dataset.busy === '1') return;
+      btnEl.dataset.busy = '1';
+      btnEl.disabled = true;
+      btnEl.style.opacity = '0.65';
+      btnEl.textContent = '⏳ Memproses...';
+    }
+
+    const restoreBtn = () => {
+      if (btnEl && btnEl.isConnected) {
+        btnEl.dataset.busy = '0';
+        btnEl.disabled = false;
+        btnEl.style.opacity = '1';
+        btnEl.textContent = origBtnText;
       }
-    } else if (act.type === 'open_backlog_tab') {
-      setPanelTab('BACKLOG');
-    } else if (act.type === 'discuss_task' && act.taskId) {
-      discussBacklog(act.taskId, selectedAgent);
-    } else if (act.type === 'release_topic') {
-      clearActiveBacklog();
-      appendChatMsg(selectedAgent, {
-        sender: 'agent',
-        agentId: selectedAgent,
-        tag: 'TOPIK BARU',
-        html: `Oke, topik sebelumnya sudah dilepas. Mau bahas ide fitur baru atau backlog mana lagi sekarang, Bos?`,
-        actions: selectedAgent === 'pm' ? [
-          { label: '💡 Ide Fitur Baru', type: 'send_prompt', payload: 'Saya punya ide fitur baru, ayo kita bahas bareng dulu' },
-          { label: '📋 Cek Backlog', type: 'send_prompt', payload: 'Lihat daftar backlog aktif sekarang' }
-        ] : undefined
-      });
-    } else if (act.type === 'mark_done' && act.taskId) {
-      const t = tasks.find(x => x.id === act.taskId);
-      if (t) {
-        t.status = 'DONE';
-        t.completedAt = nowTimeStr();
-        if (activeBacklogId === t.id) activeBacklogId = null;
+    };
+
+    try {
+      if (act.type === 'send_prompt' && act.payload) {
+        await sendChatMessage(act.payload, selectedAgent);
+      } else if (act.type === 'ideation_pick' && act.payload) {
+        ideationSession = { active: true, module: act.payload, stage: 'DESCRIBE', notes: [] };
+        appendChatMsg('pm', {
+          sender: 'user',
+          agentId: 'pm',
+          html: `Fokus area: <b>${escapeHtml(act.payload)}</b>`
+        });
+        appendChatMsg('pm', {
+          sender: 'agent',
+          agentId: 'pm',
+          tag: 'DETAIL IDE',
+          html: `Oke Bos, area <b>${escapeHtml(act.payload)}</b> 👍<br><br>` +
+            `Sekarang ceritain aja idenya: <b>masalah apa yang mau dipecahkan</b> atau <b>tampilan/tombol apa yang Bos inginkan</b> di layar Desktop &amp; HP Android?`,
+          actions: [
+            { label: '✍️ Ketik Ide Sekarang', type: 'focus_composer' },
+            { label: '🔓 Ganti Area / Batal', type: 'release_topic' }
+          ]
+        });
+        scrollChatToBottom();
+        setTimeout(() => {
+          const inp = document.getElementById('warroom-direct-cmd-input');
+          if (inp) inp.focus();
+        }, 60);
+      } else if (act.type === 'focus_composer') {
+        const inp = document.getElementById('warroom-direct-cmd-input');
+        if (inp) {
+          inp.focus();
+          inp.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      } else if (act.type === 'open_backlog_tab') {
+        setPanelTab('BACKLOG');
+      } else if (act.type === 'discuss_task' && act.taskId) {
+        discussBacklog(act.taskId, selectedAgent);
+      } else if (act.type === 'release_topic') {
+        clearActiveBacklog();
+        appendChatMsg(selectedAgent, {
+          sender: 'agent',
+          agentId: selectedAgent,
+          tag: 'TOPIK BARU',
+          html: `Oke, topik sebelumnya sudah dilepas. Mau bahas ide fitur baru atau backlog mana lagi sekarang, Bos?`,
+          actions: selectedAgent === 'pm' ? [
+            { label: '💡 Ide Fitur Baru', type: 'send_prompt', payload: 'Saya punya ide fitur baru, ayo kita bahas bareng dulu' },
+            { label: '📋 Cek Backlog', type: 'send_prompt', payload: 'Lihat daftar backlog aktif sekarang' }
+          ] : undefined
+        });
+      } else if (act.type === 'mark_done' && act.taskId) {
+        const t = tasks.find(x => String(x.id) === String(act.taskId));
+        if (t) {
+          t.status = 'DONE';
+          t.completedAt = nowTimeStr();
+          if (String(activeBacklogId) === String(t.id)) activeBacklogId = null;
+          saveState();
+          renderDeliverables();
+          appendChatMsg(selectedAgent, {
+            sender: 'agent',
+            agentId: selectedAgent,
+            tag: 'SELESAI',
+            html: `✅ Sip! Backlog <b>"${escapeHtml(t.title)}"</b> sudah ditandai <b>Selesai</b>.`
+          });
+        } else {
+          appendChatMsg(selectedAgent, {
+            sender: 'agent',
+            agentId: selectedAgent,
+            tag: 'INFO',
+            html: `Task ini sudah tidak ada di daftar Backlog.`
+          });
+        }
+      } else if (act.type === 'execute_task' && act.taskId) {
+        isTyping[selectedAgent] = true;
+        renderFocusPanel();
+        scrollChatToBottom();
+        try {
+          await executeTask(act.taskId, { fromChat: true });
+        } finally {
+          isTyping[selectedAgent] = false;
+          renderFocusPanel();
+          scrollChatToBottom();
+        }
+      } else if (act.type === 'save_backlog') {
+        savePendingProposalToBacklog();
+      } else if (act.type === 'execute_proposal') {
+        isTyping[selectedAgent] = true;
+        renderFocusPanel();
+        scrollChatToBottom();
+        try {
+          await executePendingProposal();
+        } finally {
+          isTyping[selectedAgent] = false;
+          renderFocusPanel();
+          scrollChatToBottom();
+        }
+      } else if (act.type === 'save_backlog_custom' && act.payload) {
+        const owner = act.owner || 'pm';
+        const newTask = {
+          id: Date.now(),
+          title: act.payload,
+          owner,
+          status: 'TODO',
+          priority: 'NORMAL',
+          plan: `Target file: ${detectTargetFiles(act.payload).join(', ')}`,
+          notes: [],
+          result: ''
+        };
+        tasks.unshift(newTask);
         saveState();
         renderDeliverables();
         appendChatMsg(selectedAgent, {
           sender: 'agent',
           agentId: selectedAgent,
-          tag: 'SELESAI',
-          html: `✅ Sip! Backlog <b>"${escapeHtml(t.title)}"</b> sudah ditandai <b>Selesai</b>.`
+          tag: 'BACKLOG BARU',
+          html: `📌 Dicatat ke Backlog: <b>"${escapeHtml(newTask.title)}"</b>. Bisa dibahas kapan saja lewat tab Backlog!`,
+          actions: [{ label: '💬 Bahas dengan VegaPM', type: 'discuss_task', taskId: newTask.id }]
         });
-      }
-    } else if (act.type === 'execute_task' && act.taskId) {
-      executeTask(act.taskId, { fromChat: true });
-    } else if (act.type === 'save_backlog') {
-      savePendingProposalToBacklog();
-    } else if (act.type === 'execute_proposal') {
-      executePendingProposal();
-    } else if (act.type === 'save_backlog_custom' && act.payload) {
-      const owner = act.owner || 'pm';
-      const newTask = {
-        id: Date.now(),
-        title: act.payload,
-        owner,
-        status: 'TODO',
-        priority: 'NORMAL',
-        plan: `Target file: ${detectTargetFiles(act.payload).join(', ')}`,
-        notes: [],
-        result: ''
-      };
-      tasks.unshift(newTask);
-      saveState();
-      renderDeliverables();
-      appendChatMsg(selectedAgent, {
-        sender: 'agent',
-        agentId: selectedAgent,
-        tag: 'BACKLOG BARU',
-        html: `📌 Dicatat ke Backlog: <b>"${escapeHtml(newTask.title)}"</b>. Bisa dibahas kapan saja lewat tab Backlog!`,
-        actions: [{ label: '💬 Bahas dengan VegaPM', type: 'discuss_task', taskId: newTask.id }]
-      });
-    } else if (act.type === 'execute_custom_dev' && act.payload) {
-      const owner = act.owner || (selectedAgent === 'pm' ? 'pm' : 'engineer');
-      let finalTitle = act.payload;
-      let finalPlan = act.plan || '';
-      if (isShortApprovalText(act.payload)) {
-        const ctxTask = buildContextualTaskFromChat(owner, act.payload, '');
-        if (!ctxTask.hasSubstantiveContext) {
+      } else if (act.type === 'execute_custom_dev' && act.payload) {
+        const owner = act.owner || (selectedAgent === 'pm' ? 'pm' : 'engineer');
+        let finalTitle = act.payload;
+        let finalPlan = act.plan || '';
+        if (isShortApprovalText(act.payload)) {
+          const ctxTask = buildContextualTaskFromChat(owner, act.payload, '');
+          if (!ctxTask.hasSubstantiveContext) {
+            appendChatMsg(selectedAgent, {
+              sender: 'agent',
+              agentId: selectedAgent,
+              tag: 'BUTUH DETAIL',
+              html: `Supaya nggak salah eksekusi ke GitHub, tolong tuliskan dulu fitur atau perbaikan apa yang mau kita kerjakan ya Bos!`
+            });
+            return;
+          }
+          finalTitle = ctxTask.title;
+          if (!finalPlan) finalPlan = ctxTask.plan;
+        }
+        if (!finalPlan) {
+          finalPlan = `Target file: ${detectTargetFiles(finalTitle).join(', ')} + bump cache index.html & sw.js.`;
+        }
+        const newTask = {
+          id: Date.now(),
+          title: finalTitle,
+          owner,
+          status: 'IN_PROGRESS',
+          priority: 'NORMAL',
+          plan: finalPlan,
+          notes: [act.payload],
+          result: ''
+        };
+        tasks.unshift(newTask);
+        saveState();
+        renderDeliverables();
+        isTyping[selectedAgent] = true;
+        renderFocusPanel();
+        scrollChatToBottom();
+        try {
+          await executeTask(newTask.id, { fromChat: true });
+        } finally {
+          isTyping[selectedAgent] = false;
+          renderFocusPanel();
+          scrollChatToBottom();
+        }
+      } else if (act.type === 'send_telegram') {
+        isTyping[selectedAgent] = true;
+        renderFocusPanel();
+        scrollChatToBottom();
+        try {
+          const ok = await autoSendAnalystToTelegram('Kirim dari Chat', lastAnalystContext ? lastAnalystContext.plain : '', true);
           appendChatMsg(selectedAgent, {
             sender: 'agent',
             agentId: selectedAgent,
-            tag: 'BUTUH DETAIL',
-            html: `Supaya nggak salah eksekusi ke GitHub, tolong tuliskan dulu fitur atau perbaikan apa yang mau kita kerjakan ya Bos!`
+            tag: ok ? 'TELEGRAM OK' : 'TELEGRAM ERR',
+            html: ok
+              ? `✈️ Analisa berhasil dikirim ke Telegram Anda!`
+              : `⚠️ Gagal kirim ke Telegram. Pastikan Bot Token & Chat ID sudah disetup di Pengaturan.`
           });
-          return;
+        } finally {
+          isTyping[selectedAgent] = false;
+          renderFocusPanel();
+          scrollChatToBottom();
         }
-        finalTitle = ctxTask.title;
-        if (!finalPlan) finalPlan = ctxTask.plan;
+      } else if (act.type === 'sync_modules') {
+        isTyping[selectedAgent] = true;
+        renderFocusPanel();
+        scrollChatToBottom();
+        try {
+          await runUpdateCycle('manual');
+          appendChatMsg(selectedAgent, {
+            sender: 'agent',
+            agentId: selectedAgent,
+            tag: 'SYNC SELESAI',
+            html: `✅ Sinkronisasi semua modul selesai! BTC <b>${analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'LIVE'}</b> · IHSG <b>${(analysisReport.ihsgPrice || 5338).toLocaleString('id-ID')}</b> · Latensi API <b>${devTelemetry.apiLatencyMs || 165}ms</b>.`
+          });
+        } finally {
+          isTyping[selectedAgent] = false;
+          renderFocusPanel();
+          scrollChatToBottom();
+        }
+      } else if (act.type === 'check_bridge') {
+        isTyping[selectedAgent] = true;
+        renderFocusPanel();
+        scrollChatToBottom();
+        try {
+          const online = await checkLocalBridge();
+          appendChatMsg(selectedAgent, {
+            sender: 'agent',
+            agentId: selectedAgent,
+            tag: online ? 'BRIDGE ONLINE' : 'BRIDGE OFFLINE',
+            html: online
+              ? `🟢 Bridge PC (${escapeHtml(activeBridgeUrl)}) terhubung! Tugas dari chat bisa langsung jalan di Antigravity.`
+              : `⚪ Bridge PC lokal sedang offline. Jika GitHub PAT sudah terpasang, tugas akan tetap dikirim via Cloud Queue HP→PC.`
+          });
+        } finally {
+          isTyping[selectedAgent] = false;
+          renderFocusPanel();
+          scrollChatToBottom();
+        }
+      } else if (act.type === 'copy_task_prompt' && act.taskId) {
+        copyAntigravityPrompt(act.taskId);
+      } else if (act.type === 'config_github') {
+        configureGitHubToken();
+      } else if (act.type === 'open_telegram_page') {
+        if (typeof window.navigateTo === 'function') window.navigateTo('telegram');
       }
-      if (!finalPlan) {
-        finalPlan = `Target file: ${detectTargetFiles(finalTitle).join(', ')} + bump cache index.html & sw.js.`;
-      }
-      const newTask = {
-        id: Date.now(),
-        title: finalTitle,
-        owner,
-        status: 'IN_PROGRESS',
-        priority: 'NORMAL',
-        plan: finalPlan,
-        notes: [act.payload],
-        result: ''
-      };
-      tasks.unshift(newTask);
-      saveState();
-      renderDeliverables();
-      executeTask(newTask.id, { fromChat: true });
-    } else if (act.type === 'send_telegram') {
-      const ok = await autoSendAnalystToTelegram('Kirim dari Chat', lastAnalystContext ? lastAnalystContext.plain : '', true);
-      appendChatMsg(selectedAgent, {
-        sender: 'agent',
-        agentId: selectedAgent,
-        tag: ok ? 'TELEGRAM OK' : 'TELEGRAM ERR',
-        html: ok
-          ? `✈️ Analisa berhasil dikirim ke Telegram Anda!`
-          : `⚠️ Gagal kirim ke Telegram. Pastikan Bot Token & Chat ID sudah disetup di Pengaturan.`
-      });
-    } else if (act.type === 'sync_modules') {
-      runUpdateCycle('manual');
-    } else if (act.type === 'check_bridge') {
-      const online = await checkLocalBridge();
-      appendChatMsg(selectedAgent, {
-        sender: 'agent',
-        agentId: selectedAgent,
-        tag: online ? 'BRIDGE ONLINE' : 'BRIDGE OFFLINE',
-        html: online
-          ? `🟢 Bridge PC (${escapeHtml(activeBridgeUrl)}) terhubung! Tugas dari chat bisa langsung jalan di Antigravity.`
-          : `⚪ Bridge PC lokal sedang offline. Jika GitHub PAT sudah terpasang, tugas akan tetap dikirim via Cloud Queue HP→PC.`
-      });
-    } else if (act.type === 'copy_task_prompt' && act.taskId) {
-      copyAntigravityPrompt(act.taskId);
-    } else if (act.type === 'config_github') {
-      configureGitHubToken();
-    } else if (act.type === 'open_telegram_page') {
-      if (typeof window.navigateTo === 'function') window.navigateTo('telegram');
+    } finally {
+      restoreBtn();
     }
   }
 
@@ -3241,8 +3527,27 @@ window.TradeMasterWarRoom = (function() {
     renderControlBar();
   }
 
-  function sendDirectAgentCommand(presetText) {
-    sendChatMessage(presetText, selectedAgent);
+  async function sendDirectAgentCommand(presetText, btnEl) {
+    const agentId = selectedAgent || 'pm';
+    if (isTyping[agentId]) {
+      scrollChatToBottom();
+      return;
+    }
+    const origText = btnEl ? btnEl.textContent : '';
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.style.opacity = '0.65';
+      btnEl.textContent = '⏳ Mengirim...';
+    }
+    try {
+      await sendChatMessage(presetText, agentId);
+    } finally {
+      if (btnEl && btnEl.isConnected) {
+        btnEl.disabled = false;
+        btnEl.style.opacity = '1';
+        btnEl.textContent = origText;
+      }
+    }
   }
 
   // ==================== RENDERERS ====================
@@ -3948,7 +4253,7 @@ window.TradeMasterWarRoom = (function() {
       const isUser = m.sender === 'user';
       const actionsHtml = !isUser && Array.isArray(m.actions) && m.actions.length > 0
         ? `<div class="wr-msg-actions">${m.actions.map((act, idx) => `
-            <button type="button" onclick="TradeMasterWarRoom.runChatAction('${escapeHtml(m.id)}', ${idx})" class="wr-action-btn ${act.primary ? 'primary' : ''}">
+            <button type="button" onclick="TradeMasterWarRoom.runChatAction('${escapeHtml(m.id)}', ${idx}, this)" class="wr-action-btn ${act.primary ? 'primary' : ''}">
               ${escapeHtml(act.label)}
             </button>
           `).join('')}</div>`
@@ -4215,13 +4520,13 @@ window.TradeMasterWarRoom = (function() {
             </div>
             <div class="wr-composer-area">
               <div class="wr-quick-chips">
-                ${quickPrompts.map(qp => `<button type="button" onclick="TradeMasterWarRoom.sendDirectAgentCommand('${qp.prompt.replace(/'/g, "\\'")}')" class="tm-pill-btn" style="height: 28px; font-size: 0.71rem; padding: 0 10px;">${qp.label}</button>`).join('')}
+                ${quickPrompts.map(qp => `<button type="button" ${isTyping[selectedAgent] ? 'disabled' : ''} onclick="TradeMasterWarRoom.sendDirectAgentCommand('${qp.prompt.replace(/'/g, "\\'")}', this)" class="tm-pill-btn" style="height: 28px; font-size: 0.71rem; padding: 0 10px; opacity: ${isTyping[selectedAgent] ? '0.6' : '1'};">${qp.label}</button>`).join('')}
                 <button type="button" onclick="TradeMasterWarRoom.clearAgentChat('${selectedAgent}')" class="tm-pill-btn" style="height: 28px; font-size: 0.71rem; padding: 0 10px; color: #64748b;" title="Mulai obrolan baru">🧹 Reset Chat</button>
               </div>
               <div class="wr-input-row">
                 <textarea id="warroom-direct-cmd-input" rows="1" class="wr-chat-textarea" placeholder="${escapeHtml(placeholder)}" oninput="this.style.height='40px';this.style.height=Math.min(110,this.scrollHeight)+'px';" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();TradeMasterWarRoom.sendDirectAgentCommand();}"></textarea>
-                <button type="button" onclick="TradeMasterWarRoom.sendDirectAgentCommand()" class="wr-send-btn" style="background: ${sel.color};">
-                  Kirim ↑
+                <button type="button" ${isTyping[selectedAgent] ? 'disabled' : ''} onclick="TradeMasterWarRoom.sendDirectAgentCommand(undefined, this)" class="wr-send-btn" style="background: ${sel.color}; opacity: ${isTyping[selectedAgent] ? '0.65' : '1'};">
+                  ${isTyping[selectedAgent] ? '⏳...' : 'Kirim ↑'}
                 </button>
               </div>
             </div>
