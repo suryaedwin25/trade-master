@@ -15,12 +15,25 @@ window.TradeMasterWarRoom = (function() {
   const STORAGE_SHIFT_KEY = 'trademaster_ai_shift_v1';
   const STORAGE_MIGRATE_V1012 = 'trademaster_migrated_v10_12';
   const STORAGE_MIGRATE_V1013 = 'trademaster_migrated_v10_13';
+  const STORAGE_OFFICE_COMMS_KEY = 'trademaster_office_comms_v1';
+  const STORAGE_EXPLORED_IDEAS_KEY = 'trademaster_explored_ideas_v1';
   let shiftConfig = { enabled: true, startHour: 8, endHour: 21, intervalMin: 60, lastAutoThinkAt: 0, usedIdeaTitles: [] };
   let shiftTimerId = null;
+  let officeChatterTimerId = null;
   let isAutonomousThinking = false;
-  const TM_APP_VERSION = 'v10.14';
+  let isSendingOfficeComm = false;
+  let officeComms = [];
+  let exploredIdeas = [];
+  let showIdeasStrip = true;
+  const TM_APP_VERSION = 'v10.15';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let lastGeminiError = '';
+
+  const AGENT_BADGES = {
+    analyst: { code: 'AQ', shortRole: 'ANALYST', focus: 'Crypto (BTC, HYPE, TAO, Gold), IHSG/BEI & Time Support Astronacci', accent: '#10b981', ring: '#34d399' },
+    pm: { code: 'VP', shortRole: 'PRODUCT PM', focus: 'Product Roadmap, Mobile UX Android, Trading Journal & Backlog', accent: '#6366f1', ring: '#818cf8' },
+    engineer: { code: 'ND', shortRole: 'ENGINEER', focus: 'Non-Binance API (OKX/HL), Bridge PC 24/7, PWA Cache & Deploy', accent: '#0ea5e9', ring: '#38bdf8' }
+  };
   let activeBridgeUrl = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
     ? window.location.origin
     : 'http://localhost:8787';
@@ -143,7 +156,7 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '7/7 Modul Aktif',
-    pwaVersion: 'v10.14 (Komunikasi AI 2-Arah Humanis & Anti-Ngasal)',
+    pwaVersion: 'v10.15 (AI Office HQ Command Center)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -155,83 +168,83 @@ window.TradeMasterWarRoom = (function() {
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
     modules: { ok: true, label: '7/7 Modul + Journal & 24/7 Watcher', detail: 'Trading Journal CSV + 24/7 Bridge Price Alert Telegram' },
-    cache: { ok: true, label: 'PWA v10.14 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
+    cache: { ok: true, label: 'PWA v10.15 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
   };
 
-  // ==================== LIVING LEGO STUDIO SIMULATION STATE ====================
-  let studioActivityMode = 'AUTO'; // 'AUTO' | 'WALK' | 'REST' | 'WORK'
+  // ==================== VIRTUAL OFFICE HQ FLOORPLAN SIMULATION STATE (840x410) ====================
+  let studioActivityMode = 'AUTO'; // 'AUTO' | 'WAR_ROOM' | 'REST' | 'WORK'
   let simAnimationFrameId = null;
   let simLastTickMs = 0;
 
   const STUDIO_DESK_SPOTS = {
-    analyst: { x: 150, y: 254 },
-    pm: { x: 425, y: 254 },
-    engineer: { x: 700, y: 254 }
+    analyst: { x: 140, y: 112 },
+    pm: { x: 700, y: 112 },
+    engineer: { x: 140, y: 316 }
   };
 
   const STUDIO_LOUNGE_SPOTS = {
-    analyst: { x: 699, y: 344 },
-    pm: { x: 749, y: 344 },
-    engineer: { x: 822, y: 348 }
+    analyst: { x: 368, y: 84 },
+    pm: { x: 420, y: 84 },
+    engineer: { x: 472, y: 84 }
   };
 
   const STUDIO_MEETING_SPOTS = {
-    analyst: { x: 112, y: 344 },
-    pm: { x: 162, y: 350 },
-    engineer: { x: 214, y: 344 }
+    analyst: { x: 372, y: 210 },
+    pm: { x: 420, y: 222 },
+    engineer: { x: 468, y: 210 }
   };
 
   const STUDIO_PATROL_SPOTS = [
-    { x: 268, y: 266 },
-    { x: 345, y: 312 },
-    { x: 465, y: 288 },
-    { x: 558, y: 332 },
-    { x: 615, y: 274 },
-    { x: 280, y: 342 }
+    { x: 290, y: 206 },
+    { x: 550, y: 206 },
+    { x: 700, y: 312 },
+    { x: 420, y: 320 },
+    { x: 288, y: 148 },
+    { x: 552, y: 148 }
   ];
 
   const REST_BUBBLES = {
-    analyst: ['Ngopi bentar ☕', 'Istirahat sejenak', 'Pantau pasar santai 👀', 'Rehat di sofa dulu'],
-    pm: ['Kopi dulu biar fokus ☕', 'Istirahat 5 menit', 'Cek ide UX baru ✨', 'Santai sejenak'],
-    engineer: ['Isi energi kopi ☕', 'Istirahat bentar', 'Mesin server aman ✅', 'Regangkan tangan dulu']
+    analyst: ['Ngopi bentar ☕', 'Pantau BTC santai', 'Rehat sejenak'],
+    pm: ['Kopi biar fokus ☕', 'Review ide UX ✨', 'Rehat 5 menit'],
+    engineer: ['Isi energi ☕', 'Server OK ✅', 'Peregangan dulu']
   };
 
   const WALK_BUBBLES = {
-    analyst: ['Jalan ke area kopi 🚶', 'Cek papan target...', 'Keliling studio dulu'],
-    pm: ['Samperin tim dulu 🚶', 'Review catatan ide', 'Jalan santai di studio'],
-    engineer: ['Cek koneksi tim 🚶', 'Ambil kopi bentar', 'Jalan peregangan']
+    analyst: ['Ke War Room 🚶', 'Cek data PRZ...', 'Diskusi tim'],
+    pm: ['Samperin tim 🚶', 'Bahas roadmap', 'Sinkronisasi UX'],
+    engineer: ['Cek bridge 🚶', 'Audit latensi...', 'Ke War Room']
   };
 
   const simAgents = {
     analyst: {
       id: 'analyst',
-      x: 150, y: 254,
-      targetX: 150, targetY: 254,
+      x: 140, y: 112,
+      targetX: 140, targetY: 112,
       facing: 1,
-      motionState: 'WORKING', // 'WORKING' | 'WALKING' | 'RESTING' | 'IDLE'
+      motionState: 'WORKING',
       targetZone: 'DESK',
       nextDecisionAt: 0,
-      bubbleOverride: ''
+      bubbleOverride: 'Pantau BTC, HYPE & IHSG'
     },
     pm: {
       id: 'pm',
-      x: 315, y: 298,
-      targetX: 162, targetY: 350,
+      x: 700, y: 112,
+      targetX: 420, targetY: 222,
       facing: -1,
       motionState: 'WALKING',
       targetZone: 'MEETING',
       nextDecisionAt: 0,
-      bubbleOverride: 'Jalan santai di studio'
+      bubbleOverride: 'Siap diskusi di War Room'
     },
     engineer: {
       id: 'engineer',
-      x: 822, y: 348,
-      targetX: 822, targetY: 348,
-      facing: -1,
-      motionState: 'RESTING',
-      targetZone: 'LOUNGE',
+      x: 140, y: 316,
+      targetX: 140, targetY: 316,
+      facing: 1,
+      motionState: 'WORKING',
+      targetZone: 'DESK',
       nextDecisionAt: 0,
-      bubbleOverride: 'Ngopi bentar ☕'
+      bubbleOverride: 'API OKX & Bridge aman'
     }
   };
 
@@ -1114,9 +1127,10 @@ window.TradeMasterWarRoom = (function() {
         finalIdeas.push(chosen);
       }
 
-      await sleep(450);
+      await sleep(380);
 
       let createdCount = 0;
+      const newExploredCards = [];
       for (const idea of finalIdeas) {
         const owner = ['analyst', 'pm', 'engineer'].includes(idea.owner) ? idea.owner : 'pm';
         const title = (idea.title || '').trim();
@@ -1141,6 +1155,17 @@ window.TradeMasterWarRoom = (function() {
         }
         createdCount++;
 
+        const scoreTag = owner === 'analyst' ? `ALPHA ${90 + (createdCount * 2 % 8)}` : owner === 'pm' ? `UX ${91 + (createdCount * 3 % 7)}` : `PERF ${90 + (createdCount * 4 % 8)}`;
+        const metricTag = owner === 'analyst' ? 'CRYPTO & IDX' : owner === 'pm' ? 'PRODUCT UX' : 'TECH & API';
+        newExploredCards.push({
+          id: newTask.id,
+          owner,
+          title,
+          reason,
+          scoreTag,
+          metricTag
+        });
+
         appendChatMsg(owner, {
           sender: 'agent',
           agentId: owner,
@@ -1149,7 +1174,7 @@ window.TradeMasterWarRoom = (function() {
           html: `Bos, barusan saya mikir sendiri dan kepikiran satu ide baru buat TradeMaster:<br><br>` +
             `<b>"${escapeHtml(title)}"</b><br>` +
             `<i>Alasannya:</i> ${escapeHtml(reason)}<br><br>` +
-            `Sudah saya taruh di Backlog sebagai usulan mandiri. Menurut Bos gimana — kita gas sekarang atau revisi dulu?`,
+            `Sudah saya taruh di kartu Eksplorasi &amp; Backlog. Menurut Bos gimana — kita gas sekarang atau revisi dulu?`,
           actions: [
             { label: '🚀 Setujui & Eksekusi', type: 'execute_task', taskId: newTask.id, primary: true },
             { label: '🗂️ Lihat di Backlog', type: 'open_backlog_tab' }
@@ -1157,7 +1182,21 @@ window.TradeMasterWarRoom = (function() {
         });
 
         pushLog(owner, `🧠 [INISIATIF MANDIRI] Membuat task baru: "${title}" — ${reason}`, 'SELF-TASK', true);
-        setAgentState(owner, 'DONE', `Bikin usulan baru: ${truncText(title, 30)}`, 100, 'Baru bikin ide task baru! 💡');
+        setAgentState(owner, 'DONE', `Usulan baru: ${truncText(title, 30)}`, 100, `Ide baru: ${truncText(title, 18)}`);
+      }
+
+      if (newExploredCards.length > 0) {
+        exploredIdeas = newExploredCards;
+        showIdeasStrip = true;
+        try { localStorage.setItem(STORAGE_EXPLORED_IDEAS_KEY, JSON.stringify(exploredIdeas)); } catch (e) {}
+
+        // Announce fresh 3 ideas naturally in Live Inter-Agent Comms!
+        const aIdea = newExploredCards.find(x => x.owner === 'analyst');
+        const pIdea = newExploredCards.find(x => x.owner === 'pm');
+        const eIdea = newExploredCards.find(x => x.owner === 'engineer');
+        if (aIdea) pushOfficeComm('analyst', `Veg, Nov — dari layar market saya angkat 1 riset baru: "${truncText(aIdea.title, 78)}".`, 'OFFICE CHAT');
+        if (pIdea) pushOfficeComm('pm', `Sip Tra! Dari sisi produk saya dorong "${truncText(pIdea.title, 72)}" biar makin kepake harian.`, 'OFFICE CHAT');
+        if (eIdea) pushOfficeComm('engineer', `Oke, sisi teknis saya siapin "${truncText(eIdea.title, 72)}". Tinggal Bos pilih 1 di bawah buat kita eksekusi!`, 'OFFICE CHAT');
       }
 
       shiftConfig.lastAutoThinkAt = Date.now();
@@ -1168,6 +1207,9 @@ window.TradeMasterWarRoom = (function() {
       isAutonomousThinking = false;
       isTyping[selectedAgent] = false;
       renderControlBar();
+      renderIdeasStrip();
+      renderOfficeComms();
+      renderInspectorPanel();
       renderFocusPanel();
       scrollChatToBottom();
     }
@@ -4247,95 +4289,422 @@ ${openBacklog}${mentionedAssetContext}`;
     }
   }
 
-  // ==================== RENDERERS ====================
+  // ==================== WEALTHMIND HQ OFFICE COMMS & EXPLORATION ENGINE ====================
+  function shortWibTime() {
+    return new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
+  }
+
+  function ensureOfficeComms() {
+    if (officeComms.length > 0) return;
+    try {
+      const saved = localStorage.getItem(STORAGE_OFFICE_COMMS_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          officeComms = parsed.slice(-30);
+          return;
+        }
+      }
+    } catch (e) {}
+
+    const btcStr = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : '$62k-an';
+    const ihsgStr = (analysisReport.ihsgPrice || 5338).toLocaleString('id-ID');
+    const tNow = shortWibTime();
+    officeComms = [
+      {
+        id: 'oc-seed-1',
+        sender: 'analyst',
+        tag: 'OFFICE CHAT',
+        time: tNow,
+        text: `Veg, Nov — struktur BTC (${btcStr}), HYPE, TAO & Gold (PAXG) lagi konsolidasi rapi menjelang jendela Time Support Astronacci terdekat.`
+      },
+      {
+        id: 'oc-seed-2',
+        sender: 'engineer',
+        tag: 'OFFICE CHAT',
+        time: tNow,
+        text: `Sip Tra. Feed Non-Binance (OKX & Hyperliquid) plus 24/7 Bridge Price Watcher stabil di ~${devTelemetry.apiLatencyMs || 165}ms, siap dorong alert ke Telegram.`
+      },
+      {
+        id: 'oc-seed-3',
+        sender: 'analyst',
+        tag: 'OFFICE CHAT',
+        time: tNow,
+        text: `Buat saham Indo, IHSG (${ihsgStr}) dan Big Banks (BBCA, BBRI, BMRI) masih di area diskon pantauan. Saya siap bedah kalau Bos minta.`
+      },
+      {
+        id: 'oc-seed-4',
+        sender: 'pm',
+        tag: 'OFFICE CHAT',
+        time: tNow,
+        text: `Bagus. Begitu Bos klik Explore 3 Ide Baru atau Gather War Room, kita langsung angkat riset market & roadmap produk TradeMaster bareng di meja War Room.`
+      }
+    ];
+  }
+
+  function pushOfficeComm(sender, text, tag = 'OFFICE CHAT') {
+    ensureOfficeComms();
+    const cleanText = String(text || '').trim();
+    if (!cleanText) return;
+    officeComms.unshift({
+      id: `oc-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      sender, // 'analyst' | 'pm' | 'engineer' | 'user'
+      tag,
+      time: shortWibTime(),
+      text: cleanText
+    });
+    if (officeComms.length > 30) officeComms = officeComms.slice(0, 30);
+    try { localStorage.setItem(STORAGE_OFFICE_COMMS_KEY, JSON.stringify(officeComms)); } catch (e) {}
+    renderOfficeComms();
+  }
+
+  function ensureExploredIdeas() {
+    if (exploredIdeas.length > 0) return;
+    try {
+      const saved = localStorage.getItem(STORAGE_EXPLORED_IDEAS_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          exploredIdeas = parsed.slice(0, 3);
+          return;
+        }
+      }
+    } catch (e) {}
+
+    const ihsgStr = (analysisReport.ihsgPrice || 5338).toLocaleString('id-ID');
+    exploredIdeas = [
+      {
+        id: 'idea-init-analyst',
+        owner: 'analyst',
+        metricTag: 'CRYPTO & IDX',
+        scoreTag: 'ALPHA 94',
+        title: `Audit PRZ BTC, HYPE, TAO & Big Banks (IHSG ${ihsgStr})`,
+        reason: 'Memetakan level beli aman, Stop Loss ketat, dan RRR 1:3+ menjelang jendela Time Support Astronacci.'
+      },
+      {
+        id: 'idea-init-pm',
+        owner: 'pm',
+        metricTag: 'PRODUCT UX',
+        scoreTag: 'UX 92',
+        title: 'Watchlist & Portfolio PnL Pribadi (Crypto + Saham BEI)',
+        reason: 'Menampilkan posisi aktif & floating PnL khusus aset yang benar-benar Bos pegang dalam 1 layar HP.'
+      },
+      {
+        id: 'idea-init-engineer',
+        owner: 'engineer',
+        metricTag: 'TECH & API',
+        scoreTag: 'PERF 91',
+        title: 'Auto-Failover Multi-Exchange (OKX ↔ Hyperliquid ↔ CoinGecko)',
+        reason: 'Pindah otomatis ke feed tercepat bila satu endpoint melambat agar ticker & alert Telegram tetap real-time.'
+      }
+    ];
+  }
+
+  let officeBanterIdx = 0;
+  function triggerOfficeDiscussion(mode = 'ambient') {
+    const btcStr = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : '$62k';
+    const hypeStr = analysisReport.hypePrice > 0 ? `$${analysisReport.hypePrice.toFixed(2)}` : 'HYPE';
+    const taoStr = analysisReport.taoPrice > 0 ? `$${analysisReport.taoPrice.toFixed(1)}` : 'TAO';
+    const goldStr = analysisReport.paxgPrice > 0 ? formatUsd(analysisReport.paxgPrice) : 'Gold';
+    const ihsgStr = (analysisReport.ihsgPrice || 5338).toLocaleString('id-ID');
+    const openCount = tasks.filter(t => t.status !== 'DONE').length;
+
+    const threads = [
+      [
+        { s: 'analyst', t: `Veg, saya lagi cek rasio BTC (${btcStr}) vs Gold (${goldStr}) — kalau safe-haven mulai muter balik ke crypto, HYPE (${hypeStr}) biasanya gerak duluan.` },
+        { s: 'pm', t: `Noted Tra. Saya pastikan highlight 4 aset inti (BTC, HYPE, TAO, Gold) selalu jadi prioritas pertama di morning briefing Bos.` }
+      ],
+      [
+        { s: 'pm', t: `Nov, cek kondisi backlog & performa PWA di HP Android dong — sekarang ada ${openCount} item aktif, aman nggak dari sisi memori?` },
+        { s: 'engineer', t: `Aman Veg! Cache PWA ${TM_APP_VERSION} & stack 100% Non-Binance ringan banget, latensi terakhir ~${devTelemetry.apiLatencyMs || 165}ms.` }
+      ],
+      [
+        { s: 'analyst', t: `Update saham Indo: IHSG di ${ihsgStr}, saya masih pantau area akumulasi bertahap BBCA & BBRI — jangan kejar harga hijau dulu.` },
+        { s: 'engineer', t: `Siap Tra, data BEI & kalkulator PRZ di modul Saham Indo sudah tersinkron. Kalau Bos mau kirim ringkasannya ke Telegram tinggal 1 klik.` }
+      ],
+      [
+        { s: 'engineer', t: `Tra, TAO (${taoStr}) dan HYPE (${hypeStr}) lagi aktif di stream Hyperliquid — Price Watcher 24/7 siap tembak notif kalau nyentuh target.` },
+        { s: 'analyst', t: `Mantap Nov, dengan begitu Bos nggak perlu mantengin chart terus-terusan dan tetap disiplin ikut rencana RRR.` }
+      ]
+    ];
+
+    const pair = threads[officeBanterIdx % threads.length];
+    officeBanterIdx++;
+
+    if (mode === 'warroom') {
+      pushOfficeComm('pm', `Oke tim, kumpul di War Room sebentar ya — kita sinkronkan update Crypto/Saham BEI (${btcStr} · IHSG ${ihsgStr}) & prioritas dev TradeMaster!`, 'WAR ROOM');
+      setTimeout(() => pushOfficeComm(pair[0].s, pair[0].t, 'WAR ROOM'), 650);
+      setTimeout(() => pushOfficeComm(pair[1].s, pair[1].t, 'WAR ROOM'), 1450);
+    } else {
+      pushOfficeComm(pair[0].s, pair[0].t, 'OFFICE CHAT');
+      setTimeout(() => pushOfficeComm(pair[1].s, pair[1].t, 'OFFICE CHAT'), 900);
+    }
+  }
+
+  function startOfficeChatter() {
+    if (officeChatterTimerId) clearInterval(officeChatterTimerId);
+    officeChatterTimerId = setInterval(() => {
+      const pageEl = document.getElementById('page-warroom');
+      if (!pageEl || !pageEl.classList.contains('active') || document.hidden) return;
+      if (isAutonomousThinking || isRunningCycle || isSendingOfficeComm) return;
+      if (!shiftConfig.enabled) return;
+      triggerOfficeDiscussion('ambient');
+    }, 45000);
+  }
+
+  async function sendOfficeGroupMessage() {
+    const inp = document.getElementById('hq-office-comms-input');
+    const text = inp ? inp.value.trim() : '';
+    if (!text || isSendingOfficeComm) return;
+    inp.value = '';
+    isSendingOfficeComm = true;
+    pushOfficeComm('user', text, 'BOS · WAR ROOM');
+
+    // Pick best agent based on @mention or topic
+    const q = text.toLowerCase();
+    let responder = selectedAgent || 'pm';
+    if (/@?astra|btc|hype|tao|gold|emas|paxg|saham|ihsg|bbca|bbri|bmri|entry|sl|tp|prz|planet|astronacci|nyangkut|trading/i.test(q)) {
+      responder = 'analyst';
+    } else if (/@?nova|bug|error|api|bridge|github|cache|pwa|latensi|okx|hyperliquid|kode|code|telegram|sync/i.test(q)) {
+      responder = 'engineer';
+    } else if (/@?vega|ux|ui|layout|fitur|backlog|roadmap|tampilan|menu|produk/i.test(q)) {
+      responder = 'pm';
+    }
+
+    selectedAgent = responder;
+    sendSimAgentToZone(responder, 'MEETING', 14000);
+    setAgentState(responder, 'WORKING', `Menjawab di Live Office Comms...`, 65, 'Menanggapi Bos...');
+    renderInspectorPanel();
+
+    try {
+      let reply = await callRealGeminiEmployee(responder, text);
+      if (!reply) {
+        if (responder === 'analyst') reply = await buildAstraQuantReply(text);
+        else if (responder === 'engineer') reply = buildNovaDevReply(text);
+        else reply = buildVegaPMReply(text);
+      }
+      const plainSummary = truncText(stripHtmlPlain(reply.html).replace(/\n+/g, ' '), 240);
+      pushOfficeComm(responder, plainSummary, 'WAR ROOM');
+
+      // Also save into that agent's 1-on-1 thread so context stays 100% synced!
+      appendChatMsg(responder, { sender: 'user', agentId: responder, html: escapeHtml(text) });
+      appendChatMsg(responder, {
+        sender: 'agent',
+        agentId: responder,
+        tag: reply.tag || 'WAR ROOM',
+        html: reply.html,
+        actions: reply.actions
+      });
+      setAgentState(responder, 'DONE', `Selesai menanggapi di War Room`, 100, 'Terkirim ke War Room ✅');
+    } catch (e) {
+      pushOfficeComm(responder, `Maaf Bos, ada kendala sesaat (${e.message || 'error'}). Coba kirim ulang ya.`, 'INFO');
+    } finally {
+      isSendingOfficeComm = false;
+      renderInspectorPanel();
+    }
+  }
+
+  function toggleAutoPilot() {
+    shiftConfig.enabled = !shiftConfig.enabled;
+    saveShiftConfig();
+    if (shiftConfig.enabled) {
+      startShiftScheduler();
+      pushOfficeComm('pm', `Auto-Pilot AKTIF (${formatShiftHours()}). Tim siap pantau market & brainstorming rutin setiap ${shiftConfig.intervalMin} menit.`, 'SYSTEM');
+    } else {
+      pushOfficeComm('pm', `Auto-Pilot dijeda sementara. Bos tetap bisa panggil tim kapan saja secara manual.`, 'SYSTEM');
+    }
+    renderControlBar();
+  }
+
+  function gatherWarRoom() {
+    studioActivityMode = 'WAR_ROOM';
+    ['analyst', 'pm', 'engineer'].forEach((id, idx) => {
+      sendSimAgentToZone(id, 'MEETING', 22000 + idx * 1000);
+      if (simAgents[id]) simAgents[id].bubbleOverride = idx === 0 ? 'Bawa data BTC & BEI' : idx === 1 ? 'Pimpin War Room' : 'Bawa metrik sistem';
+    });
+    updateStudioDom();
+    renderInspectorPanel();
+    triggerOfficeDiscussion('warroom');
+  }
+
+  function sendAllBackToDesks() {
+    studioActivityMode = 'WORK';
+    ['analyst', 'pm', 'engineer'].forEach((id) => {
+      sendSimAgentToZone(id, 'DESK', 18000);
+      if (simAgents[id]) simAgents[id].bubbleOverride = '';
+    });
+    pushOfficeComm('pm', `Oke tim, kembali ke meja masing-masing — lanjut pantau live market & eksekusi tugas!`, 'OFFICE CHAT');
+    updateStudioDom();
+    renderInspectorPanel();
+  }
+
+  async function exploreThreeIdeas() {
+    showIdeasStrip = true;
+    gatherWarRoom();
+    await runAutonomousThinkCycle('explore');
+  }
+
+  async function runResearchAndBrainstorm() {
+    showIdeasStrip = true;
+    gatherWarRoom();
+    await runUpdateCycle('manual');
+    await runAutonomousThinkCycle('brainstorm');
+  }
+
+  function toggleIdeasStrip(forceVal) {
+    showIdeasStrip = typeof forceVal === 'boolean' ? forceVal : !showIdeasStrip;
+    renderIdeasStrip();
+  }
+
+  async function actOnExploredIdea(idx, mode = 'discuss') {
+    ensureExploredIdeas();
+    const idea = exploredIdeas[idx];
+    if (!idea) return;
+    const owner = ['analyst', 'pm', 'engineer'].includes(idea.owner) ? idea.owner : 'pm';
+
+    // Find matching backlog task or create one
+    let t = tasks.find(x => String(x.id) === String(idea.id)) ||
+      tasks.find(x => (x.title || '').toLowerCase().includes(idea.title.toLowerCase().slice(0, 22)));
+
+    if (!t) {
+      t = {
+        id: Date.now(),
+        title: `🤖 ${idea.title}`,
+        owner,
+        status: 'DISCUSSING',
+        priority: 'HIGH',
+        selfCreated: true,
+        plan: `Alasan (${AGENTS[owner].name}): ${idea.reason}\nTarget file: ${detectTargetFiles(idea.title).join(', ')}`,
+        notes: [idea.reason],
+        result: ''
+      };
+      tasks.unshift(t);
+      saveState();
+      renderDeliverables();
+    }
+
+    if (mode === 'execute') {
+      pushOfficeComm(owner, `Siap Bos! Langsung saya eksekusi ide "${truncText(idea.title, 64)}" sekarang 🚀.`, 'EKSEKUSI');
+      selectedAgent = owner;
+      activePanelTab = 'CHAT';
+      renderInspectorPanel();
+      renderFocusPanel();
+      await executeTask(t.id, { fromChat: true });
+    } else {
+      pushOfficeComm(owner, `Oke Bos, saya angkat "${truncText(idea.title, 64)}" ke meja diskusi War Room — yuk bedah detailnya di chat bawah!`, 'WAR ROOM');
+      discussBacklog(t.id, owner);
+      const focusEl = document.getElementById('warroom-focus-panel');
+      if (focusEl) focusEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  // ==================== RENDERERS (WEALTHMIND HQ EDITION) ====================
   function renderControlBar() {
     const el = document.getElementById('warroom-control-bar');
     if (!el) return;
 
     const openCount = tasks.filter(t => t.status !== 'DONE').length;
-
-    const bridgeBadge = localBridgeOnline
-      ? `<span class="tm-badge tm-badge-bull">🟢 Auto-Run PC: ON</span>`
-      : getGitHubToken()
-        ? `<span class="tm-badge tm-badge-bull">🟢 HP→PC Cloud Queue: ON</span>`
-        : `<span class="tm-badge tm-badge-warn">⚪ Bridge Offline</span>`;
-
-    const tgBadge = autoTelegramEnabled && getTelegramConfig()
-      ? `<span class="tm-badge tm-badge-info">✈️ Auto-TG: ON</span>`
-      : `<span class="tm-badge tm-badge-warn">⚠️ TG Belum Setup</span>`;
-
-    const aiBadge = getGeminiKey()
-      ? `<span class="tm-badge tm-badge-bull">🧠 Gemini AI: ON</span>`
-      : `<button type="button" onclick="TradeMasterWarRoom.configureGeminiKey()" class="tm-badge tm-badge-warn" style="cursor: pointer;">🧠 Aktifkan Otak AI (Gratis)</button>`;
-
-    const onDuty = isWithinWorkHours(new Date());
-    const shiftBadge = shiftConfig.enabled
-      ? `<button type="button" onclick="TradeMasterWarRoom.configureWorkShift()" class="tm-badge ${onDuty ? 'tm-badge-bull' : 'tm-badge-warn'}" style="cursor: pointer;" title="Klik untuk ubah jam kerja & interval berpikir mandiri">${onDuty ? `🕒 Shift Aktif (${formatShiftHours()})` : `🌙 Off-Duty (${formatShiftHours()})`}</button>`
-      : `<button type="button" onclick="TradeMasterWarRoom.configureWorkShift()" class="tm-badge tm-badge-warn" style="cursor: pointer;">🕒 Shift: OFF</button>`;
+    const doneCount = tasks.length - openCount;
+    const btcDisp = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'Loading...';
+    const btcChg = analysisReport.btcChange || 0;
+    const btcChgStr = `${btcChg >= 0 ? '+' : ''}${btcChg.toFixed(1)}%`;
+    const hypeStr = analysisReport.hypePrice > 0 ? `HYPE $${analysisReport.hypePrice.toFixed(2)}` : 'HYPE';
+    const taoStr = analysisReport.taoPrice > 0 ? `TAO $${analysisReport.taoPrice.toFixed(0)}` : 'TAO';
+    const goldStr = analysisReport.paxgPrice > 0 ? `Gold ${formatUsd(analysisReport.paxgPrice)}` : 'Gold';
+    const ihsgDisp = (analysisReport.ihsgPrice || 5338).toLocaleString('id-ID');
+    const activeAlertsCount = (window.TradeMasterAlerts && typeof window.TradeMasterAlerts.getAlerts === 'function')
+      ? window.TradeMasterAlerts.getAlerts().filter(a => !a.triggeredAt).length
+      : 0;
+    const bridgeLabel = localBridgeOnline ? 'Bridge PC Live' : (getGitHubToken() ? 'Cloud Queue ON' : `PWA ${TM_APP_VERSION}`);
 
     el.innerHTML = `
-      <div class="card" style="padding: 12px 16px;">
-        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
-          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-            ${shiftBadge}
-            ${aiBadge}
-            ${bridgeBadge}
-            ${tgBadge}
-            <span style="font-size: 0.74rem; color: #64748b; font-weight: 600;">${isAutonomousThinking ? '🧠 Tim sedang berpikir mandiri...' : isRunningCycle ? '⚡ Tim sedang sinkronisasi...' : `Update ${analysisReport.updatedAt}`}</span>
-          </div>
-          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-            <button type="button" onclick="TradeMasterWarRoom.runAutonomousThinkCycle('manual')" ${isAutonomousThinking ? 'disabled' : ''} style="height: 34px; padding: 0 13px; border-radius: 999px; background: #4f46e5; color: #ffffff; border: none; font-size: 0.76rem; font-weight: 700; cursor: pointer; opacity: ${isAutonomousThinking ? '0.6' : '1'};" title="Minta ketiga AI Employee berpikir sendiri & membuat usulan task baru">
-              ${isAutonomousThinking ? '🧠 Sedang Berpikir...' : '🧠 Berpikir Mandiri'}
-            </button>
-            <button type="button" onclick="TradeMasterWarRoom.runUpdateCycle('manual')" ${isRunningCycle ? 'disabled' : ''} style="height: 34px; padding: 0 14px; border-radius: 999px; background: #0f172a; color: #ffffff; border: none; font-size: 0.76rem; font-weight: 700; cursor: pointer; opacity: ${isRunningCycle ? '0.6' : '1'};">
-              ${isRunningCycle ? '⏳ Sync...' : '▶️ Sync Live'}
-            </button>
-            <button type="button" onclick="TradeMasterWarRoom.setPanelTab('BACKLOG')" class="tm-pill-btn ${activePanelTab === 'BACKLOG' ? 'active' : ''}" style="font-size: 0.76rem;">
-              🗂️ Backlog (${openCount})
-            </button>
-            <button type="button" onclick="TradeMasterWarRoom.openExportImportModal('export')" class="tm-pill-btn" style="font-size: 0.76rem; background: #eef2ff; border-color: #c7d2fe; color: #4338ca;" title="1-Klik Export / Import Telegram, Gemini AI, & Alerts antar PC dan HP Android">
-              🔄 Sync PC↔HP
-            </button>
-            <button type="button" onclick="TradeMasterWarRoom.toggleSettings()" class="tm-pill-btn ${showSettings ? 'active' : ''}" style="font-size: 0.76rem;">
-              ⚙️ Pengaturan
-            </button>
-          </div>
+      <div class="hq-topbar">
+        <div>
+          <h1 class="hq-title">AI Agent Office &amp; Command Center</h1>
+          <p class="hq-subtitle">3 AI Employee kolaboratif meriset <b>Crypto &amp; Saham BEI</b>, merancang UX, &amp; mengembangkan <b>TradeMaster ${TM_APP_VERSION}</b>.</p>
         </div>
+        <div class="hq-topbar-actions">
+          <button type="button" onclick="TradeMasterWarRoom.toggleAutoPilot()" class="hq-autopilot-pill" title="Aktifkan/Matikan jadwal berpikir mandiri (${formatShiftHours()})">
+            <span class="hq-toggle-track ${shiftConfig.enabled ? 'on' : ''}"><span class="hq-toggle-knob"></span></span>
+            <span>Auto-Pilot</span>
+          </button>
+          <button type="button" onclick="TradeMasterWarRoom.runResearchAndBrainstorm()" ${(isAutonomousThinking || isRunningCycle) ? 'disabled' : ''} class="hq-cta-green">
+            ${(isAutonomousThinking || isRunningCycle) ? '⏳ Running Research...' : '⚡ Run Research & Brainstorm'}
+          </button>
+          <button type="button" onclick="TradeMasterWarRoom.openExportImportModal('export')" class="hq-ghost-btn" title="Sync Pengaturan PC↔HP">
+            🔄 PC↔HP
+          </button>
+          <button type="button" onclick="TradeMasterWarRoom.toggleSettings()" class="hq-ghost-btn ${showSettings ? 'active' : ''}">
+            ⚙️ Setup
+          </button>
+        </div>
+      </div>
 
-        ${showSettings ? `
-          <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #f1f5f9; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
-            <button type="button" onclick="TradeMasterWarRoom.configureGeminiKey()" class="tm-pill-btn ${getGeminiKey() ? 'active' : ''}" style="font-size: 0.74rem;">
-              ${getGeminiKey() ? '🧠 Gemini AI: Terhubung' : '🧠 Connect Gemini AI (Gratis)'}
-            </button>
-            <button type="button" onclick="TradeMasterWarRoom.toggleAutoMode()" class="tm-pill-btn ${autoEnabled ? 'active' : ''}" style="font-size: 0.74rem;">
-              ${autoEnabled ? '🔄 Auto-Check 60d: ON' : '⏸️ Auto-Check 60d: OFF'}
-            </button>
-            <button type="button" onclick="TradeMasterWarRoom.toggleAutoTelegram()" class="tm-pill-btn ${autoTelegramEnabled ? 'active' : ''}" style="font-size: 0.74rem;">
-              ${autoTelegramEnabled ? '✈️ Auto-Telegram Analyst: ON' : '⏸️ Auto-Telegram: OFF'}
-            </button>
-            <button type="button" onclick="TradeMasterWarRoom.sendBriefToTelegram()" class="tm-pill-btn" style="font-size: 0.74rem;">
-              ✈️ Kirim Laporan ke Telegram
-            </button>
-            <button type="button" onclick="TradeMasterWarRoom.configureGitHubToken()" class="tm-pill-btn" style="font-size: 0.74rem;">
-              ${getGitHubToken() ? '🔗 GitHub PAT: Terhubung' : '⚙️ Connect GitHub (Untuk HP)'}
-            </button>
-            <button type="button" onclick="TradeMasterWarRoom.checkLocalBridge()" class="tm-pill-btn" style="font-size: 0.74rem;">
-              🔄 Cek Bridge PC
-            </button>
-            <button type="button" onclick="(window.openTelegramModal || (() => navigateTo('telegram')))()" class="tm-pill-btn" style="font-size: 0.74rem;">
-              🔧 Setup Bot Telegram
-            </button>
-            <button type="button" onclick="navigateTo('telegram')" class="tm-pill-btn" style="font-size: 0.74rem;">
-              🔔 Price Alerts (${(window.TradeMasterAlerts && window.TradeMasterAlerts.getAlerts) ? window.TradeMasterAlerts.getAlerts().filter(a => !a.triggeredAt).length : 0})
-            </button>
-            <button type="button" onclick="TradeMasterWarRoom.quickExportSettings()" class="tm-pill-btn" style="font-size: 0.74rem; background: #eef2ff; border-color: #c7d2fe; color: #4338ca;">
-              📤 1-Klik Export (Salin)
-            </button>
-            <button type="button" onclick="TradeMasterWarRoom.quickImportSettings()" class="tm-pill-btn" style="font-size: 0.74rem; background: #ecfdf5; border-color: #a7f3d0; color: #047857;">
-              📥 1-Klik Import (Paste)
-            </button>
+      ${showSettings ? `
+        <div class="hq-settings-drawer">
+          <button type="button" onclick="TradeMasterWarRoom.configureGeminiKey()" class="hq-ghost-btn ${getGeminiKey() ? 'active' : ''}">
+            ${getGeminiKey() ? '🧠 Gemini AI: ON' : '🧠 Connect Gemini AI (Gratis)'}
+          </button>
+          <button type="button" onclick="TradeMasterWarRoom.configureWorkShift()" class="hq-ghost-btn ${shiftConfig.enabled ? 'active' : ''}">
+            🕒 Shift: ${shiftConfig.enabled ? formatShiftHours() : 'OFF'}
+          </button>
+          <button type="button" onclick="TradeMasterWarRoom.toggleAutoTelegram()" class="hq-ghost-btn ${autoTelegramEnabled ? 'active' : ''}">
+            ${autoTelegramEnabled ? '✈️ Auto-TG: ON' : '⏸️ Auto-TG: OFF'}
+          </button>
+          <button type="button" onclick="TradeMasterWarRoom.sendBriefToTelegram()" class="hq-ghost-btn">
+            ✈️ Kirim Laporan TG
+          </button>
+          <button type="button" onclick="TradeMasterWarRoom.configureGitHubToken()" class="hq-ghost-btn ${getGitHubToken() ? 'active' : ''}">
+            ${getGitHubToken() ? '🔗 GitHub PAT: ON' : '⚙️ Connect GitHub (HP)'}
+          </button>
+          <button type="button" onclick="TradeMasterWarRoom.checkLocalBridge()" class="hq-ghost-btn">
+            🔄 Cek Bridge PC
+          </button>
+          <button type="button" onclick="(window.openTelegramModal || (() => navigateTo('telegram')))()" class="hq-ghost-btn">
+            🔧 Bot Telegram
+          </button>
+          <button type="button" onclick="TradeMasterWarRoom.quickExportSettings()" class="hq-ghost-btn">
+            📤 Export Setting
+          </button>
+          <button type="button" onclick="TradeMasterWarRoom.quickImportSettings()" class="hq-ghost-btn">
+            📥 Import Setting
+          </button>
+        </div>
+      ` : ''}
+
+      <div class="hq-kpi-grid">
+        <div class="hq-kpi-card">
+          <div class="hq-kpi-label">BTC / Crypto Core</div>
+          <div class="hq-kpi-main">
+            <span class="hq-kpi-value">${btcDisp}</span>
+            <span class="hq-kpi-pill ${btcChg >= 0 ? 'bull' : 'bear'}">${btcChgStr}</span>
           </div>
-        ` : ''}
+          <div class="hq-kpi-sub">${hypeStr} · ${taoStr} · ${goldStr}</div>
+        </div>
+        <div class="hq-kpi-card">
+          <div class="hq-kpi-label">IHSG &amp; Big Caps BEI</div>
+          <div class="hq-kpi-main">
+            <span class="hq-kpi-value">${ihsgDisp}</span>
+            <span class="hq-kpi-pill bull">+1.84%</span>
+          </div>
+          <div class="hq-kpi-sub">BBCA 6.000 · BBRI 3.100 · BMRI 4.020</div>
+        </div>
+        <div class="hq-kpi-card">
+          <div class="hq-kpi-label">Astronacci &amp; Alerts</div>
+          <div class="hq-kpi-main">
+            <span class="hq-kpi-value">${activeAlertsCount} Alerts</span>
+            <span class="hq-kpi-pill info">98% Filter</span>
+          </div>
+          <div class="hq-kpi-sub">${escapeHtml(truncText(analysisReport.nextAspect, 34))}</div>
+        </div>
+        <div class="hq-kpi-card">
+          <div class="hq-kpi-label">Product Queue &amp; Deploy</div>
+          <div class="hq-kpi-main">
+            <span class="hq-kpi-value">${openCount} Open · ${doneCount} Done</span>
+            <span class="hq-kpi-pill ${localBridgeOnline || getGitHubToken() ? 'amber' : 'info'}">${bridgeLabel}</span>
+          </div>
+          <div class="hq-kpi-sub">Dikelola VegaPM &amp; NovaDev (${devTelemetry.apiLatencyMs || 165}ms)</div>
+        </div>
       </div>
     `;
   }
@@ -4428,132 +4797,31 @@ ${openBacklog}${mentionedAssetContext}`;
     return '💼 Kerja';
   }
 
-  function buildLegoHairSvg(id) {
-    if (id === 'analyst') {
-      // Emerald quant cap with visor
-      return `
-        <path d="M -11 -56 C -11 -66, 11 -66, 11 -56 Z" fill="#059669" stroke="#0f172a" stroke-width="1.4"/>
-        <path d="M 3 -57 L 15 -55.5 L 14 -53 L 2 -54 Z" fill="#047857" stroke="#0f172a" stroke-width="1.3"/>
-      `;
-    }
-    if (id === 'pm') {
-      // Swept indigo Lego hair + glasses on active face
-      return `
-        <path d="M -11 -55 C -12 -66, 11 -67, 11 -55 C 7 -58, -5 -59, -11 -55 Z" fill="#312e81" stroke="#0f172a" stroke-width="1.4"/>
-      `;
-    }
-    // NovaDev: spiky dark-slate Lego hair
-    return `
-      <path d="M -11 -55 L -9 -64 L -3 -61 L 1 -66 L 6 -61 L 11 -63 L 11 -55 C 5 -58, -5 -58, -11 -55 Z" fill="#0f172a" stroke="#0f172a" stroke-width="1.3"/>
-    `;
-  }
-
-  function buildLegoTorsoPrintSvg(id) {
-    if (id === 'analyst') {
-      return `
-        <path d="M -2.5 -42 L 2.5 -42 L 1.5 -30 L 0 -28 L -1.5 -30 Z" fill="#a7f3d0"/>
-        <rect x="3" y="-39" width="4.5" height="3.5" rx="0.8" fill="#fef08a"/>
-      `;
-    }
-    if (id === 'pm') {
-      return `
-        <path d="M -3 -43 L 0 -35 L 3 -43" fill="none" stroke="#e0e7ff" stroke-width="1.4"/>
-        <rect x="-6.5" y="-37" width="4.5" height="5.5" rx="1" fill="#fef3c7" stroke="#0f172a" stroke-width="0.8"/>
-      `;
-    }
-    return `
-      <path d="M -5 -42 Q 0 -39 5 -42" fill="none" stroke="#bae6fd" stroke-width="1.6"/>
-      <text x="0" y="-31.5" text-anchor="middle" fill="#e0f2fe" font-size="6.5" font-weight="900" font-family="monospace">&lt;/&gt;</text>
-    `;
-  }
-
   function buildLegoFigureSvg(id) {
     const ag = AGENTS[id];
-    const pantsColor = id === 'analyst' ? '#064e3b' : id === 'pm' ? '#1e1b4b' : '#0f172a';
-    const armColor = ag.color;
+    const meta = AGENT_BADGES[id] || AGENT_BADGES.pm;
     const isSelected = selectedAgent === id;
-    const glasses = id === 'pm'
-      ? `<rect x="-7.5" y="-55" width="5.5" height="4" rx="1" fill="none" stroke="#0f172a" stroke-width="1.1"/>
-         <rect x="2" y="-55" width="5.5" height="4" rx="1" fill="none" stroke="#0f172a" stroke-width="1.1"/>
-         <line x1="-2" y1="-53" x2="2" y2="-53" stroke="#0f172a" stroke-width="1.1"/>`
-      : '';
+    const msg = truncText(activeSpeech[id] || ag.currentTask, 24);
 
     return `
-      <g id="lego-agent-${id}" class="lego-agent-group lego-state-working" transform="translate(${simAgents[id].x}, ${simAgents[id].y})" style="cursor: pointer;" onclick="TradeMasterWarRoom.selectAgent('${id}')">
-        <!-- Floor Shadow & Active Selection Ring -->
-        <ellipse cx="0" cy="0" rx="14" ry="4" fill="rgba(15,23,42,0.13)"/>
-        <ellipse id="lego-ring-${id}" cx="0" cy="0" rx="20" ry="6.5" fill="none" stroke="${ag.color}" stroke-width="2" stroke-dasharray="4 3" opacity="${isSelected ? '1' : '0'}"/>
+      <g id="lego-agent-${id}" class="hq-agent-token" transform="translate(${simAgents[id].x}, ${simAgents[id].y})" style="cursor: pointer;" onclick="TradeMasterWarRoom.selectAgent('${id}')">
+        <!-- Selection Glow Ring -->
+        <circle id="lego-ring-${id}" cx="0" cy="0" r="24" fill="none" stroke="${meta.ring}" stroke-width="2" stroke-dasharray="4 3" opacity="${isSelected ? '0.95' : '0'}"/>
+        <!-- Main Circular Token -->
+        <circle cx="0" cy="0" r="18" fill="#0b1324" stroke="${meta.accent}" stroke-width="2.4"/>
+        <text x="0" y="4.5" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="900" font-family="sans-serif">${meta.code}</text>
+        <!-- Live Online Dot -->
+        <circle cx="13" cy="-13" r="4" fill="#10b981" stroke="#090f1d" stroke-width="1.6"/>
 
-        <!-- Flippable Articulated Lego Minifigure -->
-        <g id="lego-flip-${id}" transform="scale(${simAgents[id].facing}, 1)">
-          <g class="lego-rig">
-            <!-- Left Leg -->
-            <g class="lego-leg-l">
-              <rect x="-8.5" y="-22" width="7.2" height="17" rx="1.5" fill="${pantsColor}" stroke="#0f172a" stroke-width="1.3"/>
-              <rect x="-8.5" y="-6.5" width="8.5" height="5" rx="1.5" fill="#1e293b" stroke="#0f172a" stroke-width="1.2"/>
-            </g>
-            <!-- Right Leg -->
-            <g class="lego-leg-r">
-              <rect x="1.3" y="-22" width="7.2" height="17" rx="1.5" fill="${pantsColor}" stroke="#0f172a" stroke-width="1.3"/>
-              <rect x="0.3" y="-6.5" width="8.5" height="5" rx="1.5" fill="#1e293b" stroke="#0f172a" stroke-width="1.2"/>
-            </g>
-            <!-- Hip Connector -->
-            <rect x="-9.5" y="-25.5" width="19" height="4.8" rx="1.2" fill="${pantsColor}" stroke="#0f172a" stroke-width="1.3"/>
-
-            <!-- Left Arm & Yellow Lego C-Hand -->
-            <g class="lego-arm-l">
-              <rect x="-14.2" y="-42" width="5.4" height="14.5" rx="2.4" fill="${armColor}" stroke="#0f172a" stroke-width="1.3"/>
-              <path d="M -13.6 -27.5 A 3 3 0 1 0 -9.2 -27.5" fill="none" stroke="#facc15" stroke-width="2.8" stroke-linecap="round"/>
-            </g>
-
-            <!-- Classic Lego Trapezoid Torso -->
-            <path d="M -9.5 -43 L 9.5 -43 L 11.2 -25 L -11.2 -25 Z" fill="${ag.color}" stroke="#0f172a" stroke-width="1.5"/>
-            ${buildLegoTorsoPrintSvg(id)}
-
-            <!-- Right Arm, C-Hand & Coffee Mug (Visible when Resting) -->
-            <g class="lego-arm-r">
-              <rect x="8.8" y="-42" width="5.4" height="14.5" rx="2.4" fill="${armColor}" stroke="#0f172a" stroke-width="1.3"/>
-              <path d="M 9.2 -27.5 A 3 3 0 1 0 13.6 -27.5" fill="none" stroke="#facc15" stroke-width="2.8" stroke-linecap="round"/>
-              <g class="lego-coffee-cup" transform="translate(11.5, -27)">
-                <rect x="0" y="-4" width="6.5" height="7" rx="1.5" fill="#ffffff" stroke="#0f172a" stroke-width="1.1"/>
-                <path d="M 6.5 -2.5 C 9 -2.5, 9 1.5, 6.5 1.5" fill="none" stroke="#0f172a" stroke-width="1"/>
-                <rect x="1" y="-3.5" width="4.5" height="1.8" fill="#78350f"/>
-              </g>
-            </g>
-
-            <!-- Neck + Cylindrical Lego Head + Top Stud -->
-            <rect x="-3.4" y="-46.5" width="6.8" height="4" fill="#eab308" stroke="#0f172a" stroke-width="1.1"/>
-            <rect x="-4.5" y="-66" width="9" height="4.5" rx="1.2" fill="#facc15" stroke="#0f172a" stroke-width="1.3"/>
-            <rect x="-10" y="-62" width="20" height="16.5" rx="5.5" fill="#fde047" stroke="#0f172a" stroke-width="1.5"/>
-
-            <!-- Active Eyes & Smile -->
-            <g class="lego-face-active">
-              <circle cx="-4.2" cy="-53" r="1.45" fill="#0f172a"/>
-              <circle cx="4.2" cy="-53" r="1.45" fill="#0f172a"/>
-              <path d="M -3.5 -49 Q 0 -46.8 3.5 -49" fill="none" stroke="#0f172a" stroke-width="1.3" stroke-linecap="round"/>
-              ${glasses}
-            </g>
-            <!-- Resting Happy Eyes -->
-            <g class="lego-face-rest">
-              <path d="M -6 -53 Q -4 -55 -2 -53" fill="none" stroke="#0f172a" stroke-width="1.3" stroke-linecap="round"/>
-              <path d="M 2 -53 Q 4 -55 6 -53" fill="none" stroke="#0f172a" stroke-width="1.3" stroke-linecap="round"/>
-              <path d="M -3.2 -48.8 Q 0 -46.5 3.2 -48.8" fill="none" stroke="#0f172a" stroke-width="1.3" stroke-linecap="round"/>
-              ${glasses}
-            </g>
-
-            ${buildLegoHairSvg(id)}
-          </g>
-        </g>
-
-        <!-- Non-Flipped Name Pill + Speech Bubble -->
+        <!-- Non-Clipped Floating Speech Bubble + Role Pill -->
         <g id="lego-overlay-${id}" transform="translate(0, 0)">
-          <g transform="translate(0, -100)">
-            <rect x="-86" y="0" width="172" height="23" rx="9" fill="#ffffff" stroke="${ag.color}" stroke-width="1.5"/>
-            <text id="lego-bubble-${id}" x="0" y="15" text-anchor="middle" fill="#0f172a" font-size="8.8" font-weight="700" font-family="sans-serif">${truncText(activeSpeech[id], 27)}</text>
+          <g transform="translate(0, -45)">
+            <rect x="-72" y="0" width="144" height="20" rx="10" fill="#0f172a" stroke="${meta.accent}" stroke-opacity="0.7" stroke-width="1.2"/>
+            <text id="lego-bubble-${id}" x="0" y="13.2" text-anchor="middle" fill="#e2e8f0" font-size="8.4" font-weight="700" font-family="sans-serif">${escapeHtml(msg)}</text>
           </g>
-          <g transform="translate(0, 7)">
-            <rect x="-56" y="0" width="112" height="19" rx="9.5" fill="${ag.color}"/>
-            <text id="lego-tag-${id}" x="0" y="13" text-anchor="middle" fill="#ffffff" font-size="8.6" font-weight="800" font-family="sans-serif">${ag.name} · Kerja</text>
+          <g transform="translate(0, 22)">
+            <rect x="-56" y="0" width="112" height="16" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+            <text id="lego-tag-${id}" x="0" y="10.8" text-anchor="middle" fill="${meta.ring}" font-size="7.5" font-weight="800" font-family="sans-serif">${ag.name} · ${meta.shortRole}</text>
           </g>
         </g>
       </g>
@@ -4564,53 +4832,33 @@ ${openBacklog}${mentionedAssetContext}`;
     const svg = document.getElementById('warroom-lego-svg');
     if (!svg) return;
 
-    const btcDisp = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'LIVE';
-    const ihsgDisp = (analysisReport.ihsgPrice || 5338).toLocaleString('id-ID');
-    const wallBtc = document.getElementById('vr-wall-btc');
-    const wallIhsg = document.getElementById('vr-wall-ihsg');
-    const wallStatus = document.getElementById('vr-wall-status');
-    const wallAspect = document.getElementById('vr-wall-aspect');
-    const wallTeam = document.getElementById('vr-wall-team-summary');
+    const statusLine = document.getElementById('hq-floor-status-text');
+    if (statusLine) {
+      statusLine.textContent = isRunningCycle
+        ? 'SYNCING LIVE MARKET FEEDS...'
+        : isAutonomousThinking
+          ? 'BRAINSTORMING NEW STRATEGIES...'
+          : `OPERATIONAL · READY FOR EXECUTION · PWA ${TM_APP_VERSION}`;
+    }
 
-    if (wallBtc) wallBtc.textContent = `BTC ${btcDisp}`;
-    if (wallIhsg) wallIhsg.textContent = `IHSG ${ihsgDisp}`;
-    if (wallStatus) wallStatus.textContent = isRunningCycle ? '⚡ SYNC AKTIF' : '🟢 STUDIO LIVE';
-    if (wallAspect) wallAspect.textContent = truncText(analysisReport.nextAspect, 44);
-
-    let workCount = 0, walkCount = 0, restCount = 0;
     const ids = ['analyst', 'pm', 'engineer'];
-
     ids.forEach(id => {
       const sim = simAgents[id];
       const ag = AGENTS[id];
+      const meta = AGENT_BADGES[id] || AGENT_BADGES.pm;
       const group = document.getElementById(`lego-agent-${id}`);
-      const flip = document.getElementById(`lego-flip-${id}`);
       const ring = document.getElementById(`lego-ring-${id}`);
       const overlay = document.getElementById(`lego-overlay-${id}`);
       const bubble = document.getElementById(`lego-bubble-${id}`);
       const tag = document.getElementById(`lego-tag-${id}`);
       if (!sim || !group) return;
 
-      if (sim.motionState === 'WALKING') walkCount++;
-      else if (sim.motionState === 'RESTING') restCount++;
-      else workCount++;
-
       group.setAttribute('transform', `translate(${sim.x.toFixed(1)}, ${sim.y.toFixed(1)})`);
-      if (flip) flip.setAttribute('transform', `scale(${sim.facing}, 1)`);
-      if (ring) ring.setAttribute('opacity', selectedAgent === id ? '1' : '0');
+      if (ring) ring.setAttribute('opacity', selectedAgent === id ? '0.95' : '0');
 
-      const stateClass = sim.motionState === 'WALKING'
-        ? 'lego-state-walking'
-        : sim.motionState === 'RESTING'
-          ? 'lego-state-resting'
-          : sim.motionState === 'IDLE'
-            ? 'lego-state-idle'
-            : 'lego-state-working';
-      group.setAttribute('class', `lego-agent-group ${stateClass}`);
-
-      // Clamp overlay horizontally so bubbles never clip past SVG bounds (920px wide)
+      // Clamp speech bubble horizontally inside 840px wide blueprint canvas
       if (overlay) {
-        const clampedOffset = Math.max(92 - sim.x, Math.min(828 - sim.x, 0));
+        const clampedOffset = Math.max(78 - sim.x, Math.min(762 - sim.x, 0));
         overlay.setAttribute('transform', `translate(${clampedOffset.toFixed(1)}, 0)`);
       }
 
@@ -4618,26 +4866,14 @@ ${openBacklog}${mentionedAssetContext}`;
         const msg = (ag.status === 'WORKING' || sim.motionState === 'WORKING' || !sim.bubbleOverride)
           ? activeSpeech[id]
           : sim.bubbleOverride;
-        bubble.textContent = truncText(msg, 27);
+        bubble.textContent = truncText(msg, 24);
       }
 
       if (tag) {
-        const statusShort = sim.motionState === 'WALKING'
-          ? '🚶 Jalan'
-          : sim.motionState === 'RESTING'
-            ? '☕ Rehat'
-            : sim.motionState === 'IDLE'
-              ? '💬 Diskusi'
-              : '💼 Kerja';
-        tag.textContent = `${ag.name} · ${statusShort}`;
+        tag.textContent = `${ag.name} · ${meta.shortRole}`;
       }
     });
 
-    if (wallTeam) {
-      wallTeam.textContent = `Tim: ${workCount} Kerja · ${walkCount} Jalan · ${restCount} Istirahat`;
-    }
-
-    // Painter's depth sorting by Y coordinate so closer Lego dolls appear in front
     const layer = document.getElementById('lego-actors-layer');
     if (layer) {
       const sorted = ids.slice().sort((a, b) => simAgents[a].y - simAgents[b].y);
@@ -4671,17 +4907,12 @@ ${openBacklog}${mentionedAssetContext}`;
       const ag = AGENTS[id];
       const isTaskWorking = ag && ag.status === 'WORKING';
 
-      if (isTaskWorking && sim.targetZone !== 'DESK') {
-        sendSimAgentToZone(id, 'DESK', 10000);
-        anyMotionChanged = true;
-      }
-
       const dx = sim.targetX - sim.x;
       const dy = sim.targetY - sim.y;
       const dist = Math.hypot(dx, dy);
 
       if (dist > 2.2) {
-        const speed = isTaskWorking ? 120 : 62;
+        const speed = isTaskWorking ? 135 : 74;
         const step = Math.min(dist, speed * dt);
         sim.x += (dx / dist) * step;
         sim.y += (dy / dist) * step;
@@ -4701,35 +4932,26 @@ ${openBacklog}${mentionedAssetContext}`;
         if (sim.motionState !== arrivedState) {
           sim.motionState = arrivedState;
           if (arrivedState === 'RESTING') {
-            sim.facing = -1; // Face lounge/coffee table naturally
             sim.bubbleOverride = pickRandom(REST_BUBBLES[id] || ['Istirahat ☕']);
           } else if (arrivedState === 'WORKING') {
-            sim.facing = 1;
             sim.bubbleOverride = '';
-          } else {
-            sim.facing = idx === 2 ? -1 : 1;
           }
           anyMotionChanged = true;
         }
 
-        // Autonomous schedule when in AUTO or WALK mode
         if (!isTaskWorking && nowMs >= (sim.nextDecisionAt || 0)) {
           if (studioActivityMode === 'AUTO') {
             const roll = Math.random();
             if (sim.targetZone === 'LOUNGE') {
-              sendSimAgentToZone(id, roll < 0.65 ? 'DESK' : 'MEETING', 8500);
+              sendSimAgentToZone(id, roll < 0.6 ? 'DESK' : 'MEETING', 10000);
             } else if (sim.targetZone === 'DESK') {
-              sendSimAgentToZone(id, roll < 0.48 ? 'LOUNGE' : (roll < 0.8 ? 'MEETING' : 'PATROL'), 8500);
+              sendSimAgentToZone(id, roll < 0.35 ? 'LOUNGE' : (roll < 0.78 ? 'MEETING' : 'PATROL'), 11000);
             } else {
-              sendSimAgentToZone(id, roll < 0.5 ? 'DESK' : 'LOUNGE', 8000);
+              sendSimAgentToZone(id, roll < 0.55 ? 'DESK' : 'LOUNGE', 10000);
             }
             anyMotionChanged = true;
-          } else if (studioActivityMode === 'WALK') {
-            const nextWalkZone = sim.targetZone === 'PATROL' ? 'MEETING' : 'PATROL';
-            sendSimAgentToZone(id, nextWalkZone, 4500);
-            anyMotionChanged = true;
           } else {
-            sim.nextDecisionAt = nowMs + 6000;
+            sim.nextDecisionAt = nowMs + 8000;
           }
         }
       }
@@ -4738,6 +4960,7 @@ ${openBacklog}${mentionedAssetContext}`;
     updateStudioDom();
     if (anyMotionChanged) {
       renderFocusAgentStatusPill();
+      renderInspectorPanel();
     }
 
     simAnimationFrameId = requestAnimationFrame(stepStudioSimulation);
@@ -4752,7 +4975,7 @@ ${openBacklog}${mentionedAssetContext}`;
     const now = performance.now();
     ['analyst', 'pm', 'engineer'].forEach((id, idx) => {
       if (!simAgents[id].nextDecisionAt) {
-        simAgents[id].nextDecisionAt = now + 4500 + idx * 3200;
+        simAgents[id].nextDecisionAt = now + 5000 + idx * 3500;
       }
     });
     simLastTickMs = now;
@@ -4760,20 +4983,7 @@ ${openBacklog}${mentionedAssetContext}`;
   }
 
   function renderStudioModeBar() {
-    const bar = document.getElementById('warroom-studio-mode-bar');
-    if (!bar) return;
-    bar.innerHTML = `
-      <div style="font-size: 0.74rem; color: #475569; font-weight: 700; display: flex; align-items: center; gap: 6px;">
-        <span>🧱</span>
-        <span>Aktivitas Boneka Lego Studio</span>
-      </div>
-      <div class="warroom-studio-pills">
-        <button type="button" onclick="TradeMasterWarRoom.setStudioActivityMode('AUTO')" class="tm-pill-btn ${studioActivityMode === 'AUTO' ? 'active' : ''}" style="height: 28px; font-size: 0.72rem; padding: 0 10px;">🤖 Otomatis</button>
-        <button type="button" onclick="TradeMasterWarRoom.setStudioActivityMode('WALK')" class="tm-pill-btn ${studioActivityMode === 'WALK' ? 'active' : ''}" style="height: 28px; font-size: 0.72rem; padding: 0 10px;">🚶 Jalan-Jalan</button>
-        <button type="button" onclick="TradeMasterWarRoom.setStudioActivityMode('REST')" class="tm-pill-btn ${studioActivityMode === 'REST' ? 'active' : ''}" style="height: 28px; font-size: 0.72rem; padding: 0 10px;">☕ Istirahat</button>
-        <button type="button" onclick="TradeMasterWarRoom.setStudioActivityMode('WORK')" class="tm-pill-btn ${studioActivityMode === 'WORK' ? 'active' : ''}" style="height: 28px; font-size: 0.72rem; padding: 0 10px;">💼 Kerja di Meja</button>
-      </div>
-    `;
+    // Controls are now cleanly integrated directly inside the HQ Floorplan Header!
   }
 
   function renderFocusAgentStatusPill() {
@@ -4786,162 +4996,311 @@ ${openBacklog}${mentionedAssetContext}`;
     }
   }
 
+  function renderIdeasStrip() {
+    const el = document.getElementById('hq-ideas-strip');
+    if (!el) return;
+    ensureExploredIdeas();
+    if (!showIdeasStrip || exploredIdeas.length === 0) {
+      el.innerHTML = '';
+      return;
+    }
+
+    el.innerHTML = `
+      <div class="hq-panel">
+        <div class="hq-panel-head" style="margin-bottom: 10px;">
+          <div style="display: flex; align-items: center; gap: 7px;">
+            <span>💡</span>
+            <h3 class="hq-panel-title" style="font-size: 0.85rem;">3 Ide Riset &amp; Pengembangan Hasil Eksplorasi Tim (Pilih 1 untuk Dieksekusi)</h3>
+          </div>
+          <button type="button" onclick="TradeMasterWarRoom.toggleIdeasStrip(false)" class="hq-ghost-btn" style="height: 26px; font-size: 0.69rem; padding: 0 9px;">✕ Tutup</button>
+        </div>
+        <div class="hq-ideas-grid">
+          ${exploredIdeas.slice(0, 3).map((idea, idx) => {
+            const ag = AGENTS[idea.owner] || AGENTS.pm;
+            const meta = AGENT_BADGES[idea.owner] || AGENT_BADGES.pm;
+            return `
+              <div class="hq-idea-card">
+                <div>
+                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px;">
+                    <span style="font-size: 0.64rem; font-weight: 800; color: ${meta.ring};">${ag.emoji} ${escapeHtml(idea.metricTag || meta.shortRole)}</span>
+                    <span class="hq-kpi-pill amber" style="font-size: 0.6rem; padding: 2px 6px;">${escapeHtml(idea.scoreTag || 'TOP IDEA')}</span>
+                  </div>
+                  <div class="hq-idea-title">${escapeHtml(idea.title)}</div>
+                  <div class="hq-idea-desc" style="margin-top: 5px;">"${escapeHtml(idea.reason)}"</div>
+                </div>
+                <div class="hq-idea-actions">
+                  <button type="button" onclick="TradeMasterWarRoom.actOnExploredIdea(${idx}, 'discuss')" class="hq-ghost-btn" style="flex: 1; justify-content: center; height: 28px; font-size: 0.7rem;">💬 Bahas</button>
+                  <button type="button" onclick="TradeMasterWarRoom.actOnExploredIdea(${idx}, 'execute')" class="hq-cta-green" style="flex: 1; justify-content: center; height: 28px; font-size: 0.7rem; padding: 0 8px; box-shadow: none;">🚀 Eksekusi</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderInspectorPanel() {
+    const el = document.getElementById('hq-inspector-panel');
+    if (!el) return;
+    const sel = AGENTS[selectedAgent] || AGENTS.pm;
+    const meta = AGENT_BADGES[selectedAgent] || AGENT_BADGES.pm;
+    const openCount = tasks.filter(t => t.status !== 'DONE').length;
+
+    let stat2Label = 'Live Metric';
+    let stat2Val = 'Aktif';
+    if (selectedAgent === 'analyst') {
+      stat2Label = 'BTC / IHSG Live';
+      stat2Val = `${analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'LIVE'} · ${(analysisReport.ihsgPrice || 5338).toLocaleString('id-ID')}`;
+    } else if (selectedAgent === 'pm') {
+      stat2Label = 'Backlog Queue';
+      stat2Val = `${openCount} Aktif · ${tasks.length - openCount} Selesai`;
+    } else {
+      stat2Label = 'API & Bridge';
+      stat2Val = `${devTelemetry.apiLatencyMs || 165}ms · ${localBridgeOnline ? 'Bridge ON' : 'PWA Live'}`;
+    }
+
+    el.innerHTML = `
+      <div class="hq-panel">
+        <div class="hq-agent-pills">
+          <button type="button" onclick="TradeMasterWarRoom.selectAgent('analyst')" class="hq-agent-pill ${selectedAgent === 'analyst' ? 'active' : ''}">📊 AstraQuant</button>
+          <button type="button" onclick="TradeMasterWarRoom.selectAgent('pm')" class="hq-agent-pill ${selectedAgent === 'pm' ? 'active' : ''}">📋 VegaPM</button>
+          <button type="button" onclick="TradeMasterWarRoom.selectAgent('engineer')" class="hq-agent-pill ${selectedAgent === 'engineer' ? 'active' : ''}">💻 NovaDev</button>
+        </div>
+        <div class="hq-inspector-top">
+          <div class="hq-avatar-circle" style="border: 2px solid ${meta.accent}; color: ${meta.ring}; box-shadow: 0 0 18px ${meta.accent}33;">
+            ${meta.code}
+          </div>
+          <div style="min-width: 0;">
+            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+              <span class="hq-kpi-pill bull" style="font-size: 0.6rem; padding: 2px 7px;">ACTIVE AGENT</span>
+              <span style="font-size: 0.66rem; color: #94a3b8; font-weight: 700;">${getAgentMotionLabel(selectedAgent)}</span>
+            </div>
+            <div style="font-size: 0.9rem; font-weight: 800; color: #f8fafc; margin-top: 3px; overflow-wrap: anywhere;">${sel.name} — ${sel.role}</div>
+          </div>
+        </div>
+        <div style="font-size: 0.72rem; color: #94a3b8; line-height: 1.45;">
+          <b style="color: #cbd5e1;">Fokus:</b> ${escapeHtml(meta.focus)}
+        </div>
+        <div class="hq-inspector-stats">
+          <div class="hq-stat-box">
+            <div class="hq-stat-box-label">Aktivitas Saat Ini</div>
+            <div class="hq-stat-box-val" style="color: ${meta.ring};">${escapeHtml(truncText(sel.currentTask, 30))}</div>
+          </div>
+          <div class="hq-stat-box">
+            <div class="hq-stat-box-label">${stat2Label}</div>
+            <div class="hq-stat-box-val">${escapeHtml(stat2Val)}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderOfficeComms() {
+    const el = document.getElementById('hq-comms-feed');
+    if (!el) return;
+    ensureOfficeComms();
+
+    el.innerHTML = officeComms.slice(0, 18).map(c => {
+      if (c.sender === 'user') {
+        return `
+          <div class="hq-comm-card is-user">
+            <div class="hq-comm-head">
+              <span class="hq-comm-name" style="color: #a5b4fc;">Anda (Bos)</span>
+              <span class="hq-comm-tag">${escapeHtml(c.tag || 'WAR ROOM')}</span>
+              <span class="hq-comm-time">${escapeHtml(c.time)}</span>
+            </div>
+            <div class="hq-comm-body">${escapeHtml(c.text)}</div>
+          </div>
+        `;
+      }
+      const ag = AGENTS[c.sender] || AGENTS.pm;
+      const meta = AGENT_BADGES[c.sender] || AGENT_BADGES.pm;
+      return `
+        <div class="hq-comm-card">
+          <div class="hq-comm-head">
+            <span class="hq-comm-name" style="color: ${meta.ring};">${ag.name}</span>
+            <span class="hq-comm-tag">${escapeHtml(c.tag || 'OFFICE CHAT')}</span>
+            <span class="hq-comm-time">${escapeHtml(c.time)}</span>
+          </div>
+          <div class="hq-comm-body">${escapeHtml(c.text)}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
   function renderStudioStage(forceRebuild = false) {
     const stageEl = document.getElementById('warroom-studio-stage');
     if (!stageEl) return;
 
     if (!forceRebuild && document.getElementById('warroom-lego-svg')) {
-      renderStudioModeBar();
+      renderIdeasStrip();
+      renderInspectorPanel();
+      renderOfficeComms();
       updateStudioDom();
       startStudioSimulation();
       return;
     }
 
-    const btcDisp = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'LIVE';
-    const ihsgDisp = (analysisReport.ihsgPrice || 5338).toLocaleString('id-ID');
-
     stageEl.innerHTML = `
-      <div class="card" style="padding: 14px; margin-bottom: 14px;">
-        <div id="warroom-studio-mode-bar" class="warroom-studio-bar"></div>
-        <div style="width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; background: #f8fafc;">
-          <svg id="warroom-lego-svg" viewBox="0 0 920 400" style="width: 100%; height: auto; display: block;" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <pattern id="vrCleanGrid" width="40" height="40" patternUnits="userSpaceOnUse">
-                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#eef2f6" stroke-width="1"/>
-              </pattern>
-            </defs>
+      <div class="hq-main-grid">
+        <!-- LEFT COLUMN: Live Virtual Office Blueprint Floorplan + 3 Exploration Idea Cards -->
+        <div class="hq-left-col">
+          <div class="hq-panel">
+            <div class="hq-panel-head">
+              <div>
+                <h2 class="hq-panel-title">Live Virtual Office Floorplan</h2>
+                <p class="hq-panel-sub">Klik avatar agent untuk inspeksi &amp; chat 1-on-1 atau panggil langsung ke War Room</p>
+              </div>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <button type="button" onclick="TradeMasterWarRoom.exploreThreeIdeas()" ${isAutonomousThinking ? 'disabled' : ''} class="hq-cta-amber">
+                  ${isAutonomousThinking ? '⏳ Exploring...' : '🔍 Explore 3 Ide Baru'}
+                </button>
+                <button type="button" onclick="TradeMasterWarRoom.gatherWarRoom()" class="hq-ghost-btn" style="height: 32px; font-size: 0.72rem;">
+                  🤝 Gather War Room
+                </button>
+                <button type="button" onclick="TradeMasterWarRoom.sendAllBackToDesks()" class="hq-ghost-btn" style="height: 32px; font-size: 0.72rem;">
+                  🖥️ Back to Desks
+                </button>
+              </div>
+            </div>
 
-            <!-- Bright Architectural Studio Wall & Floor -->
-            <rect x="0" y="0" width="920" height="104" fill="#f1f5f9"/>
-            <rect x="0" y="104" width="920" height="296" fill="#f8fafc"/>
-            <rect x="0" y="104" width="920" height="296" fill="url(#vrCleanGrid)"/>
-            <line x1="0" y1="104" x2="920" y2="104" stroke="#cbd5e1" stroke-width="2"/>
+            <div class="hq-floorplan-wrap">
+              <svg id="warroom-lego-svg" viewBox="0 0 840 410" style="width: 100%; height: auto; display: block;" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <pattern id="hqBlueprintGrid" width="28" height="28" patternUnits="userSpaceOnUse">
+                    <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(56,189,248,0.06)" stroke-width="1"/>
+                  </pattern>
+                </defs>
 
-            <!-- Left Strategy Whiteboard -->
-            <g transform="translate(24, 16)">
-              <rect x="0" y="0" width="186" height="72" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8"/>
-              <text x="12" y="21" fill="#0f172a" font-size="9.5" font-weight="800" font-family="sans-serif">📌 TARGET TIM</text>
-              <text x="12" y="39" fill="#059669" font-size="9" font-weight="700" font-family="sans-serif">• Time Support: 9 Des ⭐</text>
-              <text x="12" y="55" fill="#4f46e5" font-size="9" font-weight="700" font-family="sans-serif">• Zero-Scroll Mobile OK</text>
-              <circle cx="170" cy="14" r="4" fill="#ef4444"/>
-            </g>
+                <!-- Deep Blueprint Canvas -->
+                <rect x="0" y="0" width="840" height="410" fill="#080e1a"/>
+                <rect x="0" y="0" width="840" height="410" fill="url(#hqBlueprintGrid)"/>
 
-            <!-- Big Clean Live Studio Wall Display (Center Top) -->
-            <g transform="translate(230, 12)">
-              <rect x="0" y="0" width="460" height="80" rx="12" fill="#0f172a" stroke="#334155" stroke-width="2"/>
-              <text id="vr-wall-btc" x="20" y="28" fill="#34d399" font-size="14" font-weight="900" font-family="monospace">BTC ${btcDisp}</text>
-              <text id="vr-wall-ihsg" x="175" y="28" fill="#38bdf8" font-size="14" font-weight="900" font-family="monospace">IHSG ${ihsgDisp}</text>
-              <text id="vr-wall-status" x="440" y="28" text-anchor="end" fill="#94a3b8" font-size="10" font-weight="700" font-family="sans-serif">${isRunningCycle ? '⚡ SYNC AKTIF' : '🟢 STUDIO LIVE'}</text>
-              <text id="vr-wall-team-summary" x="20" y="50" fill="#e2e8f0" font-size="10.5" font-weight="700" font-family="sans-serif">Tim: 1 Kerja · 1 Jalan · 1 Istirahat</text>
-              <circle cx="24" cy="66" r="3" fill="#10b981" class="vr-led-1"/>
-              <text id="vr-wall-aspect" x="34" y="69" fill="#94a3b8" font-size="9" font-family="monospace">${truncText(analysisReport.nextAspect, 44)}</text>
-            </g>
+                <!-- Connecting Dashed Pathways -->
+                <path d="M 262 96 L 296 96" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="5 4"/>
+                <path d="M 544 96 L 578 96" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="5 4"/>
+                <path d="M 262 308 L 578 308" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="5 4"/>
+                <path d="M 420 132 L 420 172" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="5 4"/>
+                <path d="M 420 264 L 420 330" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="5 4"/>
 
-            <!-- Right Lounge Sign -->
-            <g transform="translate(710, 16)">
-              <rect x="0" y="0" width="186" height="72" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8"/>
-              <text x="14" y="24" fill="#0f172a" font-size="10" font-weight="800" font-family="sans-serif">☕ AREA ISTIRAHAT</text>
-              <text x="14" y="42" fill="#64748b" font-size="9" font-weight="600" font-family="sans-serif">Sofa Santai &amp; Mesin Kopi</text>
-              <text x="14" y="58" fill="#0284c7" font-size="8.5" font-weight="700" font-family="sans-serif">Klik boneka Lego utk chat →</text>
-            </g>
+                <!-- Green Pathway Nodes -->
+                <circle cx="280" cy="40" r="4.5" fill="#10b981" opacity="0.85"/>
+                <circle cx="560" cy="40" r="4.5" fill="#10b981" opacity="0.85"/>
+                <circle cx="280" cy="364" r="4.5" fill="#10b981" opacity="0.85"/>
+                <circle cx="560" cy="364" r="4.5" fill="#10b981" opacity="0.85"/>
 
-            <!-- Collaboration Lines Between Workstations -->
-            <path d="M 225 162 L 348 162" stroke="${bridgeState.active ? '#4f46e5' : '#cbd5e1'}" stroke-width="${bridgeState.active ? '3' : '1.5'}" stroke-dasharray="6 5"/>
-            <path d="M 502 162 L 622 162" stroke="${bridgeState.active ? '#4f46e5' : '#cbd5e1'}" stroke-width="${bridgeState.active ? '3' : '1.5'}" stroke-dasharray="6 5"/>
+                <!-- ZONE 1 (Top-Left): QUANT & MARKET DESK (AstraQuant) -->
+                <g transform="translate(24, 22)" style="cursor: pointer;" onclick="TradeMasterWarRoom.selectAgent('analyst')">
+                  <rect x="0" y="0" width="236" height="142" rx="14" fill="rgba(16,185,129,0.04)" stroke="rgba(16,185,129,0.42)" stroke-width="1.4"/>
+                  <text x="16" y="24" fill="#94a3b8" font-size="9.5" font-weight="800" letter-spacing="0.8" font-family="sans-serif">QUANT &amp; MARKET DESK</text>
+                  <text x="16" y="38" fill="#64748b" font-size="8.2" font-family="sans-serif">AstraQuant · Crypto &amp; BEI Analyst</text>
+                  <rect x="64" y="54" width="108" height="30" rx="7" fill="#0f172a" stroke="rgba(16,185,129,0.45)" stroke-width="1.2"/>
+                  <path d="M 76 74 L 94 64 L 110 70 L 132 60 L 158 63" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
+                </g>
 
-            <!-- WORKSTATION 1: ASTRAQUANT DESK -->
-            <g transform="translate(72, 120)" style="cursor: pointer;" onclick="TradeMasterWarRoom.selectAgent('analyst')">
-              <rect x="0" y="26" width="156" height="44" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.8"/>
-              <rect x="18" y="4" width="54" height="28" rx="4" fill="#0f172a"/>
-              <path d="M 24 24 L 34 16 L 44 20 L 56 10 L 66 13" fill="none" stroke="#34d399" stroke-width="2"/>
-              <rect x="82" y="4" width="54" height="28" rx="4" fill="#0f172a"/>
-              <circle cx="109" cy="18" r="8" fill="none" stroke="#fbbf24" stroke-width="1.5"/>
-              <rect x="20" y="54" width="116" height="20" rx="6" fill="#059669"/>
-              <text x="78" y="67.5" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">📊 Meja AstraQuant</text>
-            </g>
+                <!-- ZONE 2 (Top-Center): COFFEE & RECHARGE LOUNGE -->
+                <g transform="translate(298, 22)">
+                  <rect x="0" y="0" width="244" height="108" rx="14" fill="rgba(148,163,184,0.04)" stroke="#1e293b" stroke-width="1.3"/>
+                  <text x="16" y="24" fill="#94a3b8" font-size="9.5" font-weight="800" letter-spacing="0.8" font-family="sans-serif">COFFEE &amp; RECHARGE</text>
+                  <text x="16" y="38" fill="#64748b" font-size="8.2" font-family="sans-serif">Lounge</text>
+                  <rect x="28" y="52" width="76" height="34" rx="8" fill="#131d31" stroke="#334155" stroke-width="1"/>
+                  <circle cx="46" cy="69" r="5" fill="#f59e0b"/>
+                  <rect x="136" y="52" width="76" height="34" rx="8" fill="#131d31" stroke="#334155" stroke-width="1"/>
+                </g>
 
-            <!-- WORKSTATION 2: VEGAPM DESK -->
-            <g transform="translate(347, 120)" style="cursor: pointer;" onclick="TradeMasterWarRoom.selectAgent('pm')">
-              <rect x="0" y="26" width="156" height="44" rx="10" fill="#ffffff" stroke="#4f46e5" stroke-width="1.8"/>
-              <rect x="26" y="4" width="66" height="28" rx="4" fill="#0f172a"/>
-              <rect x="33" y="10" width="28" height="5" rx="1.5" fill="#818cf8"/>
-              <rect x="33" y="19" width="48" height="4" rx="1.5" fill="#34d399"/>
-              <rect x="102" y="12" width="26" height="20" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.2"/>
-              <rect x="20" y="54" width="116" height="20" rx="6" fill="#4f46e5"/>
-              <text x="78" y="67.5" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">📋 Meja VegaPM</text>
-            </g>
+                <!-- ZONE 3 (Top-Right): PRODUCT & UX BAY (VegaPM) -->
+                <g transform="translate(580, 22)" style="cursor: pointer;" onclick="TradeMasterWarRoom.selectAgent('pm')">
+                  <rect x="0" y="0" width="236" height="142" rx="14" fill="rgba(99,102,241,0.05)" stroke="rgba(129,140,248,0.45)" stroke-width="1.4"/>
+                  <text x="16" y="24" fill="#94a3b8" font-size="9.5" font-weight="800" letter-spacing="0.8" font-family="sans-serif">PRODUCT &amp; UX BAY</text>
+                  <text x="16" y="38" fill="#64748b" font-size="8.2" font-family="sans-serif">VegaPM · Head of Product Trading</text>
+                  <rect x="64" y="54" width="108" height="30" rx="7" fill="#0f172a" stroke="rgba(129,140,248,0.45)" stroke-width="1.2"/>
+                  <rect x="76" y="62" width="38" height="5" rx="2.5" fill="#818cf8"/>
+                  <rect x="76" y="71" width="76" height="4" rx="2" fill="#34d399" opacity="0.8"/>
+                </g>
 
-            <!-- WORKSTATION 3: NOVADEV DESK -->
-            <g transform="translate(622, 120)" style="cursor: pointer;" onclick="TradeMasterWarRoom.selectAgent('engineer')">
-              <rect x="0" y="26" width="156" height="44" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
-              <rect x="16" y="4" width="124" height="28" rx="4" fill="#0f172a"/>
-              <text x="24" y="16" fill="#38bdf8" font-size="8.5" font-family="monospace">&gt; deploy_${TM_APP_VERSION}()</text>
-              <text x="24" y="26" fill="#34d399" font-size="8.5" font-family="monospace">OK ${devTelemetry.apiLatencyMs || 165}ms ✓</text>
-              <rect x="20" y="54" width="116" height="20" rx="6" fill="#0284c7"/>
-              <text x="78" y="67.5" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800" font-family="sans-serif">💻 Meja NovaDev</text>
-            </g>
+                <!-- ZONE 4 (Center): WAR ROOM COLLABORATION TABLE -->
+                <g transform="translate(342, 174)" style="cursor: pointer;" onclick="TradeMasterWarRoom.gatherWarRoom()">
+                  <rect x="0" y="0" width="156" height="84" rx="28" fill="rgba(30,41,59,0.55)" stroke="#334155" stroke-width="1.5"/>
+                  <text x="78" y="45" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-weight="800" letter-spacing="1.2" font-family="sans-serif">WAR ROOM</text>
+                </g>
 
-            <!-- LEFT DISCUSSION MAT & IDEA TABLE -->
-            <g transform="translate(56, 286)">
-              <rect x="0" y="0" width="210" height="88" rx="20" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1.5"/>
-              <text x="105" y="18" text-anchor="middle" fill="#4338ca" font-size="9" font-weight="800" font-family="sans-serif">💬 ZONA DISKUSI &amp; JALAN</text>
-              <ellipse cx="105" cy="54" rx="34" ry="15" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.5"/>
-              <rect x="94" y="47" width="22" height="14" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
-            </g>
+                <!-- ZONE 5 (Bottom-Left): ENGINEERING LAB (NovaDev) -->
+                <g transform="translate(24, 232)" style="cursor: pointer;" onclick="TradeMasterWarRoom.selectAgent('engineer')">
+                  <rect x="0" y="0" width="236" height="142" rx="14" fill="rgba(56,189,248,0.04)" stroke="rgba(56,189,248,0.42)" stroke-width="1.4"/>
+                  <text x="16" y="24" fill="#94a3b8" font-size="9.5" font-weight="800" letter-spacing="0.8" font-family="sans-serif">ENGINEERING LAB</text>
+                  <text x="16" y="38" fill="#64748b" font-size="8.2" font-family="sans-serif">NovaDev · Principal Full-Stack Dev</text>
+                  <rect x="64" y="54" width="108" height="30" rx="7" fill="#0f172a" stroke="rgba(56,189,248,0.45)" stroke-width="1.2"/>
+                  <rect x="75" y="61" width="16" height="16" rx="3" fill="#38bdf8"/>
+                  <rect x="97" y="61" width="16" height="16" rx="3" fill="#6366f1"/>
+                  <rect x="119" y="61" width="16" height="16" rx="3" fill="#10b981"/>
+                  <rect x="141" y="61" width="16" height="16" rx="3" fill="#f59e0b"/>
+                </g>
 
-            <!-- RIGHT COZY LOUNGE: SOFA + COFFEE MACHINE + PLANT -->
-            <g transform="translate(646, 266)">
-              <!-- Warm Lounge Rug -->
-              <rect x="0" y="14" width="248" height="98" rx="18" fill="#fffbeb" stroke="#fde68a" stroke-width="1.6"/>
-              <text x="124" y="31" text-anchor="middle" fill="#b45309" font-size="9" font-weight="800" font-family="sans-serif">☕ ZONA ISTIRAHAT &amp; KOPI</text>
+                <!-- ZONE 6 (Bottom-Right): DEPLOY & ALERT BRIDGE -->
+                <g transform="translate(580, 232)" style="cursor: pointer;" onclick="TradeMasterWarRoom.checkLocalBridge()">
+                  <rect x="0" y="0" width="236" height="142" rx="14" fill="rgba(168,85,247,0.04)" stroke="rgba(168,85,247,0.4)" stroke-width="1.4"/>
+                  <text x="16" y="24" fill="#94a3b8" font-size="9.5" font-weight="800" letter-spacing="0.8" font-family="sans-serif">DEPLOY &amp; ALERT BRIDGE</text>
+                  <text x="16" y="38" fill="#64748b" font-size="8.2" font-family="sans-serif">Antigravity PC · GitHub · Telegram</text>
+                  <rect x="64" y="54" width="108" height="30" rx="7" fill="#0f172a" stroke="rgba(168,85,247,0.45)" stroke-width="1.2"/>
+                  <rect x="76" y="63" width="36" height="4" rx="2" fill="#a855f7"/>
+                  <rect x="118" y="63" width="40" height="4" rx="2" fill="#38bdf8"/>
+                  <rect x="76" y="72" width="82" height="4" rx="2" fill="#10b981" opacity="0.85"/>
+                  <text x="118" y="114" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-weight="700" font-family="monospace">${localBridgeOnline ? '🟢 BRIDGE PC LIVE' : (getGitHubToken() ? '🟢 CLOUD QUEUE ON' : '⚪ LOCAL MODE')}</text>
+                </g>
 
-              <!-- Cozy Sofa -->
-              <g transform="translate(22, 42)">
-                <rect x="0" y="0" width="112" height="44" rx="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
-                <rect x="8" y="8" width="46" height="28" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
-                <rect x="58" y="8" width="46" height="28" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
-                <rect x="-4" y="10" width="10" height="32" rx="4" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.2"/>
-                <rect x="106" y="10" width="10" height="32" rx="4" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.2"/>
-              </g>
+                <!-- Bottom Center Bridge Status Pill -->
+                <g transform="translate(306, 336)">
+                  <rect x="0" y="0" width="228" height="30" rx="9" fill="#0b1324" stroke="#1e293b" stroke-width="1.2"/>
+                  <text x="114" y="13" text-anchor="middle" fill="#cbd5e1" font-size="7.8" font-weight="800" letter-spacing="0.6" font-family="sans-serif">TRADEMASTER SYNC ENGINE</text>
+                  <text x="114" y="24" text-anchor="middle" fill="#34d399" font-size="7.2" font-weight="700" font-family="monospace">100% NON-BINANCE · 24/7 WATCHER</text>
+                </g>
 
-              <!-- Coffee Bar Counter & Espresso Machine -->
-              <g transform="translate(154, 38)">
-                <rect x="0" y="20" width="70" height="32" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
-                <!-- Espresso Machine -->
-                <rect x="12" y="-2" width="26" height="24" rx="4" fill="#334155" stroke="#0f172a" stroke-width="1.2"/>
-                <rect x="17" y="4" width="16" height="8" rx="2" fill="#0f172a"/>
-                <circle cx="29" cy="2" r="1.8" fill="#10b981" class="vr-led-2"/>
-                <!-- Steaming Cup -->
-                <rect x="46" y="11" width="10" height="10" rx="2" fill="#f8fafc" stroke="#0f172a" stroke-width="1"/>
-                <path d="M 49 7 Q 51 3 49 0" fill="none" stroke="#94a3b8" stroke-width="1.2" class="vr-steam-1"/>
-                <path d="M 53 7 Q 55 3 53 0" fill="none" stroke="#94a3b8" stroke-width="1.2" class="vr-steam-2"/>
-              </g>
-            </g>
+                <!-- Bottom Operational Strip -->
+                <g transform="translate(274, 378)">
+                  <rect x="0" y="0" width="292" height="22" rx="11" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
+                  <text id="hq-floor-status-text" x="146" y="14" text-anchor="middle" fill="#94a3b8" font-size="7.6" font-weight="800" letter-spacing="0.7" font-family="monospace">OPERATIONAL · READY FOR EXECUTION · PWA ${TM_APP_VERSION}</text>
+                </g>
 
-            <!-- Studio Potted Plants (Left & Right Corners) -->
-            <g transform="translate(32, 240)">
-              <rect x="4" y="22" width="18" height="16" rx="4" fill="#d97706" stroke="#0f172a" stroke-width="1.2"/>
-              <ellipse cx="13" cy="14" rx="12" ry="12" fill="#10b981" stroke="#0f172a" stroke-width="1.2"/>
-              <ellipse cx="7" cy="18" rx="8" ry="8" fill="#059669" stroke="#0f172a" stroke-width="1.1"/>
-            </g>
-            <g transform="translate(866, 224)">
-              <rect x="4" y="22" width="18" height="16" rx="4" fill="#d97706" stroke="#0f172a" stroke-width="1.2"/>
-              <ellipse cx="13" cy="14" rx="12" ry="12" fill="#10b981" stroke="#0f172a" stroke-width="1.2"/>
-              <ellipse cx="19" cy="18" rx="8" ry="8" fill="#059669" stroke="#0f172a" stroke-width="1.1"/>
-            </g>
+                <!-- ANIMATED CIRCULAR AI AGENT TOKENS -->
+                <g id="lego-actors-layer">
+                  ${buildLegoFigureSvg('analyst')}
+                  ${buildLegoFigureSvg('pm')}
+                  ${buildLegoFigureSvg('engineer')}
+                </g>
+              </svg>
+            </div>
+          </div>
 
-            <!-- DYNAMIC WALKING / WORKING / RESTING LEGO MINIFIGURE LAYER -->
-            <g id="lego-actors-layer">
-              ${buildLegoFigureSvg('analyst')}
-              ${buildLegoFigureSvg('pm')}
-              ${buildLegoFigureSvg('engineer')}
-            </g>
-          </svg>
+          <!-- 3 EXPLORATION IDEA CARDS DIRECTLY BELOW FLOORPLAN -->
+          <div id="hq-ideas-strip"></div>
+        </div>
+
+        <!-- RIGHT COLUMN: Active Agent Inspector + Live Inter-Agent Comms -->
+        <div class="hq-right-col">
+          <div id="hq-inspector-panel"></div>
+
+          <div class="hq-panel hq-comms-panel">
+            <div class="hq-panel-head" style="margin-bottom: 10px;">
+              <h3 class="hq-panel-title">Live Inter-Agent Comms</h3>
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <button type="button" onclick="TradeMasterWarRoom.triggerOfficeDiscussion('ambient')" class="hq-ghost-btn" style="height: 24px; font-size: 0.66rem; padding: 0 8px;" title="Picu obrolan tim baru">💬 Sync Tim</button>
+                <span class="hq-live-badge"><span class="hq-live-dot"></span> LIVE</span>
+              </div>
+            </div>
+            <div id="hq-comms-feed" class="hq-comms-feed"></div>
+            <div class="hq-comms-input-row">
+              <input type="text" id="hq-office-comms-input" class="hq-comms-input" placeholder="Nimbrung di War Room (@Astra / @Vega / @Nova)..." onkeydown="if(event.key==='Enter') TradeMasterWarRoom.sendOfficeGroupMessage()">
+              <button type="button" onclick="TradeMasterWarRoom.sendOfficeGroupMessage()" class="hq-cta-green" style="height: 36px; padding: 0 12px; box-shadow: none;">Kirim ↑</button>
+            </div>
+          </div>
         </div>
       </div>
     `;
 
-    renderStudioModeBar();
+    renderIdeasStrip();
+    renderInspectorPanel();
+    renderOfficeComms();
     updateStudioDom();
     startStudioSimulation();
   }
@@ -4970,13 +5329,14 @@ ${openBacklog}${mentionedAssetContext}`;
         `;
       }
 
+      const meta = AGENT_BADGES[agentId] || AGENT_BADGES.pm;
       return `
         <div class="wr-msg-row agent">
-          <div class="wr-msg-avatar" style="background: ${sel.bg}; border: 1px solid ${sel.border};">${sel.emoji}</div>
+          <div class="wr-msg-avatar" style="background: #0b1220; border: 1.5px solid ${meta.accent}; color: ${meta.ring}; font-size: 0.7rem; font-weight: 900; border-radius: 50%;">${meta.code}</div>
           <div class="wr-msg-bubble" style="border-top-left-radius: 4px;">
             <div class="wr-msg-meta">
-              <span style="color: ${sel.color};">${sel.name} ${m.tag ? `<span style="background: ${sel.bg}; padding: 1px 6px; border-radius: 4px; font-size: 0.62rem; margin-left: 4px;">${escapeHtml(m.tag)}</span>` : ''}</span>
-              <span style="color: #94a3b8; font-weight: 600;">${escapeHtml(m.time)}</span>
+              <span style="color: ${meta.ring};">${sel.name} ${m.tag ? `<span style="background: rgba(148,163,184,0.14); color: #cbd5e1; padding: 1px 6px; border-radius: 4px; font-size: 0.62rem; margin-left: 4px;">${escapeHtml(m.tag)}</span>` : ''}</span>
+              <span style="color: #64748b; font-weight: 600;">${escapeHtml(m.time)}</span>
             </div>
             <div>${m.html}</div>
             ${actionsHtml}
@@ -4985,12 +5345,13 @@ ${openBacklog}${mentionedAssetContext}`;
       `;
     }).join('');
 
+    const metaTyp = AGENT_BADGES[agentId] || AGENT_BADGES.pm;
     const typingHtml = isTyping[agentId]
       ? `
         <div class="wr-msg-row agent">
-          <div class="wr-msg-avatar" style="background: ${sel.bg}; border: 1px solid ${sel.border};">${sel.emoji}</div>
+          <div class="wr-msg-avatar" style="background: #0b1220; border: 1.5px solid ${metaTyp.accent}; color: ${metaTyp.ring}; font-size: 0.7rem; font-weight: 900; border-radius: 50%;">${metaTyp.code}</div>
           <div class="wr-msg-bubble">
-            <div class="wr-msg-meta"><span style="color: ${sel.color};">${sel.name} sedang mengetik...</span></div>
+            <div class="wr-msg-meta"><span style="color: ${metaTyp.ring};">${sel.name} sedang mengetik...</span></div>
             <div class="wr-typing-dots"><span></span><span></span><span></span></div>
           </div>
         </div>
@@ -5027,9 +5388,9 @@ ${openBacklog}${mentionedAssetContext}`;
                     <span style="font-size: 0.68rem; font-weight: 800; color: ${ag.color};">${ag.emoji} ${ag.name}</span>
                     ${noteCount > 0 ? `<span style="font-size: 0.66rem; color: #64748b; font-weight: 700;">· ${noteCount} catatan chat</span>` : ''}
                   </div>
-                  <div style="font-size: 0.83rem; font-weight: 800; color: ${isDone ? '#475569' : '#0f172a'}; line-height: 1.4; overflow-wrap: anywhere;">${escapeHtml(t.title)}</div>
-                  ${t.plan ? `<div style="font-size: 0.72rem; color: #475569; margin-top: 4px; line-height: 1.45; overflow-wrap: anywhere;">${escapeHtml(truncText(t.plan.replace(/\n/g, ' · '), 140))}</div>` : ''}
-                  ${t.result ? `<div style="font-size: 0.72rem; color: #047857; margin-top: 4px; line-height: 1.45; overflow-wrap: anywhere;"><b>Hasil:</b> ${escapeHtml(truncText(t.result, 140))}</div>` : ''}
+                  <div style="font-size: 0.83rem; font-weight: 800; color: ${isDone ? '#94a3b8' : '#f8fafc'}; line-height: 1.4; overflow-wrap: anywhere;">${escapeHtml(t.title)}</div>
+                  ${t.plan ? `<div style="font-size: 0.72rem; color: #94a3b8; margin-top: 4px; line-height: 1.45; overflow-wrap: anywhere;">${escapeHtml(truncText(t.plan.replace(/\n/g, ' · '), 140))}</div>` : ''}
+                  ${t.result ? `<div style="font-size: 0.72rem; color: #34d399; margin-top: 4px; line-height: 1.45; overflow-wrap: anywhere;"><b>Hasil:</b> ${escapeHtml(truncText(t.result, 140))}</div>` : ''}
                 </div>
                 <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                   <button type="button" onclick="TradeMasterWarRoom.discussBacklog(${t.id}, 'pm')" class="wr-action-btn ${isActiveTopic ? 'primary' : ''}">
@@ -5047,8 +5408,8 @@ ${openBacklog}${mentionedAssetContext}`;
     return `
       <div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
-          <input type="text" id="warroom-backlog-new-input" placeholder="Tambah topik backlog baru untuk dibahas bersama Vega..." style="flex: 1; min-width: 190px; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid #cbd5e1; font-size: 0.8rem; outline: none;" onkeydown="if(event.key==='Enter') TradeMasterWarRoom.addBacklogFromTab()">
-          <select id="warroom-backlog-new-owner" style="height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid #cbd5e1; background: #ffffff; font-size: 0.76rem; font-weight: 700; color: #0f172a;">
+          <input type="text" id="warroom-backlog-new-input" placeholder="Tambah topik backlog baru untuk dibahas bersama Vega..." style="flex: 1; min-width: 190px; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid #334155; background: #0b1220; color: #f8fafc; font-size: 0.8rem; outline: none;" onkeydown="if(event.key==='Enter') TradeMasterWarRoom.addBacklogFromTab()">
+          <select id="warroom-backlog-new-owner" style="height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid #334155; background: #0b1220; font-size: 0.76rem; font-weight: 700; color: #f8fafc;">
             <option value="pm">📋 VegaPM</option>
             <option value="engineer">💻 NovaDev</option>
             <option value="analyst">📊 AstraQuant</option>
@@ -5060,8 +5421,8 @@ ${openBacklog}${mentionedAssetContext}`;
           <button type="button" onclick="TradeMasterWarRoom.setBacklogFilter('ALL')" class="tm-pill-btn ${backlogFilter === 'ALL' ? 'active' : ''}" style="height: 28px; font-size: 0.72rem; padding: 0 10px;">Semua (${tasks.length})</button>
           <button type="button" onclick="TradeMasterWarRoom.setBacklogFilter('OPEN')" class="tm-pill-btn ${backlogFilter === 'OPEN' ? 'active' : ''}" style="height: 28px; font-size: 0.72rem; padding: 0 10px;">Aktif (${openCount})</button>
           <button type="button" onclick="TradeMasterWarRoom.setBacklogFilter('DONE')" class="tm-pill-btn ${backlogFilter === 'DONE' ? 'active' : ''}" style="height: 28px; font-size: 0.72rem; padding: 0 10px;">Selesai (${doneCount})</button>
-          ${openCount > 0 ? `<button type="button" onclick="TradeMasterWarRoom.executeAllOpenBacklogs({ fromChat: true })" class="tm-pill-btn active" style="height: 28px; font-size: 0.72rem; padding: 0 12px; background: #4f46e5; border-color: #4f46e5; color: #ffffff; margin-left: auto;">🚀 Eksekusi Semua (${openCount})</button>` : ''}
-          ${openCount > 0 ? `<button type="button" onclick="TradeMasterWarRoom.markAllBacklogsDone()" class="tm-pill-btn" style="height: 28px; font-size: 0.72rem; padding: 0 10px; color: #047857; border-color: #a7f3d0; background: #ecfdf5;">✅ Tutup Semua</button>` : ''}
+          ${openCount > 0 ? `<button type="button" onclick="TradeMasterWarRoom.executeAllOpenBacklogs({ fromChat: true })" class="tm-pill-btn active" style="height: 28px; font-size: 0.72rem; padding: 0 12px; background: #10b981; border-color: #10b981; color: #04130d; margin-left: auto;">🚀 Eksekusi Semua (${openCount})</button>` : ''}
+          ${openCount > 0 ? `<button type="button" onclick="TradeMasterWarRoom.markAllBacklogsDone()" class="tm-pill-btn" style="height: 28px; font-size: 0.72rem; padding: 0 10px; color: #34d399; border-color: rgba(16,185,129,0.4);">✅ Tutup Semua</button>` : ''}
         </div>
 
         <div class="wr-backlog-list">${itemsHtml}</div>
@@ -5071,20 +5432,20 @@ ${openBacklog}${mentionedAssetContext}`;
 
   function renderTeamLogTabHtml() {
     if (logs.length === 0) {
-      return `<div style="padding: 24px; text-align: center; color: #64748b; font-size: 0.8rem;">Belum ada log lintas ruangan. Klik <b>▶️ Sync Live</b> untuk melihat aktivitas tim.</div>`;
+      return `<div style="padding: 24px; text-align: center; color: #94a3b8; font-size: 0.8rem;">Belum ada log lintas ruangan. Klik <b>⚡ Run Research &amp; Brainstorm</b> untuk melihat aktivitas tim.</div>`;
     }
     return `
-      <div style="max-height: 380px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;">
+      <div style="max-height: 380px; overflow-y: auto; border: 1px solid #1e293b; border-radius: 12px; background: #090f1d;">
         ${logs.slice(0, 30).map(item => `
-          <div style="display: flex; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #f1f5f9; background: ${item.isCrossRoom ? '#f8fafc' : '#ffffff'}; border-left: ${item.isCrossRoom ? '3px solid #4f46e5' : '3px solid transparent'}; align-items: flex-start;">
-            <div style="width: 30px; height: 30px; flex-shrink: 0; border-radius: 8px; background: ${item.bg}; display: flex; align-items: center; justify-content: center; font-size: 0.95rem;">${item.emoji}</div>
+          <div style="display: flex; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #1e293b; background: ${item.isCrossRoom ? 'rgba(30,41,59,0.45)' : 'transparent'}; border-left: ${item.isCrossRoom ? '3px solid #6366f1' : '3px solid transparent'}; align-items: flex-start;">
+            <div style="width: 30px; height: 30px; flex-shrink: 0; border-radius: 8px; background: #0f172a; border: 1px solid #1e293b; display: flex; align-items: center; justify-content: center; font-size: 0.95rem;">${item.emoji}</div>
             <div style="flex: 1; min-width: 0;">
               <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 2px;">
-                <span style="font-weight: 800; font-size: 0.78rem; color: #0f172a;">${item.name}</span>
-                ${item.tag ? `<span style="font-size: 0.62rem; font-weight: 800; padding: 1px 6px; border-radius: 4px; background: ${item.bg}; color: ${item.color};">${item.tag}</span>` : ''}
-                <span style="font-size: 0.65rem; color: #94a3b8; margin-left: auto;">${item.time}</span>
+                <span style="font-weight: 800; font-size: 0.78rem; color: #f8fafc;">${item.name}</span>
+                ${item.tag ? `<span style="font-size: 0.62rem; font-weight: 800; padding: 1px 6px; border-radius: 4px; background: rgba(99,102,241,0.18); color: #a5b4fc;">${item.tag}</span>` : ''}
+                <span style="font-size: 0.65rem; color: #64748b; margin-left: auto;">${item.time}</span>
               </div>
-              <div style="font-size: 0.76rem; color: #334155; line-height: 1.48; overflow-wrap: anywhere;">${item.message}</div>
+              <div style="font-size: 0.76rem; color: #cbd5e1; line-height: 1.48; overflow-wrap: anywhere;">${item.message}</div>
             </div>
           </div>
         `).join('')}
@@ -5235,56 +5596,57 @@ ${openBacklog}${mentionedAssetContext}`;
           </div>
         `;
 
+    const metaSel = AGENT_BADGES[selectedAgent] || AGENT_BADGES.pm;
     focusEl.innerHTML = `
-      <div class="card wr-workspace-card" style="border-top: 4px solid ${sel.color};">
+      <div class="card wr-workspace-card" style="border-top: 3px solid ${metaSel.accent};">
         <div class="wr-header-row">
           <div class="wr-agent-identity">
-            <span class="wr-agent-avatar" style="background: ${sel.bg}; border: 1px solid ${sel.border};">${sel.emoji}</span>
+            <span class="hq-avatar-circle" style="width: 38px; height: 38px; font-size: 0.8rem; border: 2px solid ${metaSel.accent}; color: ${metaSel.ring};">${metaSel.code}</span>
             <div style="min-width: 0;">
               <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                <span style="font-weight: 900; font-size: 0.98rem; color: #0f172a;">${sel.name}</span>
-                <span style="font-size: 0.75rem; font-weight: 700; color: ${sel.color};">· ${sel.role}</span>
-                <span id="warroom-selected-motion-pill" style="font-size: 0.68rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #f1f5f9; color: #334155;">${getAgentMotionLabel(selectedAgent)}</span>
+                <span style="font-weight: 900; font-size: 0.96rem; color: #f8fafc;">${sel.name}</span>
+                <span style="font-size: 0.74rem; font-weight: 700; color: ${metaSel.ring};">· ${sel.role}</span>
+                <span id="warroom-selected-motion-pill" style="font-size: 0.66rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #1e293b; color: #cbd5e1;">${getAgentMotionLabel(selectedAgent)}</span>
               </div>
-              <div style="font-size: 0.73rem; color: #64748b; overflow-wrap: anywhere;">${sel.currentTask}</div>
+              <div style="font-size: 0.72rem; color: #94a3b8; overflow-wrap: anywhere;">${sel.currentTask}</div>
             </div>
           </div>
           <div class="wr-agent-switcher">
             <button type="button" id="warroom-selected-rest-btn" onclick="TradeMasterWarRoom.toggleAgentRest('${selectedAgent}')" class="tm-pill-btn" style="font-size: 0.72rem; height: 30px; padding: 0 10px;">${isAtLounge ? '💼 Balik ke Meja' : '☕ Istirahat'}</button>
-            <button type="button" onclick="TradeMasterWarRoom.selectAgent('pm')" class="tm-pill-btn ${selectedAgent === 'pm' ? 'active' : ''}" style="font-size: 0.74rem; height: 30px; padding: 0 11px;">📋 VegaPM</button>
             <button type="button" onclick="TradeMasterWarRoom.selectAgent('analyst')" class="tm-pill-btn ${selectedAgent === 'analyst' ? 'active' : ''}" style="font-size: 0.74rem; height: 30px; padding: 0 11px;">📊 AstraQuant</button>
+            <button type="button" onclick="TradeMasterWarRoom.selectAgent('pm')" class="tm-pill-btn ${selectedAgent === 'pm' ? 'active' : ''}" style="font-size: 0.74rem; height: 30px; padding: 0 11px;">📋 VegaPM</button>
             <button type="button" onclick="TradeMasterWarRoom.selectAgent('engineer')" class="tm-pill-btn ${selectedAgent === 'engineer' ? 'active' : ''}" style="font-size: 0.74rem; height: 30px; padding: 0 11px;">💻 NovaDev</button>
           </div>
         </div>
 
         <div class="wr-panel-tabs">
           <button type="button" onclick="TradeMasterWarRoom.setPanelTab('CHAT')" class="wr-panel-tab ${activePanelTab === 'CHAT' ? 'active' : ''}">
-            💬 Chat ${sel.name}
+            💬 Diskusi 1-on-1 (${sel.name})
           </button>
           <button type="button" onclick="TradeMasterWarRoom.setPanelTab('BACKLOG')" class="wr-panel-tab ${activePanelTab === 'BACKLOG' ? 'active' : ''}">
-            🗂️ Bahas Backlog (${openCount})
+            🗂️ Backlog Produk (${openCount})
           </button>
           <button type="button" onclick="TradeMasterWarRoom.setPanelTab('LOG')" class="wr-panel-tab ${activePanelTab === 'LOG' ? 'active' : ''}">
-            📡 Log Tim (${logs.length})
+            📡 Log Aktivitas (${logs.length})
           </button>
         </div>
 
         ${tabBodyHtml}
       </div>
 
-      <!-- Live Info Freshness Audit Card (All-Module Status Check) -->
-      <div class="card" style="padding: 16px 18px; margin-top: 14px;">
+      <!-- Live Info Freshness Audit Card (Dark HQ Style) -->
+      <div class="hq-panel" style="margin-top: 14px;">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
           <div>
-            <div style="font-weight: 900; font-size: 0.92rem; color: #0f172a; display: flex; align-items: center; gap: 6px;">
+            <div style="font-weight: 800; font-size: 0.88rem; color: #f8fafc; display: flex; align-items: center; gap: 6px;">
               <span>📡</span>
               <span>Status Update Semua Info (Audit Live)</span>
             </div>
-            <div style="font-size: 0.72rem; color: #64748b; margin-top: 2px;">
-              Pemeriksaan real-time seluruh feed data &amp; modul · Dicek: <b>${freshnessAudit.checkedAt}</b>
+            <div style="font-size: 0.71rem; color: #94a3b8; margin-top: 2px;">
+              Pemeriksaan real-time seluruh feed data &amp; modul · Dicek: <b style="color: #cbd5e1;">${freshnessAudit.checkedAt}</b>
             </div>
           </div>
-          <button type="button" onclick="TradeMasterWarRoom.runUpdateCycle('manual')" ${isRunningCycle ? 'disabled' : ''} class="tm-pill-btn active" style="height: 32px; font-size: 0.73rem; padding: 0 12px;">
+          <button type="button" onclick="TradeMasterWarRoom.runUpdateCycle('manual')" ${isRunningCycle ? 'disabled' : ''} class="hq-ghost-btn" style="height: 30px; font-size: 0.72rem;">
             ${isRunningCycle ? '⏳ Mengecek...' : '🔄 Cek & Sync Semua'}
           </button>
         </div>
@@ -5300,11 +5662,11 @@ ${openBacklog}${mentionedAssetContext}`;
           ].map(card => `
             <div class="warroom-audit-item ${card.item.ok ? 'is-ok' : 'is-warn'}">
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px;">
-                <span style="font-size: 0.72rem; font-weight: 800; color: #0f172a;">${card.title}</span>
-                <span class="tm-badge ${card.item.ok ? 'tm-badge-bull' : 'tm-badge-warn'}" style="font-size: 0.62rem; padding: 2px 7px;">${card.item.ok ? '🟢 UPDATED' : '🟡 REF'}</span>
+                <span style="font-size: 0.72rem; font-weight: 800; color: #f8fafc;">${card.title}</span>
+                <span class="hq-kpi-pill ${card.item.ok ? 'bull' : 'amber'}" style="font-size: 0.6rem; padding: 2px 7px;">${card.item.ok ? '🟢 LIVE' : '🟡 REF'}</span>
               </div>
-              <div style="font-size: 0.74rem; font-weight: 700; color: ${card.item.ok ? '#047857' : '#b45309'};">${card.item.label}</div>
-              <div style="font-size: 0.68rem; color: #475569; margin-top: 2px; line-height: 1.4;">${card.item.detail}</div>
+              <div style="font-size: 0.74rem; font-weight: 700; color: ${card.item.ok ? '#34d399' : '#fbbf24'};">${card.item.label}</div>
+              <div style="font-size: 0.68rem; color: #94a3b8; margin-top: 2px; line-height: 1.4;">${card.item.detail}</div>
             </div>
           `).join('')}
         </div>
@@ -5595,8 +5957,11 @@ ${openBacklog}${mentionedAssetContext}`;
       loadState();
       hasInitialized = true;
     }
+    ensureOfficeComms();
+    ensureExploredIdeas();
     renderAll();
     startStudioSimulation();
+    startOfficeChatter();
     hydrateInitialAnalysis();
     checkLocalBridge();
     startShiftScheduler();
@@ -5609,6 +5974,15 @@ ${openBacklog}${mentionedAssetContext}`;
     runAutonomousThinkCycle,
     configureWorkShift,
     toggleAutoMode,
+    toggleAutoPilot,
+    gatherWarRoom,
+    sendAllBackToDesks,
+    exploreThreeIdeas,
+    runResearchAndBrainstorm,
+    actOnExploredIdea,
+    toggleIdeasStrip,
+    triggerOfficeDiscussion,
+    sendOfficeGroupMessage,
     addTask,
     executeTask,
     executeAllOpenBacklogs,
