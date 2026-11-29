@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=10.15">
+  <link rel="stylesheet" href="src/styles/main.css?v=10.16">
 </head>
 <body>
   <div class="app-container">
@@ -42,11 +42,11 @@
         </div>
         <div class="nav-item" onclick="navigateTo('contrarian')">
           <i data-lucide="crosshair"></i>
-          <span>Crypto Combo (Arist + Astro)</span>
+          <span>Crypto Analysis</span>
         </div>
         <div class="nav-item" onclick="navigateTo('idx-astronacci')">
           <i data-lucide="landmark"></i>
-          <span>Saham Indo (Astronacci)</span>
+          <span>Indo Stock Analysis</span>
         </div>
         <div class="nav-item" onclick="navigateTo('cycle')">
           <i data-lucide="repeat"></i>
@@ -71,27 +71,27 @@
         <div id="sidebar-user-section" class="sidebar-user-container"></div>
         <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; margin-top: 10px;">ACTIVE WATCHLIST (LIVE)</div>
         <div style="display: flex; flex-direction: column; gap: 6px; font-size: 0.82rem;">
-          <div class="tm-sidebar-watch-row" onclick="navigateTo('contrarian')" title="Buka Crypto Combo">
+          <div class="tm-sidebar-watch-row" onclick="navigateTo('contrarian')" title="Buka Crypto Analysis">
             <span style="font-weight: 700;">BTC / USDT</span>
             <span id="sidebar-watch-btc" style="color: var(--success); font-weight: 800; font-variant-numeric: tabular-nums;">Loading...</span>
           </div>
-          <div class="tm-sidebar-watch-row" onclick="navigateTo('contrarian')" title="Buka Crypto Combo">
+          <div class="tm-sidebar-watch-row" onclick="navigateTo('contrarian')" title="Buka Crypto Analysis">
             <span style="font-weight: 700;">ETH / USDT</span>
             <span id="sidebar-watch-eth" style="color: var(--primary); font-weight: 800; font-variant-numeric: tabular-nums;">Loading...</span>
           </div>
-          <div class="tm-sidebar-watch-row" onclick="navigateTo('contrarian')" title="Buka Crypto Combo">
+          <div class="tm-sidebar-watch-row" onclick="navigateTo('contrarian')" title="Buka Crypto Analysis">
             <span style="font-weight: 700;">SOL / USDT</span>
             <span id="sidebar-watch-sol" style="color: var(--success); font-weight: 800; font-variant-numeric: tabular-nums;">Loading...</span>
           </div>
-          <div class="tm-sidebar-watch-row" onclick="navigateTo('contrarian')" title="Buka Crypto Combo">
+          <div class="tm-sidebar-watch-row" onclick="navigateTo('contrarian')" title="Buka Crypto Analysis">
             <span style="font-weight: 700;">HYPE / USDT</span>
             <span id="sidebar-watch-hype" style="color: #0284c7; font-weight: 800; font-variant-numeric: tabular-nums;">Loading...</span>
           </div>
-          <div class="tm-sidebar-watch-row" onclick="navigateTo('contrarian')" title="Buka Crypto Combo">
+          <div class="tm-sidebar-watch-row" onclick="navigateTo('contrarian')" title="Buka Crypto Analysis">
             <span style="font-weight: 700;">TAO / USDT</span>
             <span id="sidebar-watch-tao" style="color: #7c3aed; font-weight: 800; font-variant-numeric: tabular-nums;">Loading...</span>
           </div>
-          <div class="tm-sidebar-watch-row" onclick="navigateTo('contrarian')" title="Buka Crypto Combo">
+          <div class="tm-sidebar-watch-row" onclick="navigateTo('contrarian')" title="Buka Crypto Analysis">
             <span style="font-weight: 700;">GOLD (PAXG)</span>
             <span id="sidebar-watch-paxg" style="color: #b45309; font-weight: 800; font-variant-numeric: tabular-nums;">Loading...</span>
           </div>
@@ -1308,13 +1308,13 @@
           </div>
         </div>
 
-        <!-- 7. UNIFIED CRYPTO COMBO: ARIST MD (HARGA & RRR 1:10) + ASTRONACCI (WAKTU & PLANET) -->
+        <!-- 7. CRYPTO ANALYSIS: ARIST MD (HARGA & RRR 1:10) + ASTRONACCI (WAKTU & PLANET) -->
         <div id="page-contrarian" class="page-section">
-          <!-- Unified Combo Banner & Quick Sub-Tab Switcher -->
+          <!-- Crypto Analysis Banner & Quick Sub-Tab Switcher -->
           <div class="tm-combo-hero" style="background: #ffffff; border: 1px solid #cbd5e1; border-left: 5px solid #4f46e5; border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
               <div>
-                <div style="font-size: 1.02rem; font-weight: 900; color: #0f172a;">🎯 Crypto Combo — Harga &amp; Waktu</div>
+                <div style="font-size: 1.02rem; font-weight: 900; color: #0f172a;">🎯 Crypto Analysis — Harga &amp; Waktu</div>
                 <div class="tm-combo-desc" style="font-size: 0.76rem; color: #475569; margin-top: 3px;">
                   Pilih <b>Harga (Arist MD)</b> untuk setup PRZ &amp; RRR 1:10, atau <b>Waktu (Astronacci)</b> untuk kalender tanggal reversal.
                 </div>
@@ -1562,7 +1562,7 @@
           </div>
           </div><!-- /combo-section-arist -->
 
-          <!-- 8. ASTRONACCI TIME & PRICE FORECASTING (MERGED INTO CRYPTO COMBO) -->
+          <!-- 8. ASTRONACCI TIME & PRICE FORECASTING (MERGED INTO CRYPTO ANALYSIS) -->
           <div id="combo-section-astro" style="display: none; margin-top: 0; padding-top: 0; border-top: none;">
           <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
             <div>
@@ -1904,12 +1904,12 @@
           </div>
         </div>
 
-        <!-- ================= PAGE: SAHAM INDO (IHSG & BIG CAPS ASTRONACCI) ================= -->
+        <!-- ================= PAGE: INDO STOCK ANALYSIS (IHSG & BIG CAPS ASTRONACCI) ================= -->
         <div id="page-idx-astronacci" class="page-section">
           <div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px;">
             <div>
-              <h1 class="page-title">🇮🇩 Analisa Saham Indonesia (Metode Astronacci)</h1>
-              <p class="page-subtitle">Peta Time Support, Time Resistance, dan Harga Fibonacci untuk <b>IHSG</b> & <b>16 Saham Big Caps BEI</b> (Nov 2026 – Des 2027).</p>
+              <h1 class="page-title">🇮🇩 Indo Stock Analysis</h1>
+              <p class="page-subtitle">Peta Time Support, Time Resistance, dan Harga Fibonacci (Metode Astronacci) untuk <b>IHSG</b> &amp; <b>16 Saham Big Caps BEI</b> (Nov 2026 – Des 2027).</p>
             </div>
             <div id="idx-sync-status" style="font-size: 0.76rem; font-weight: 700; color: #64748b; background: #f8fafc; border: 1px solid #e2e8f0; padding: 6px 12px; border-radius: 8px;">
               📊 Menyiapkan data BEI...
@@ -2444,7 +2444,7 @@
     </div>
   </div>
 
-  <!-- Modal Bedah Astronacci Saham Indonesia (Big Caps BEI) -->
+  <!-- Modal Bedah Astronacci Indo Stock Analysis (Big Caps BEI) -->
   <div id="modal-idx-stock-detail" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 99999999; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box;">
     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 25px 60px rgba(15, 23, 42, 0.22); width: 100%; max-width: 640px; padding: 22px; max-height: 90vh; overflow-y: auto; color: #0f172a; box-sizing: border-box;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
@@ -2477,11 +2477,11 @@
       </button>
       <button type="button" class="mobile-drawer-item" data-page="contrarian" onclick="navigateTo('contrarian')">
         <span class="m-icon">🎯</span>
-        <span>Crypto Combo (Arist + Astro)</span>
+        <span>Crypto Analysis</span>
       </button>
       <button type="button" class="mobile-drawer-item" data-page="idx-astronacci" onclick="navigateTo('idx-astronacci')">
         <span class="m-icon">🇮🇩</span>
-        <span>Saham Indo (Astronacci)</span>
+        <span>Indo Stock Analysis</span>
       </button>
       <button type="button" class="mobile-drawer-item" data-page="cycle" onclick="navigateTo('cycle')">
         <span class="m-icon">⏳</span>
@@ -2524,11 +2524,11 @@
     </button>
     <button type="button" class="mobile-bottom-item" data-page="contrarian" onclick="navigateTo('contrarian')">
       <span class="mb-icon">🎯</span>
-      <span class="mb-label">Combo</span>
+      <span class="mb-label">Crypto</span>
     </button>
     <button type="button" class="mobile-bottom-item" data-page="idx-astronacci" onclick="navigateTo('idx-astronacci')">
       <span class="mb-icon">🇮🇩</span>
-      <span class="mb-label">Saham</span>
+      <span class="mb-label">Indo Stock</span>
     </button>
     <button type="button" class="mobile-bottom-item" data-page="cycle" onclick="navigateTo('cycle')">
       <span class="mb-icon">⏳</span>
@@ -2545,20 +2545,20 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=10.15"></script>
-  <script src="src/js/api.js?v=10.15"></script>
-  <script src="src/js/ta.js?v=10.15"></script>
-  <script src="src/js/impact.js?v=10.15"></script>
-  <script src="src/js/macro.js?v=10.15"></script>
-  <script src="src/js/macro-news.js?v=10.15"></script>
-  <script src="src/js/contrarian.js?v=10.15"></script>
-  <script src="src/js/ephemeris.js?v=10.15"></script>
-  <script src="src/js/astronacci.js?v=10.15"></script>
-  <script src="src/js/idx-astronacci.js?v=10.15"></script>
-  <script src="src/js/warroom.js?v=10.15"></script>
-  <script src="src/js/whale-radar.js?v=10.15"></script>
-  <script src="src/js/cycle.js?v=10.15"></script>
-  <script src="src/js/app.js?v=10.15"></script>
+  <script src="src/js/auth.js?v=10.16"></script>
+  <script src="src/js/api.js?v=10.16"></script>
+  <script src="src/js/ta.js?v=10.16"></script>
+  <script src="src/js/impact.js?v=10.16"></script>
+  <script src="src/js/macro.js?v=10.16"></script>
+  <script src="src/js/macro-news.js?v=10.16"></script>
+  <script src="src/js/contrarian.js?v=10.16"></script>
+  <script src="src/js/ephemeris.js?v=10.16"></script>
+  <script src="src/js/astronacci.js?v=10.16"></script>
+  <script src="src/js/idx-astronacci.js?v=10.16"></script>
+  <script src="src/js/warroom.js?v=10.16"></script>
+  <script src="src/js/whale-radar.js?v=10.16"></script>
+  <script src="src/js/cycle.js?v=10.16"></script>
+  <script src="src/js/app.js?v=10.16"></script>
 
   <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
   <script>
@@ -2578,7 +2578,7 @@
         }
       }
 
-      // Sub-tab switcher for Unified Crypto Combo (Arist MD + Astronacci)
+      // Sub-tab switcher for Crypto Analysis (Arist MD + Astronacci)
       window.setCryptoComboTab = function(mode) {
         const aristEl = document.getElementById('combo-section-arist');
         const astroEl = document.getElementById('combo-section-astro');
@@ -2669,7 +2669,7 @@
           }
         }
 
-        // 4. Refresh Unified Crypto Combo (Arist MD + Astronacci)
+        // 4. Refresh Crypto Analysis (Arist MD + Astronacci)
         if (pageId === 'contrarian') {
           if (window.TradeMasterContrarian) window.TradeMasterContrarian.refresh();
           if (window.TradeMasterAstronacci) window.TradeMasterAstronacci.refresh();
@@ -2680,7 +2680,7 @@
           window.TradeMasterMacroNews.refresh();
         }
 
-        // 4b2. Refresh Saham Indonesia (IHSG & Big Caps Astronacci) page
+        // 4b2. Refresh Indo Stock Analysis (IHSG & Big Caps Astronacci) page
         if (pageId === 'idx-astronacci' && window.TradeMasterIDX) {
           window.TradeMasterIDX.refresh();
         }
@@ -3862,7 +3862,7 @@
         refreshLiveTopbarTickers();
         setInterval(refreshLiveTopbarTickers, 15000);
 
-        // Immediately hydrate default landing page (Arist MD) + Astronacci + Macro News + Saham Indo + 4-Year Cycle in parallel
+        // Immediately hydrate default landing page (Arist MD) + Astronacci + Macro News + Indo Stock Analysis + 4-Year Cycle in parallel
         if (window.TradeMasterContrarian) window.TradeMasterContrarian.refresh();
         if (window.TradeMasterAstronacci) window.TradeMasterAstronacci.refresh();
         if (window.TradeMasterMacroNews) window.TradeMasterMacroNews.refresh();

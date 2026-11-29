@@ -15,6 +15,7 @@ window.TradeMasterWarRoom = (function() {
   const STORAGE_SHIFT_KEY = 'trademaster_ai_shift_v1';
   const STORAGE_MIGRATE_V1012 = 'trademaster_migrated_v10_12';
   const STORAGE_MIGRATE_V1013 = 'trademaster_migrated_v10_13';
+  const STORAGE_MIGRATE_V1016 = 'trademaster_migrated_v10_16';
   const STORAGE_OFFICE_COMMS_KEY = 'trademaster_office_comms_v1';
   const STORAGE_EXPLORED_IDEAS_KEY = 'trademaster_explored_ideas_v1';
   let shiftConfig = { enabled: true, startHour: 8, endHour: 21, intervalMin: 60, lastAutoThinkAt: 0, usedIdeaTitles: [] };
@@ -25,7 +26,7 @@ window.TradeMasterWarRoom = (function() {
   let officeComms = [];
   let exploredIdeas = [];
   let showIdeasStrip = true;
-  const TM_APP_VERSION = 'v10.15';
+  const TM_APP_VERSION = 'v10.16';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let lastGeminiError = '';
 
@@ -156,7 +157,7 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '7/7 Modul Aktif',
-    pwaVersion: 'v10.15 (AI Office HQ Command Center)',
+    pwaVersion: 'v10.16 (Crypto Analysis & Indo Stock Analysis)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -168,7 +169,7 @@ window.TradeMasterWarRoom = (function() {
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
     modules: { ok: true, label: '7/7 Modul + Journal & 24/7 Watcher', detail: 'Trading Journal CSV + 24/7 Bridge Price Alert Telegram' },
-    cache: { ok: true, label: 'PWA v10.15 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
+    cache: { ok: true, label: 'PWA v10.16 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
   };
 
   // ==================== VIRTUAL OFFICE HQ FLOORPLAN SIMULATION STATE (840x410) ====================
@@ -304,7 +305,7 @@ window.TradeMasterWarRoom = (function() {
           status: 'DONE',
           priority: 'HIGH',
           completedAt: '29 Nov 2026',
-          result: 'Selesai di v10.12: Kartu Trading Journal terhubung langsung ke Kalkulator RRR 1:10 di Crypto Combo, menghitung Win Rate aktual, Realized PnL, Avg R, Export CSV, dan ikut tersinkron di 1-Klik PC↔HP Sync.'
+          result: 'Selesai di v10.12: Kartu Trading Journal terhubung langsung ke Kalkulator RRR 1:10 di Crypto Analysis, menghitung Win Rate aktual, Realized PnL, Avg R, Export CSV, dan ikut tersinkron di 1-Klik PC↔HP Sync.'
         },
         {
           id: 4,
@@ -438,6 +439,28 @@ window.TradeMasterWarRoom = (function() {
         }
         localStorage.setItem(STORAGE_MIGRATE_V1013, 'done');
         if (changed13) saveState();
+      }
+    } catch (e) {}
+
+    // One-time v10.16 module rename sync (Crypto Combo -> Crypto Analysis, Saham Indo -> Indo Stock Analysis)
+    try {
+      if (localStorage.getItem(STORAGE_MIGRATE_V1016) !== 'done') {
+        let changed16 = false;
+        const normalizeModuleTerms = (str) => String(str || '')
+          .replace(/Crypto Combo/gi, 'Crypto Analysis')
+          .replace(/Saham Indo/gi, 'Indo Stock Analysis');
+        tasks.forEach(t => {
+          if (!t) return;
+          const nextTitle = normalizeModuleTerms(t.title);
+          const nextResult = normalizeModuleTerms(t.result);
+          if (nextTitle !== (t.title || '') || nextResult !== (t.result || '')) {
+            t.title = nextTitle;
+            if (t.result) t.result = nextResult;
+            changed16 = true;
+          }
+        });
+        localStorage.setItem(STORAGE_MIGRATE_V1016, 'done');
+        if (changed16) saveState();
       }
     } catch (e) {}
 
@@ -830,7 +853,7 @@ window.TradeMasterWarRoom = (function() {
       freshnessAudit.modules = {
         ok: healthyModules >= 6,
         label: `${healthyModules}/7 Modul Tersinkron`,
-        detail: `News, Combo, Astro, Saham, Cycle, Whale & Ephemeris (${nowTimeStr()})`
+        detail: `News, Crypto Analysis, Indo Stock, Cycle, Whale & Ephemeris (${nowTimeStr()})`
       };
 
       // ---------- PHASE 4: BRIDGE CONFIRMATION (DEV -> ANALYSIS) ----------
@@ -965,7 +988,7 @@ window.TradeMasterWarRoom = (function() {
         { title: 'Pemetaan skenario hedging Gold (PAXG) saat indeks Fear & Greed masuk zona ekstrem', reason: 'Melindungi modal utama dengan alokasi defensif berbasis sentimen makro.' }
       ],
       pm: [
-        { title: 'Tambahkan Ringkasan Portfolio PnL Pribadi (Crypto + Saham Indo)', reason: 'Menampilkan posisi berjalan & floating PnL terpadu dalam 1 layar HP.' },
+        { title: 'Tambahkan Ringkasan Portfolio PnL Pribadi (Crypto + Indo Stock Analysis)', reason: 'Menampilkan posisi berjalan & floating PnL terpadu dalam 1 layar HP.' },
         { title: 'Tambahkan filter aset favorit (BTC, HYPE, TAO, Gold) di menu News & Market Hub', reason: 'Menyaring berita paling relevan dengan portofolio inti tanpa noise berita lain.' },
         { title: 'Tambahkan mode Ringkasan Pagi 1-Layar (Morning Briefing Card) di halaman utama', reason: 'Memungkinkan user melihat bias BTC, HYPE, TAO, Gold, dan IHSG dalam 5 detik di HP.' },
         { title: 'Tambahkan indikator perbandingan kinerja 7 hari antar 4 aset inti (Relative Strength)', reason: 'Memudahkan melihat aset mana yang paling kuat memimpin tren minggu ini.' },
@@ -2238,7 +2261,7 @@ ${openBacklog}${mentionedAssetContext}`;
       matchedIdx.push('IHSG', 'BBCA', 'BBRI', 'BMRI');
     }
     if (matchedIdx.length > 0) {
-      const idxBlock = [`━━━━━━━━━━━━━━━━━━━━`, `🇮🇩 <b>BEDAH MENDALAM SAHAM INDO (BEI Live / Penutupan Terakhir):</b>`];
+      const idxBlock = [`━━━━━━━━━━━━━━━━━━━━`, `🇮🇩 <b>BEDAH MENDALAM INDO STOCK ANALYSIS (BEI Live / Penutupan Terakhir):</b>`];
       matchedIdx.slice(0, 5).forEach(code => {
         const s = getIdxRefWithLive(code);
         const pfx = code === 'IHSG' ? '' : 'Rp ';
@@ -2824,7 +2847,7 @@ ${openBacklog}${mentionedAssetContext}`;
         `• 🚀 Konfirmasi Naik: Tembus &gt; $65,400 → TP $68.5k – $71.7k\n` +
         `• 🪐 Aspek Planet: ${analysisReport.nextAspect}\n` +
         `----------------------------------------\n` +
-        `🇮🇩 <b>SAHAM INDO (IHSG &amp; BIG CAPS):</b>\n` +
+        `🇮🇩 <b>INDO STOCK ANALYSIS (IHSG &amp; BIG CAPS):</b>\n` +
         `• IHSG: <b>${ihsgStr}</b> (Support 5.100 · Bahaya &lt; 4.980)\n` +
         `• 🟢 Diskon Beli: BBCA ${(getIdxRefWithLive('BBCA')?.price || 6000).toLocaleString('id-ID')} · BBRI ${(getIdxRefWithLive('BBRI')?.price || 3100).toLocaleString('id-ID')} · BMRI ${(getIdxRefWithLive('BMRI')?.price || 4020).toLocaleString('id-ID')} · BBNI ${(getIdxRefWithLive('BBNI')?.price || 3610).toLocaleString('id-ID')}\n` +
         `• 📊 Pantauan: TLKM ${(getIdxRefWithLive('TLKM')?.price || 2040).toLocaleString('id-ID')} · ANTM ${(getIdxRefWithLive('ANTM')?.price || 2720).toLocaleString('id-ID')} · ASII ${(getIdxRefWithLive('ASII')?.price || 5750).toLocaleString('id-ID')}\n` +
@@ -3049,8 +3072,8 @@ ${openBacklog}${mentionedAssetContext}`;
 
   const IDEATION_MODULES = [
     { label: '📰 News & Market Hub', value: 'News & Market Hub' },
-    { label: '📊 Crypto Combo / Astro', value: 'Crypto Combo & Astronacci' },
-    { label: '🇮🇩 Saham Indo (BEI)', value: 'Saham Indo (BEI)' },
+    { label: '📊 Crypto Analysis', value: 'Crypto Analysis (Arist + Astro)' },
+    { label: '🇮🇩 Indo Stock Analysis', value: 'Indo Stock Analysis (BEI)' },
     { label: '🐋 Whale Radar & Telegram', value: 'Whale Radar & Telegram Alerts' },
     { label: '🤖 AI War Room / UX Umum', value: 'AI War Room & UX TradeMaster' }
   ];
@@ -3168,7 +3191,7 @@ ${openBacklog}${mentionedAssetContext}`;
     // Proactive independent Head of Product Trading thinking!
     if (/\b(apa yang kurang|kurang apa|ada ide|ide apa|rekomendasi|saran fitur|roadmap|kembangin|kembangkan|pikirin sendiri|inisiatif|next step|improvisasi|improve apa)\b/i.test(q)) {
       const activeAlerts = window.TradeMasterAlerts ? window.TradeMasterAlerts.getActiveCount() : 0;
-      const topPickTitle = 'Watchlist & Portfolio PnL Pribadi (Crypto + Saham Indo BEI)';
+      const topPickTitle = 'Watchlist & Portfolio PnL Pribadi (Crypto + Indo Stock BEI)';
       pendingProposals.pm = buildProposalDraft(
         topPickTitle,
         [`Proactive pitch oleh VegaPM: Trading Journal + CSV, 24/7 Bridge Price Watcher (${activeAlerts} alert aktif), & Batch Backlog Execution sudah live di ${TM_APP_VERSION}. Next step: Portfolio PnL terpadu.`],
@@ -3179,13 +3202,13 @@ ${openBacklog}${mentionedAssetContext}`;
         tag: 'IDE PROAKTIF PM',
         html: `Kalau lihat posisi TradeMaster <b>${TM_APP_VERSION}</b> sekarang, fitur inti (Trading Journal + CSV, 24/7 Price Watcher ${activeAlerts} alert, Export/Import PC↔HP) sudah lumayan solid.<br><br>` +
           `Menurut saya 3 hal yang paling kerasa manfaatnya kalau kita bangun berikutnya:<br>` +
-          `1. <b>💼 Portfolio PnL Pribadi:</b> Ringkasan posisi aktif &amp; floating PnL khusus aset yang benar-benar Bos pegang (Crypto + Saham Indo) di 1 layar.<br>` +
-          `2. <b>📊 Backtest Cepat 90 Hari di Crypto Combo:</b> Biar kelihatan hit-rate PRZ historis sebelum pasang order.<br>` +
+          `1. <b>💼 Portfolio PnL Pribadi:</b> Ringkasan posisi aktif &amp; floating PnL khusus aset yang benar-benar Bos pegang (Crypto + Indo Stock) di 1 layar.<br>` +
+          `2. <b>📊 Backtest Cepat 90 Hari di Crypto Analysis:</b> Biar kelihatan hit-rate PRZ historis sebelum pasang order.<br>` +
           `3. <b>✅ Checklist Konfluensi 4-Syarat:</b> Pengaman anti-FOMO (Tren, PRZ, Time Support, RRR) sebelum catat ke jurnal.<br><br>` +
           `Dari 3 itu, mana yang paling kepake buat trading harian Bos — atau Bos punya kebutuhan lain yang lebih urgent?`,
         actions: [
           { label: '🚀 Gas #1: Portfolio PnL', type: 'execute_proposal', primary: true },
-          { label: '📊 Bahas #2: Backtest 90D', type: 'send_prompt', payload: 'Ayo kita bahas Backtest Cepat 90 Hari di Crypto Combo' },
+          { label: '📊 Bahas #2: Backtest 90D', type: 'send_prompt', payload: 'Ayo kita bahas Backtest Cepat 90 Hari di Crypto Analysis' },
           { label: '🔔 Buka Price Alert Center', type: 'open_telegram_page' }
         ]
       };
@@ -4330,7 +4353,7 @@ ${openBacklog}${mentionedAssetContext}`;
         sender: 'analyst',
         tag: 'OFFICE CHAT',
         time: tNow,
-        text: `Buat saham Indo, IHSG (${ihsgStr}) dan Big Banks (BBCA, BBRI, BMRI) masih di area diskon pantauan. Saya siap bedah kalau Bos minta.`
+        text: `Buat Indo Stock Analysis, IHSG (${ihsgStr}) dan Big Banks (BBCA, BBRI, BMRI) masih di area diskon pantauan. Saya siap bedah kalau Bos minta.`
       },
       {
         id: 'oc-seed-4',
@@ -4419,8 +4442,8 @@ ${openBacklog}${mentionedAssetContext}`;
         { s: 'engineer', t: `Aman Veg! Cache PWA ${TM_APP_VERSION} & stack 100% Non-Binance ringan banget, latensi terakhir ~${devTelemetry.apiLatencyMs || 165}ms.` }
       ],
       [
-        { s: 'analyst', t: `Update saham Indo: IHSG di ${ihsgStr}, saya masih pantau area akumulasi bertahap BBCA & BBRI — jangan kejar harga hijau dulu.` },
-        { s: 'engineer', t: `Siap Tra, data BEI & kalkulator PRZ di modul Saham Indo sudah tersinkron. Kalau Bos mau kirim ringkasannya ke Telegram tinggal 1 klik.` }
+        { s: 'analyst', t: `Update Indo Stock Analysis: IHSG di ${ihsgStr}, saya masih pantau area akumulasi bertahap BBCA & BBRI — jangan kejar harga hijau dulu.` },
+        { s: 'engineer', t: `Siap Tra, data BEI & kalkulator PRZ di modul Indo Stock Analysis sudah tersinkron. Kalau Bos mau kirim ringkasannya ke Telegram tinggal 1 klik.` }
       ],
       [
         { s: 'engineer', t: `Tra, TAO (${taoStr}) dan HYPE (${hypeStr}) lagi aktif di stream Hyperliquid — Price Watcher 24/7 siap tembak notif kalau nyentuh target.` },
@@ -5656,7 +5679,7 @@ ${openBacklog}${mentionedAssetContext}`;
             { title: '🪙 Crypto Spot (OKX/HL)', item: freshnessAudit.crypto },
             { title: '🌡️ Sentimen & BTC Dom', item: freshnessAudit.sentiment },
             { title: '📰 Berita Kripto & Makro', item: freshnessAudit.news },
-            { title: '🇮🇩 Saham Indo (IHSG/BEI)', item: freshnessAudit.idx },
+            { title: '🇮🇩 Indo Stock Analysis (IHSG/BEI)', item: freshnessAudit.idx },
             { title: '🧩 Seluruh Modul & Whale', item: freshnessAudit.modules },
             { title: '⚙️ Cache PWA & Stack', item: freshnessAudit.cache }
           ].map(card => `

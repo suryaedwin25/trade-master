@@ -1,5 +1,5 @@
 /* C:\Users\surya\.gemini\antigravity\scratch\trademaster\src\js\idx-astronacci.js */
-/* Analisa Saham Indonesia (IHSG & 16 Big Caps BEI) berbasis Metode Astronacci (Time Support + Fibonacci Price + Ephemeris) */
+/* Indo Stock Analysis (IHSG & 16 Big Caps BEI) berbasis Metode Astronacci (Time Support + Fibonacci Price + Ephemeris) */
 
 window.TradeMasterIDX = (function() {
   'use strict';

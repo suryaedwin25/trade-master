@@ -571,7 +571,7 @@ window.TradeMasterMacroNews = (function() {
             <div class="card news-market-mini">
               <div class="news-side-header" style="margin-bottom:10px;">
                 <span style="font-weight:800; font-size:0.88rem; color:var(--text-main);">📈 Live Market Watch (OKX/HL)</span>
-                <button type="button" onclick="navigateTo('contrarian')" style="background:none; border:none; color:var(--primary); font-size:0.72rem; font-weight:800; cursor:pointer;">Crypto Combo →</button>
+                <button type="button" onclick="navigateTo('contrarian')" style="background:none; border:none; color:var(--primary); font-size:0.72rem; font-weight:800; cursor:pointer;">Crypto Analysis →</button>
               </div>
               <div class="news-mini-coins">
                 ${miniCoins.map(c => {
