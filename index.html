@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=10.6">
+  <link rel="stylesheet" href="src/styles/main.css?v=10.7">
 </head>
 <body>
   <div class="app-container">
@@ -1612,6 +1612,11 @@
             </div>
           </div>
 
+          <!-- Live Quant Cross-Asset Correlation: BTC vs Gold (PAXG) Pre-New Moon -->
+          <div id="astro-btc-gold-corr-card" class="whale-hub-card" style="padding: 22px; margin-bottom: 22px;">
+            <div style="color: var(--text-muted); font-size: 0.82rem;">⏳ Menghitung korelasi kuantitatif live BTC vs Gold (PAXG) dari 180D candle asli...</div>
+          </div>
+
           <!-- Real Planetary Ephemeris & Aspect Radar (Sun, Mercury, Venus, Mars, Jupiter, Saturn) -->
           <div class="whale-hub-card" style="padding: 22px; margin-bottom: 22px;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
@@ -2474,20 +2479,20 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=10.6"></script>
-  <script src="src/js/api.js?v=10.6"></script>
-  <script src="src/js/ta.js?v=10.6"></script>
-  <script src="src/js/impact.js?v=10.6"></script>
-  <script src="src/js/macro.js?v=10.6"></script>
-  <script src="src/js/macro-news.js?v=10.6"></script>
-  <script src="src/js/contrarian.js?v=10.6"></script>
-  <script src="src/js/ephemeris.js?v=10.6"></script>
-  <script src="src/js/astronacci.js?v=10.6"></script>
-  <script src="src/js/idx-astronacci.js?v=10.6"></script>
-  <script src="src/js/warroom.js?v=10.6"></script>
-  <script src="src/js/whale-radar.js?v=10.6"></script>
-  <script src="src/js/cycle.js?v=10.6"></script>
-  <script src="src/js/app.js?v=10.6"></script>
+  <script src="src/js/auth.js?v=10.7"></script>
+  <script src="src/js/api.js?v=10.7"></script>
+  <script src="src/js/ta.js?v=10.7"></script>
+  <script src="src/js/impact.js?v=10.7"></script>
+  <script src="src/js/macro.js?v=10.7"></script>
+  <script src="src/js/macro-news.js?v=10.7"></script>
+  <script src="src/js/contrarian.js?v=10.7"></script>
+  <script src="src/js/ephemeris.js?v=10.7"></script>
+  <script src="src/js/astronacci.js?v=10.7"></script>
+  <script src="src/js/idx-astronacci.js?v=10.7"></script>
+  <script src="src/js/warroom.js?v=10.7"></script>
+  <script src="src/js/whale-radar.js?v=10.7"></script>
+  <script src="src/js/cycle.js?v=10.7"></script>
+  <script src="src/js/app.js?v=10.7"></script>
 
   <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
   <script>
@@ -3508,7 +3513,7 @@
         exportSyncFile(msgId = 'tm-sync-status-msg') {
           const fileObj = {
             app: 'TradeMaster',
-            version: 'v10.6',
+            version: 'v10.7',
             exportedAt: new Date().toISOString(),
             syncCode: this.exportSyncCode(),
             payload: this.buildSyncPayload()

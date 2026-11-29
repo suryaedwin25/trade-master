@@ -1000,6 +1000,313 @@ window.TradeMasterAstronacci = (function() {
     if (modal) modal.style.display = 'none';
   }
 
+  let latestBtcGoldCorr = null;
+
+  function pearsonCorrelation(xs, ys) {
+    const n = Math.min(xs.length, ys.length);
+    if (n < 2) return 0;
+    let mx = 0, my = 0;
+    for (let i = 0; i < n; i++) { mx += xs[i]; my += ys[i]; }
+    mx /= n; my /= n;
+    let num = 0, dx = 0, dy = 0;
+    for (let i = 0; i < n; i++) {
+      const ax = xs[i] - mx;
+      const ay = ys[i] - my;
+      num += ax * ay;
+      dx += ax * ax;
+      dy += ay * ay;
+    }
+    const den = Math.sqrt(dx * dy);
+    return den === 0 ? 0 : num / den;
+  }
+
+  function calcStdDev(arr) {
+    if (!arr || arr.length < 2) return 0;
+    const m = arr.reduce((a, b) => a + b, 0) / arr.length;
+    const v = arr.reduce((s, x) => s + Math.pow(x - m, 2), 0) / (arr.length - 1);
+    return Math.sqrt(v);
+  }
+
+  function calcRsi14(closes) {
+    if (!closes || closes.length < 15) return 50;
+    let gains = 0, losses = 0;
+    for (let i = 1; i <= 14; i++) {
+      const d = closes[i] - closes[i - 1];
+      if (d >= 0) gains += d; else losses -= d;
+    }
+    let avgG = gains / 14;
+    let avgL = losses / 14;
+    for (let i = 15; i < closes.length; i++) {
+      const d = closes[i] - closes[i - 1];
+      avgG = (avgG * 13 + (d > 0 ? d : 0)) / 14;
+      avgL = (avgL * 13 + (d < 0 ? -d : 0)) / 14;
+    }
+    if (avgL === 0) return 100;
+    return 100 - (100 / (1 + avgG / avgL));
+  }
+
+  async function computeBtcGoldCorrelation(forceFresh = false) {
+    if (!forceFresh && latestBtcGoldCorr && (Date.now() - latestBtcGoldCorr.computedAt) < 120000) {
+      return latestBtcGoldCorr;
+    }
+    if (!window.TradeMasterAPI || typeof window.TradeMasterAPI.getCryptoChartData !== 'function') {
+      return null;
+    }
+    const [btcCandles, paxgCandles] = await Promise.all([
+      window.TradeMasterAPI.getCryptoChartData('BTC', '1d', 180),
+      window.TradeMasterAPI.getCryptoChartData('PAXG', '1d', 180)
+    ]);
+    if (!Array.isArray(btcCandles) || !Array.isArray(paxgCandles) || btcCandles.length < 30 || paxgCandles.length < 30) {
+      throw new Error('Data candle harian BTC/PAXG belum mencukupi.');
+    }
+
+    const btcMap = new Map();
+    btcCandles.forEach(c => { btcMap.set(Math.floor(c.time / 86400), c); });
+    const paxgMap = new Map();
+    paxgCandles.forEach(c => { paxgMap.set(Math.floor(c.time / 86400), c); });
+
+    const commonDays = Array.from(btcMap.keys()).filter(d => paxgMap.has(d)).sort((a, b) => a - b);
+    if (commonDays.length < 30) throw new Error('Data hari selaras BTC vs PAXG < 30 hari.');
+
+    const btcCloses = commonDays.map(d => btcMap.get(d).close);
+    const paxgCloses = commonDays.map(d => paxgMap.get(d).close);
+    const ratios = commonDays.map((_, i) => btcCloses[i] / Math.max(1, paxgCloses[i]));
+
+    const btcRets = [];
+    const paxgRets = [];
+    for (let i = 1; i < commonDays.length; i++) {
+      btcRets.push((btcCloses[i] - btcCloses[i - 1]) / btcCloses[i - 1]);
+      paxgRets.push((paxgCloses[i] - paxgCloses[i - 1]) / paxgCloses[i - 1]);
+    }
+
+    const winCorr = (w) => {
+      const k = Math.min(w, btcRets.length);
+      return pearsonCorrelation(btcRets.slice(-k), paxgRets.slice(-k));
+    };
+    const winPerf = (arr, w) => {
+      const idx = Math.max(0, arr.length - 1 - w);
+      return ((arr[arr.length - 1] / arr[idx]) - 1) * 100;
+    };
+
+    const corr7 = winCorr(7);
+    const corr14 = winCorr(14);
+    const corr30 = winCorr(30);
+    const corr60 = winCorr(60);
+    const corr90 = winCorr(90);
+    const priceCorr30 = pearsonCorrelation(btcCloses.slice(-30), paxgCloses.slice(-30));
+    const priceCorr90 = pearsonCorrelation(btcCloses.slice(-Math.min(90, btcCloses.length)), paxgCloses.slice(-Math.min(90, paxgCloses.length)));
+
+    const btcRet7 = winPerf(btcCloses, 7);
+    const paxgRet7 = winPerf(paxgCloses, 7);
+    const btcRet30 = winPerf(btcCloses, 30);
+    const paxgRet30 = winPerf(paxgCloses, 30);
+    const btcRet90 = winPerf(btcCloses, Math.min(90, btcCloses.length - 1));
+    const paxgRet90 = winPerf(paxgCloses, Math.min(90, paxgCloses.length - 1));
+
+    const r30Btc = btcRets.slice(-30);
+    const r30Paxg = paxgRets.slice(-30);
+    const volBtc30 = calcStdDev(r30Btc) * Math.sqrt(365) * 100;
+    const volPaxg30 = calcStdDev(r30Paxg) * Math.sqrt(365) * 100;
+    const leadPaxgToBtc30 = pearsonCorrelation(r30Paxg.slice(0, -1), r30Btc.slice(1));
+    const leadBtcToPaxg30 = pearsonCorrelation(r30Btc.slice(0, -1), r30Paxg.slice(1));
+
+    const ratioNow = ratios[ratios.length - 1];
+    const ratio90Slice = ratios.slice(-Math.min(90, ratios.length));
+    const ratio90Min = Math.min(...ratio90Slice);
+    const ratio90Max = Math.max(...ratio90Slice);
+    const ratioRange = Math.max(0.01, ratio90Max - ratio90Min);
+    const ratioPct = Math.round(((ratioNow - ratio90Min) / ratioRange) * 100);
+
+    const btcSpot = btcCloses[btcCloses.length - 1];
+    const paxgSpot = paxgCloses[paxgCloses.length - 1];
+    const btcRsi = calcRsi14(btcCloses);
+    const paxgRsi = calcRsi14(paxgCloses);
+
+    const now = new Date();
+    const lunar = getLunarInfo(now);
+    const nearestAspects = (window.TradeMasterEphemeris && typeof window.TradeMasterEphemeris.getUpcomingAspects === 'function')
+      ? window.TradeMasterEphemeris.getUpcomingAspects(now, 16).slice(0, 3)
+      : [];
+
+    // Safe-haven regime interpretation
+    let regimeLabel = 'Transisi / Dekorelasi';
+    let regimeColor = '#d97706';
+    let regimeBg = '#fffbeb';
+    let regimeBdr = '#fcd34d';
+    let flowSummary = '';
+
+    if (corr30 >= 0.45) {
+      regimeLabel = 'Korelasi Positif Kuat (Likuiditas Global Sinkron)';
+      regimeColor = '#4f46e5';
+      regimeBg = '#eef2ff';
+      regimeBdr = '#c7d2fe';
+      flowSummary = `Return harian BTC & Gold (PAXG) bergerak searah kuat (30H <b>r = ${corr30 >= 0 ? '+' : ''}${corr30.toFixed(2)}</b>, 7H <b>r = ${corr7 >= 0 ? '+' : ''}${corr7.toFixed(2)}</b>). Artinya keduanya sama-sama dipengaruhi oleh arus likuiditas USD/global — bukan rotasi berlawanan murni.`;
+    } else if (corr30 <= -0.30) {
+      regimeLabel = 'Korelasi Negatif (Rotasi Safe-Haven Klasik)';
+      regimeColor = '#dc2626';
+      regimeBg = '#fef2f2';
+      regimeBdr = '#fecaca';
+      flowSummary = `BTC & Gold bergerak berlawanan arah (30H <b>r = ${corr30.toFixed(2)}</b>). Dana safe-haven aktif berpindah antar kelas aset.`;
+    } else {
+      flowSummary = `Korelasi 30H sedang berada di zona transisi (<b>r = ${corr30 >= 0 ? '+' : ''}${corr30.toFixed(2)}</b>), menandakan pasar mulai memilah aset berisiko vs lindung nilai.`;
+    }
+
+    let divergenceNote = '';
+    if (paxgRet7 > btcRet7 + 1.5 && ratioPct <= 25) {
+      divergenceNote = `Namun secara performa 7 hari terakhir, <b>Gold (${paxgRet7 >= 0 ? '+' : ''}${paxgRet7.toFixed(1)}%) lebih tangguh dari BTC (${btcRet7 >= 0 ? '+' : ''}${btcRet7.toFixed(1)}%)</b> hingga menekan rasio BTC/PAXG ke <b>${ratioNow.toFixed(2)} oz</b> (persentil <b>${ratioPct}%</b> dari rentang 90H). Secara historis, posisi rasio di dasar 90H memberi ruang pantulan (catch-up beta) lebih tinggi ke BTC begitu jendela <b>New Moon ${formatDateID(lunar.nextNewMoonDate)} (H-${lunar.daysToNewMoon})</b> memicu pembalikan.`;
+    } else if (btcRet7 > paxgRet7 + 1.5) {
+      divergenceNote = `Dalam 7 hari terakhir <b>BTC (${btcRet7 >= 0 ? '+' : ''}${btcRet7.toFixed(1)}%) mulai memimpin reli atas Gold (${paxgRet7 >= 0 ? '+' : ''}${paxgRet7.toFixed(1)}%)</b> (rasio <b>${ratioNow.toFixed(2)} oz</b>, persentil ${ratioPct}% 90H) — sinyal awal kembalinya risk-appetite menjelang New Moon.`;
+    } else {
+      divergenceNote = `Performa 7H relatif berimbang (BTC <b>${btcRet7 >= 0 ? '+' : ''}${btcRet7.toFixed(1)}%</b> vs Gold <b>${paxgRet7 >= 0 ? '+' : ''}${paxgRet7.toFixed(1)}%</b>) dengan rasio di <b>${ratioNow.toFixed(2)} oz</b> (persentil ${ratioPct}% dari 90H).`;
+    }
+
+    latestBtcGoldCorr = {
+      computedAt: Date.now(),
+      daysAligned: commonDays.length,
+      btcSpot,
+      paxgSpot,
+      btcRsi,
+      paxgRsi,
+      corr7,
+      corr14,
+      corr30,
+      corr60,
+      corr90,
+      priceCorr30,
+      priceCorr90,
+      btcRet7,
+      paxgRet7,
+      btcRet30,
+      paxgRet30,
+      btcRet90,
+      paxgRet90,
+      volBtc30,
+      volPaxg30,
+      leadPaxgToBtc30,
+      leadBtcToPaxg30,
+      ratioNow,
+      ratio90Min,
+      ratio90Max,
+      ratioPct,
+      lunar,
+      nearestAspects,
+      regimeLabel,
+      regimeColor,
+      regimeBg,
+      regimeBdr,
+      flowSummary,
+      divergenceNote
+    };
+    return latestBtcGoldCorr;
+  }
+
+  function renderBtcGoldCorrelationCard(c) {
+    const el = document.getElementById('astro-btc-gold-corr-card');
+    if (!el || !c) return;
+    const fmtR = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
+    const fmtPct = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`;
+    const aspectChips = (c.nearestAspects || []).map(a => {
+      const dStr = a.date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+      return `<span style="display:inline-block;background:${a.bg};color:${a.color};border:1px solid ${a.color}33;padding:2px 8px;border-radius:6px;font-size:0.7rem;font-weight:700;">${dStr}: ${a.pair} (${a.aspectName})</span>`;
+    }).join(' ');
+
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:1.25rem;">⚖️</span>
+            <h3 style="font-size:1.05rem;font-weight:900;color:var(--text-main);margin:0;">Riset Korelasi Live: BTC vs Gold (PAXG) Menjelang New Moon</h3>
+            <span style="background:${c.regimeBg};color:${c.regimeColor};border:1px solid ${c.regimeBdr};padding:3px 9px;border-radius:999px;font-size:0.7rem;font-weight:800;">${c.daysAligned}D Candle Asli</span>
+          </div>
+          <p style="font-size:0.76rem;color:var(--text-muted);margin:4px 0 0 0;">
+            Mengukur korelasi return Pearson, rasio BTC/Gold (oz), volatilitas, dan arah arus safe-haven menuju <b>🌑 New Moon ${formatDateID(c.lunar.nextNewMoonDate)} (H-${c.lunar.daysToNewMoon})</b>.
+          </p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" onclick="TradeMasterAstronacci.sendBtcGoldCorrelationToTelegram()" style="padding:6px 12px;border-radius:8px;background:#f0f9ff;border:1px solid #0284c7;color:#0369a1;font-size:0.74rem;font-weight:700;cursor:pointer;">✈️ Kirim Riset</button>
+          <button type="button" onclick="TradeMasterAstronacci.refreshBtcGoldCorrelation(true)" style="padding:6px 12px;border-radius:8px;background:#ffffff;border:1px solid #cbd5e1;color:var(--text-main);font-size:0.74rem;font-weight:700;cursor:pointer;">🔄 Refresh</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:10px;margin-bottom:14px;">
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+          <div style="font-size:0.68rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;">Korelasi Return 7H / 14H</div>
+          <div style="font-size:1.25rem;font-weight:900;color:#4f46e5;font-family:monospace;margin:4px 0;">${fmtR(c.corr7)} <span style="font-size:0.85rem;color:#64748b;">/ ${fmtR(c.corr14)}</span></div>
+          <div style="font-size:0.71rem;color:#475569;">Jangka pendek (${c.corr7 >= 0.6 ? 'sangat serempak' : c.corr7 >= 0.2 ? 'searah moderat' : 'menyebar'})</div>
+        </div>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+          <div style="font-size:0.68rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;">Korelasi Return 30H / 90H</div>
+          <div style="font-size:1.25rem;font-weight:900;color:#0f172a;font-family:monospace;margin:4px 0;">${fmtR(c.corr30)} <span style="font-size:0.85rem;color:#64748b;">/ ${fmtR(c.corr90)}</span></div>
+          <div style="font-size:0.71rem;color:#475569;">Korelasi harga 60–90H: <b>${fmtR(c.priceCorr90)}</b></div>
+        </div>
+        <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:12px;">
+          <div style="font-size:0.68rem;font-weight:800;color:#b45309;text-transform:uppercase;">Rasio BTC / Gold (PAXG)</div>
+          <div style="font-size:1.25rem;font-weight:900;color:#92400e;font-family:monospace;margin:4px 0;">${c.ratioNow.toFixed(2)} oz</div>
+          <div style="font-size:0.71rem;color:#78350f;">Range 90H: ${c.ratio90Min.toFixed(2)}–${c.ratio90Max.toFixed(2)} oz (<b>Posisi ${c.ratioPct}%</b>)</div>
+        </div>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+          <div style="font-size:0.68rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;">Performa 7H &amp; RSI(14)</div>
+          <div style="font-size:0.88rem;font-weight:800;font-family:monospace;margin:4px 0;color:#0f172a;">BTC ${fmtPct(c.btcRet7)} <span style="color:#64748b;">(RSI ${c.btcRsi.toFixed(0)})</span></div>
+          <div style="font-size:0.84rem;font-weight:800;font-family:monospace;color:#b45309;">PAXG ${fmtPct(c.paxgRet7)} <span style="color:#64748b;">(RSI ${c.paxgRsi.toFixed(0)})</span></div>
+        </div>
+      </div>
+
+      <div style="background:${c.regimeBg};border:1px solid ${c.regimeBdr};border-radius:10px;padding:12px 14px;font-size:0.8rem;color:#1e293b;line-height:1.55;">
+        <div style="font-weight:800;color:${c.regimeColor};margin-bottom:4px;">📌 Kesimpulan Arus Safe-Haven: ${c.regimeLabel}</div>
+        <div>${c.flowSummary}</div>
+        <div style="margin-top:6px;">${c.divergenceNote}</div>
+        <div style="margin-top:8px;padding-top:8px;border-top:1px dashed ${c.regimeBdr};display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          <span style="font-size:0.71rem;font-weight:800;color:#334155;">🪐 Jendela Menuju New Moon:</span>
+          ${aspectChips || '<span style="font-size:0.71rem;color:#64748b;">Pantau New Moon ±2 hari</span>'}
+        </div>
+      </div>
+    `;
+  }
+
+  async function refreshBtcGoldCorrelation(forceFresh = false) {
+    const el = document.getElementById('astro-btc-gold-corr-card');
+    try {
+      const corr = await computeBtcGoldCorrelation(forceFresh);
+      if (corr) renderBtcGoldCorrelationCard(corr);
+    } catch (err) {
+      if (el) {
+        el.innerHTML = `<div style="font-size:0.8rem;color:#b91c1c;">⚠️ Gagal memuat riset korelasi BTC vs PAXG: ${err.message}</div>`;
+      }
+    }
+  }
+
+  async function sendBtcGoldCorrelationToTelegram() {
+    let cfg = null;
+    try {
+      const raw = localStorage.getItem('trademaster_telegram_config');
+      cfg = raw ? JSON.parse(raw) : null;
+    } catch (e) {}
+    if (!cfg || !cfg.botToken || !cfg.chatId) {
+      alert('Bot Telegram belum dikonfigurasi. Silakan buka menu Telegram Alerts terlebih dahulu.');
+      if (typeof window.navigateTo === 'function') window.navigateTo('telegram');
+      return;
+    }
+    const c = await computeBtcGoldCorrelation(false);
+    if (!c) return;
+    const fmtR = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
+    const fmtPct = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`;
+    const msg = `⚖️ <b>RISET KORELASI BTC vs GOLD (PAXG) — NEW MOON ${formatDateID(c.lunar.nextNewMoonDate)}</b>\n` +
+      `----------------------------------------\n` +
+      `• <b>BTC:</b> $${formatPrice(c.btcSpot)} (7H ${fmtPct(c.btcRet7)} | 30H ${fmtPct(c.btcRet30)} | RSI ${c.btcRsi.toFixed(1)})\n` +
+      `• <b>Gold (PAXG):</b> $${formatPrice(c.paxgSpot)} (7H ${fmtPct(c.paxgRet7)} | 30H ${fmtPct(c.paxgRet30)} | RSI ${c.paxgRsi.toFixed(1)})\n` +
+      `• <b>Korelasi Return (Pearson r):</b> 7H <b>${fmtR(c.corr7)}</b> | 14H <b>${fmtR(c.corr14)}</b> | 30H <b>${fmtR(c.corr30)}</b> | 90H <b>${fmtR(c.corr90)}</b>\n` +
+      `• <b>Rasio BTC/PAXG:</b> <b>${c.ratioNow.toFixed(2)} oz</b> (Range 90H: ${c.ratio90Min.toFixed(2)}–${c.ratio90Max.toFixed(2)} oz · Posisi ${c.ratioPct}%)\n` +
+      `• <b>Volatilitas 30H:</b> BTC ${c.volBtc30.toFixed(1)}% vs PAXG ${c.volPaxg30.toFixed(1)}%\n` +
+      `----------------------------------------\n` +
+      `<b>Kesimpulan:</b> ${c.regimeLabel} (H-${c.lunar.daysToNewMoon} menuju New Moon).`;
+    try {
+      const res = await window.TradeMasterAPI.sendTelegramMessage(cfg.botToken, cfg.chatId, msg);
+      if (res && res.success) alert('🎉 Riset Korelasi BTC vs Gold (PAXG) berhasil dikirim ke Telegram!');
+    } catch (err) {
+      alert(`Gagal kirim Telegram: ${err.message}`);
+    }
+  }
+
   async function refresh() {
     const now = new Date();
     const lunar = getLunarInfo(now);
@@ -1010,6 +1317,7 @@ window.TradeMasterAstronacci = (function() {
     renderBtcTimeSupportRoadmap(59295, now);
     renderAstroHeader(lunar, mercury, fibClusters);
     renderPlanetaryEphemeris(now);
+    refreshBtcGoldCorrelation(false);
 
     // Fetch ALL 150+ live non-Binance crypto prices (~160ms via OKX / Hyperliquid)
     let tickers = [];
@@ -1131,6 +1439,9 @@ window.TradeMasterAstronacci = (function() {
     closeReal90DayModal,
     setEphemerisHorizon,
     getLunarInfo,
-    getCoreWatchlistAlertPresets
+    getCoreWatchlistAlertPresets,
+    computeBtcGoldCorrelation,
+    refreshBtcGoldCorrelation,
+    sendBtcGoldCorrelationToTelegram
   };
 })();

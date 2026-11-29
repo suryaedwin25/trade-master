@@ -5,48 +5,48 @@ window.TradeMasterMacroNews = (function() {
   let activeFilter = 'ALL';
   let cachedNews = [];
   let state = {
-    btcPrice: 59295,
-    btcChange: -3.65,
-    ethPrice: 1650,
-    ethChange: -4.11,
-    solPrice: 70.93,
-    solChange: -2.97,
+    btcPrice: 58900,
+    btcChange: -1.42,
+    ethPrice: 1645,
+    ethChange: -1.85,
+    solPrice: 70.0,
+    solChange: -1.65,
     btcDom: 58.4,
     priceSource: 'Syncing...',
-    fngValue: 10,
+    fngValue: 12,
     fngRaw: 'Extreme Fear',
     fngLive: false,
-    fedRate: '4.25%–4.50%',
-    dxyEst: '~103.5',
-    us10yEst: '~4.28%',
+    fedRate: '3.75%–4.00%',
+    dxyEst: '~103.7',
+    us10yEst: '~4.93%',
     regimeLabel: 'WASPADA / EXTREME FEAR',
     regimeBadgeClass: 'tm-badge-warn'
   };
 
   const CURATED_FALLBACK_NEWS = [
     {
-      title: 'Bitcoin Spot ETF Records Strong Institutional Net Inflows Amid Global Liquidity Expansion',
+      title: 'Bitcoin Holds Near $58.9K Amid Spot ETF Volatility Ahead of December FOMC',
       link: 'https://cointelegraph.com',
       source: 'Cointelegraph',
       pubDate: 'Live Brief',
       image: '',
-      snippet: 'BlackRock IBIT and Fidelity FBTC lead institutional Bitcoin accumulation as global M2 liquidity stabilizes and corporate treasuries add BTC exposure.'
+      snippet: 'BTC tests key $55.1K–$58.5K support zone as institutional Spot ETF flows fluctuate and traders brace for the December 9–10 Federal Reserve decision.'
     },
     {
-      title: 'Federal Reserve Signals Data-Dependent Rate Path Ahead of Upcoming FOMC & US CPI Release',
+      title: 'Federal Reserve Holds 3.75%–4.00% Target Range as Markets Price December FOMC Risk',
       link: 'https://www.coindesk.com',
       source: 'CoinDesk',
       pubDate: 'Live Brief',
       image: '',
-      snippet: 'Fed officials emphasize monitoring core PCE inflation and labor market cooling before adjusting the 4.25%–4.50% benchmark policy rate.'
+      snippet: 'Following hotter PCE inflation near 3.8% YoY, traders watch whether the Fed signals a 25 bps hike or pause at the December 8–9 FOMC meeting.'
     },
     {
-      title: 'US Dollar Index (DXY) Pulls Back Near 103.5 While 10-Year Treasury Yield Eases, Lifting Risk Assets',
+      title: 'US Dollar Index (DXY) Firms Near 103.7 While 10-Year Treasury Yield Approaches 4.93%',
       link: 'https://blockchain.news',
       source: 'Blockchain.News',
       pubDate: 'Live Brief',
       image: '',
-      snippet: 'A softer DXY and retreating US10Y yields reduce financial tightening pressure, historically supporting upside momentum in Bitcoin and major altcoins.'
+      snippet: 'Elevated US10Y yields near 4.93% and a firmer DXY tighten near-term liquidity, keeping crypto sentiment in Extreme Fear around key cycle supports.'
     },
     {
       title: 'Ethereum Layer-2 TVL Hits New Monthly Peak as Institutional Staking Demand Accelerates',
@@ -181,9 +181,46 @@ window.TradeMasterMacroNews = (function() {
     const now = new Date();
     const y = now.getFullYear();
     const m = now.getMonth();
-    const candidates = [];
+    const candidates = [
+      {
+        name: 'US Non-Farm Payrolls (NFP)',
+        shortName: 'US NFP Jobs',
+        date: new Date(2026, 11, 4, 20, 30, 0),
+        warning: 'Data tenaga kerja AS — rawan lonjakan volatilitas BTC 15 menit pasca rilis.'
+      },
+      {
+        name: 'FOMC Rate Decision & Powell Speech',
+        shortName: 'FOMC The Fed',
+        date: new Date(2026, 11, 10, 2, 0, 0),
+        warning: 'Keputusan suku bunga The Fed (berimpitan dengan New Moon 9 Des) — pemicu volatilitas tertinggi di BTC & DXY.'
+      },
+      {
+        name: 'US CPI Inflation (Nov 2026)',
+        shortName: 'US CPI Inflasi',
+        date: new Date(2026, 11, 11, 20, 30, 0),
+        warning: 'Inflasi lebih rendah dari konsensus = bullish crypto; lebih tinggi = tekanan jual.'
+      },
+      {
+        name: 'US Non-Farm Payrolls (NFP)',
+        shortName: 'US NFP Jobs',
+        date: new Date(2027, 0, 8, 20, 30, 0),
+        warning: 'Data tenaga kerja AS awal tahun — pantau reaksi DXY & US10Y.'
+      },
+      {
+        name: 'US CPI Inflation (Des 2026)',
+        shortName: 'US CPI Inflasi',
+        date: new Date(2027, 0, 13, 20, 30, 0),
+        warning: 'Data inflasi pembuka Q1 2027 — penggerak arah ekspektasi suku bunga Fed.'
+      },
+      {
+        name: 'FOMC Rate Decision (Q1 2027)',
+        shortName: 'FOMC The Fed',
+        date: new Date(2027, 0, 28, 2, 0, 0),
+        warning: 'Rapat perdana FOMC 2027 — pemicu volatilitas tajam di BTC & pasar obligasi.'
+      }
+    ];
 
-    for (let offset = 0; offset <= 2; offset++) {
+    for (let offset = 3; offset <= 5; offset++) {
       const targetMonth = m + offset;
       const year = y + Math.floor(targetMonth / 12);
       const month = targetMonth % 12;
@@ -612,20 +649,20 @@ window.TradeMasterMacroNews = (function() {
       {
         icon: '🏛️',
         title: 'Suku Bunga The Fed & Inflasi AS (CPI / PCE)',
-        badge: 'DATA-DEPENDENT',
+        badge: 'HAWKISH WATCH',
         badgeClass: 'tm-badge-warn',
-        metrics: 'Fed Funds Rate: 4.25%–4.50%  •  Target Inflasi: 2.0%',
+        metrics: 'Fed Funds Rate: 3.75%–4.00%  •  Rapat FOMC: 9–10 Des 2026',
         summary: 'Kebijakan suku bunga bank sentral AS menentukan biaya modal global dan selera risiko institusi.',
-        causeEffect: 'Jika inflasi AS (CPI/PCE) turun → peluang The Fed pangkas suku bunga naik → uang murah kembali mengalir ke Bitcoin & Altcoin (Bullish). Sebaliknya, inflasi panas menahan suku bunga tinggi dan menekan harga kripto.'
+        causeEffect: 'Jika inflasi AS (CPI/PCE) kembali melandai dan Fed menahan suku bunga di 3.75%–4.00% → likuiditas berpeluang kembali ke Bitcoin & Altcoin (Bullish). Sebaliknya, kenaikan +25 bps atau nada hawkish di FOMC 9–10 Des bisa memicu tes ulang support bawah.'
       },
       {
         icon: '💵',
         title: 'Indeks Dolar AS (DXY) & Yield Obligasi US10Y',
         badge: 'KORELASI TERBALIK',
         badgeClass: 'tm-badge-info',
-        metrics: 'DXY Est: ~103.5  •  US10Y Yield: ~4.28%',
-        summary: 'Dolar AS yang terlalu kuat menyedot likuiditas global, sedangkan DXY yang melandai membuka ruang reli aset berisiko.',
-        causeEffect: 'DXY melemah di bawah 104 & Yield US10Y melandai → investor keluar dari kas dolar menuju aset pertumbuhan seperti BTC, ETH, dan SOL. Jika DXY melonjak tajam → waspadai koreksi jangka pendek di kripto.'
+        metrics: 'DXY Est: ~103.7  •  US10Y Yield: ~4.93%',
+        summary: 'Dolar AS dan imbal hasil obligasi AS yang tinggi menyedot likuiditas global, sedangkan pelemahan DXY/US10Y membuka ruang reli aset berisiko.',
+        causeEffect: 'Yield US10Y di ~4.93% & DXY ~103.7 menjadi penahan jangka pendek bagi kripto. Begitu US10Y turun di bawah 4.6% dan DXY melemah di bawah 102 → modal kembali mengalir deras ke BTC, ETH, dan SOL.'
       },
       {
         icon: '🌊',

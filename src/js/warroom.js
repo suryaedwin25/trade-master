@@ -16,7 +16,7 @@ window.TradeMasterWarRoom = (function() {
   let shiftConfig = { enabled: true, startHour: 8, endHour: 21, intervalMin: 60, lastAutoThinkAt: 0 };
   let shiftTimerId = null;
   let isAutonomousThinking = false;
-  const TM_APP_VERSION = 'v10.6';
+  const TM_APP_VERSION = 'v10.7';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let activeBridgeUrl = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
     ? window.location.origin
@@ -140,7 +140,7 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '6/6 Modul Aktif',
-    pwaVersion: 'v10.6 (Auto Price Alert 4 Aset)',
+    pwaVersion: 'v10.7 (Riset Korelasi BTC vs Gold)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -152,7 +152,7 @@ window.TradeMasterWarRoom = (function() {
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
     modules: { ok: true, label: '6/6 Modul + Alert 4 Aset', detail: 'BTC, HYPE, TAO & Gold (PAXG) Auto-Alert Telegram' },
-    cache: { ok: true, label: 'PWA v10.6 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
+    cache: { ok: true, label: 'PWA v10.7 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
   };
 
   // ==================== LIVING LEGO STUDIO SIMULATION STATE ====================
@@ -1713,6 +1713,31 @@ window.TradeMasterWarRoom = (function() {
       if (tickerMap.has('BTC')) matchedCryptos.push(tickerMap.get('BTC'));
     }
 
+    // 1b. Cross-Asset Correlation & Safe-Haven Rotation Research (BTC vs Gold/PAXG)
+    const asksCorrelation = /\b(korelasi|correlation|rasio|ratio|safe.?haven|rotasi|aliran)\b/i.test(q);
+    const hasBtcAndGold = matchedCryptos.some(m => m.symbol === 'BTC') && matchedCryptos.some(m => m.symbol === 'PAXG');
+    if ((asksCorrelation && (hasBtcAndGold || (matchedCryptos.some(m => m.symbol === 'BTC' || m.symbol === 'PAXG')))) &&
+        window.TradeMasterAstronacci && typeof window.TradeMasterAstronacci.computeBtcGoldCorrelation === 'function') {
+      try {
+        const c = await window.TradeMasterAstronacci.computeBtcGoldCorrelation(false);
+        if (c) {
+          const fmtR = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
+          const fmtPct = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`;
+          sections.push(
+            `⚖️ <b>RISET KORELASI KUANTITATIF BTC vs GOLD (PAXG) (${c.daysAligned}D Candle Asli):</b>\n` +
+            `• <b>Korelasi Return (Pearson r):</b> 7H <b>${fmtR(c.corr7)}</b> · 14H <b>${fmtR(c.corr14)}</b> · 30H <b>${fmtR(c.corr30)}</b> · 90H <b>${fmtR(c.corr90)}</b>\n` +
+            `• <b>Korelasi Harga (Trend):</b> 30H <b>${fmtR(c.priceCorr30)}</b> · 90H <b>${fmtR(c.priceCorr90)}</b>\n` +
+            `• <b>Performa Relatif:</b> 7H (BTC <b>${fmtPct(c.btcRet7)}</b> vs PAXG <b>${fmtPct(c.paxgRet7)}</b>) | 30H (BTC <b>${fmtPct(c.btcRet30)}</b> vs PAXG <b>${fmtPct(c.paxgRet30)}</b>)\n` +
+            `• <b>Rasio BTC/PAXG:</b> <b>${c.ratioNow.toFixed(2)} oz</b> (Range 90H: ${c.ratio90Min.toFixed(2)}–${c.ratio90Max.toFixed(2)} oz · Persentil <b>${c.ratioPct}%</b>)\n` +
+            `• <b>Volatilitas 30H & Lead-Lag:</b> Vol BTC ${c.volBtc30.toFixed(1)}% vs Gold ${c.volPaxg30.toFixed(1)}% | Lead PAXG→BTC 30H r=${fmtR(c.leadPaxgToBtc30)}\n` +
+            `• <b>Rezim Safe-Haven:</b> <b>${c.regimeLabel}</b>\n` +
+            `   → ${c.flowSummary.replace(/<[^>]+>/g, '')}\n` +
+            `   → ${c.divergenceNote.replace(/<[^>]+>/g, '')}`
+          );
+        }
+      } catch (e) {}
+    }
+
     if (matchedCryptos.length > 0) {
       const deepBlocks = await Promise.all(matchedCryptos.slice(0, 5).map(buildDeepCryptoAnalysis));
       sections.push(...deepBlocks);
@@ -2725,7 +2750,7 @@ window.TradeMasterWarRoom = (function() {
     }
 
     // 4. Contextual 2-way follow-up: nyangkut / cut loss / average down / hold
-    const hasExplicitTicker = /\b(btc|bitcoin|eth|ethereum|sol|solana|hype|hyperliquid|tao|bittensor|paxg|gold|emas|xau|bbca|bbri|bmri|bbni|ihsg|tlkm|asii|antm|adro|bren|ammn|icbp|indf|unvr|goto|altcoin|planet|aspek|daily)\b/i.test(q);
+    const hasExplicitTicker = /\b(btc|bitcoin|eth|ethereum|sol|solana|hype|hyperliquid|tao|bittensor|paxg|gold|emas|xau|bbca|bbri|bmri|bbni|ihsg|tlkm|asii|antm|adro|bren|ammn|icbp|indf|unvr|goto|altcoin|planet|aspek|daily|korelasi|correlation|rasio|safe.?haven)\b/i.test(q);
     if (/\b(nyangkut|floating|cut.?loss|cutloss|cl|average|avg|dca|hold|tahan|jual|tp)\b/i.test(q) && (!hasExplicitTicker || lastAnalystContext)) {
       const ref = lastAnalystContext && lastAnalystContext.primary ? lastAnalystContext.primary : null;
       // Extract user's mentioned entry price if any (e.g. "63k", "63000", "3500")
