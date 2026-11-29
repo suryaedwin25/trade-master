@@ -25,11 +25,13 @@ window.TradeMasterAstronacci = (function() {
     { name: 'BTC Nov 2026 Low ($55,134)', date: '2026-11-20', type: 'LOW' }
   ];
 
+  const INITIAL_ASTRO_BATCH = (typeof window !== 'undefined' && window.innerWidth <= 768) ? 15 : 25;
   let latestForecasts = [];
   let filteredForecasts = [];
   let astroFilter = 'ALL';
   let astroSearch = '';
-  let astroDisplayLimit = 40;
+  let astroDisplayLimit = INITIAL_ASTRO_BATCH;
+  let astroTableObserver = null;
   const ASTRO_MAJOR_SET = new Set(['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'ADA', 'AVAX', 'DOT', 'LINK', 'SUI', 'TON', 'PAXG', 'XAUT', 'HYPE', 'TAO']);
 
   function formatPrice(val) {
@@ -410,7 +412,7 @@ window.TradeMasterAstronacci = (function() {
 
     if (filteredForecasts.length > astroDisplayLimit) {
       html += `
-        <tr>
+        <tr id="astro-show-more-row">
           <td colspan="6" style="padding: 14px; text-align: center;">
             <button type="button" onclick="TradeMasterAstronacci.showMore()" style="padding: 8px 18px; border-radius: 8px; background: #f1f5f9; border: 1px solid #cbd5e1; color: var(--text-main); font-weight: 700; font-size: 0.78rem; cursor: pointer;">
               ⬇️ Tampilkan Lebih Banyak (${filteredForecasts.length - astroDisplayLimit} aset tersisa)
@@ -421,11 +423,27 @@ window.TradeMasterAstronacci = (function() {
     }
 
     tbody.innerHTML = html;
+
+    if (astroTableObserver) {
+      astroTableObserver.disconnect();
+      astroTableObserver = null;
+    }
+    const moreRow = document.getElementById('astro-show-more-row');
+    if (moreRow && typeof IntersectionObserver !== 'undefined') {
+      astroTableObserver = new IntersectionObserver((entries) => {
+        if (entries.some(e => e.isIntersecting)) {
+          astroTableObserver.disconnect();
+          astroTableObserver = null;
+          showMore();
+        }
+      }, { rootMargin: '220px' });
+      astroTableObserver.observe(moreRow);
+    }
   }
 
   function setFilter(key, btnEl) {
     astroFilter = key;
-    astroDisplayLimit = 40;
+    astroDisplayLimit = INITIAL_ASTRO_BATCH;
     document.querySelectorAll('.astro-filter-btn').forEach(b => {
       b.style.background = '#f1f5f9';
       b.style.color = '#475569';
@@ -446,7 +464,7 @@ window.TradeMasterAstronacci = (function() {
   }
 
   function showMore() {
-    astroDisplayLimit += 50;
+    astroDisplayLimit += (typeof window !== 'undefined' && window.innerWidth <= 768) ? 25 : 40;
     applyAstroFiltersAndRender();
   }
 
@@ -1314,10 +1332,11 @@ window.TradeMasterAstronacci = (function() {
     const mercury = getMercuryStatus(now);
     const fibClusters = getUpcomingFibTimeClusters(now);
 
-    // Render BTC Time Support Calendar, Planetary Ephemeris & astronomical cards immediately (0ms!)
+    // Render BTC Time Support Calendar, Planetary Ephemeris, Portfolio & astronomical cards immediately (0ms!)
     renderBtcTimeSupportRoadmap(58900, now);
     renderAstroHeader(lunar, mercury, fibClusters);
     renderPlanetaryEphemeris(now);
+    renderPortfolioSummary();
     refreshBtcGoldCorrelation(false);
 
     // Fetch ALL 150+ live non-Binance crypto prices (~160ms via OKX / Hyperliquid)
@@ -1335,6 +1354,432 @@ window.TradeMasterAstronacci = (function() {
       renderBtcTimeSupportRoadmap(btc.price, now);
     }
     renderForecastTable(tickers, lunar, fibClusters);
+    renderPortfolioSummary(tickers);
+  }
+
+  // ==================== PERSONAL PORTFOLIO PnL SUMMARY (CRYPTO + INDO STOCK ANALYSIS) ====================
+  const PORTFOLIO_STORAGE_KEY = 'trademaster_personal_portfolio_v1';
+  const PORTFOLIO_FX_KEY = 'trademaster_portfolio_usdidr_v1';
+  let portfolioFilter = 'ALL'; // 'ALL' | 'CRYPTO' | 'IDX'
+  let portfolioFormOpen = false;
+  let lastKnownCryptoTickers = [];
+
+  function loadPortfolioPositions() {
+    try {
+      const raw = localStorage.getItem(PORTFOLIO_STORAGE_KEY);
+      if (raw !== null) {
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      }
+    } catch (e) {}
+    // Seed 3 starter positions (Crypto + BEI) so user sees unified floating PnL immediately on 1st visit
+    const starter = [
+      { id: 'pf-btc-starter', marketType: 'CRYPTO', symbol: 'BTC', qty: 0.08, avgPrice: 57300, note: 'Cicil Time Support 9 Des' },
+      { id: 'pf-hype-starter', marketType: 'CRYPTO', symbol: 'HYPE', qty: 18, avgPrice: 58.0, note: 'Swing Katalis ETF' },
+      { id: 'pf-bbca-starter', marketType: 'IDX', symbol: 'BBCA', qty: 10, avgPrice: 5850, note: '10 Lot Big Bank BEI' }
+    ];
+    savePortfolioPositions(starter);
+    return starter;
+  }
+
+  function savePortfolioPositions(list) {
+    try {
+      localStorage.setItem(PORTFOLIO_STORAGE_KEY, JSON.stringify((list || []).slice(0, 50)));
+    } catch (e) {}
+  }
+
+  function getPortfolioFxRate() {
+    try {
+      const val = parseFloat(localStorage.getItem(PORTFOLIO_FX_KEY));
+      if (isFinite(val) && val > 1000) return val;
+    } catch (e) {}
+    return 16300;
+  }
+
+  function setPortfolioFxRate(rate) {
+    const val = parseFloat(rate);
+    if (!isFinite(val) || val < 1000) return;
+    try { localStorage.setItem(PORTFOLIO_FX_KEY, String(Math.round(val))); } catch (e) {}
+    renderPortfolioSummary();
+  }
+
+  function fmtIdrCompact(val) {
+    const num = Number(val) || 0;
+    const sign = num < 0 ? '-' : '';
+    const abs = Math.abs(num);
+    if (abs >= 1e9) return `${sign}Rp ${(abs / 1e9).toFixed(2)}M`;
+    if (abs >= 1e6) return `${sign}Rp ${(abs / 1e6).toFixed(2)}jt`;
+    return `${sign}Rp ${Math.round(abs).toLocaleString('id-ID')}`;
+  }
+
+  function fmtUsdSigned(val) {
+    const num = Number(val) || 0;
+    const sign = num > 0 ? '+' : num < 0 ? '-' : '';
+    const abs = Math.abs(num);
+    if (abs >= 1000) return `${sign}$${abs.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+    return `${sign}$${abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+
+  function collectPortfolioPriceMaps(tickersOverride) {
+    if (Array.isArray(tickersOverride) && tickersOverride.length > 0) {
+      lastKnownCryptoTickers = tickersOverride;
+    }
+    const cryptoPriceMap = {};
+    (latestForecasts || []).forEach(f => {
+      const px = Number(f && (f.live || f.spot));
+      if (f && f.symbol && px > 0) cryptoPriceMap[f.symbol.toUpperCase()] = px;
+    });
+    (lastKnownCryptoTickers || []).forEach(t => {
+      if (t && t.symbol && t.price > 0) cryptoPriceMap[t.symbol.toUpperCase()] = t.price;
+    });
+    // Fallback quick snapshot from DOM sidebar watchlist if API not yet fetched
+    if (Object.keys(cryptoPriceMap).length === 0) {
+      const domMap = { BTC: 'sidebar-watch-btc', ETH: 'sidebar-watch-eth', SOL: 'sidebar-watch-sol', HYPE: 'sidebar-watch-hype', TAO: 'sidebar-watch-tao', PAXG: 'sidebar-watch-paxg' };
+      Object.entries(domMap).forEach(([sym, elId]) => {
+        const txt = document.getElementById(elId)?.textContent || '';
+        const m = txt.match(/\$([0-9,]+(?:\.[0-9]+)?)/);
+        if (m) {
+          const parsed = parseFloat(m[1].replace(/,/g, ''));
+          if (isFinite(parsed) && parsed > 0) cryptoPriceMap[sym] = parsed;
+        }
+      });
+    }
+
+    const idxStockMap = {};
+    if (window.TradeMasterIDX && typeof window.TradeMasterIDX.getLiveSnapshot === 'function') {
+      const snap = window.TradeMasterIDX.getLiveSnapshot();
+      (snap && Array.isArray(snap.stocks) ? snap.stocks : []).forEach(s => {
+        if (s && s.code && s.price > 0) idxStockMap[s.code.toUpperCase()] = s;
+      });
+    }
+    return { cryptoPriceMap, idxStockMap };
+  }
+
+  function buildPortfolioSummaryHtml(scope, summary, timing) {
+    const allRows = summary.rows || [];
+    const filteredRows = allRows.filter(r => portfolioFilter === 'ALL' || r.marketType === portfolioFilter);
+    const cryptoCount = allRows.filter(r => r.marketType === 'CRYPTO').length;
+    const idxCount = allRows.filter(r => r.marketType === 'IDX').length;
+
+    const pnlUp = summary.totalPnlIdr >= 0;
+    const pnlColor = pnlUp ? '#047857' : '#b91c1c';
+    const pnlBg = pnlUp ? '#ecfdf5' : '#fef2f2';
+    const pnlBdr = pnlUp ? '#a7f3d0' : '#fecaca';
+    const pnlSign = pnlUp ? '+' : '';
+
+    const timingToneStyle = timing.tone === 'bull'
+      ? 'background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;'
+      : timing.tone === 'warn'
+        ? 'background:#fffbeb;border:1px solid #fde68a;color:#b45309;'
+        : 'background:#eef2ff;border:1px solid #c7d2fe;color:#4338ca;';
+
+    const rowsHtml = filteredRows.length === 0
+      ? `<div style="padding:14px;text-align:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;font-size:0.76rem;color:#64748b;">Belum ada posisi di filter ini. Ketuk <b>+ Tambah Posisi</b> untuk mencatat aset Crypto atau Saham BEI Anda.</div>`
+      : filteredRows.map(r => {
+          const isUp = r.pnlIdr >= 0;
+          const badgeCls = r.marketType === 'IDX' ? 'background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;' : 'background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;';
+          const qtyLabel = r.marketType === 'IDX' ? `${r.qty} Lot (${r.shares.toLocaleString('id-ID')} lbr)` : `${r.qty} ${r.symbol}`;
+          const avgLabel = r.marketType === 'IDX' ? `Rp ${Math.round(r.avgPrice).toLocaleString('id-ID')}` : `$${formatPrice(r.avgPrice)}`;
+          const liveLabel = r.marketType === 'IDX' ? `Rp ${Math.round(r.livePrice).toLocaleString('id-ID')}` : `$${formatPrice(r.livePrice)}`;
+          const valueSub = r.marketType === 'IDX'
+            ? `${fmtIdrCompact(r.valueIdr)}`
+            : `${fmtIdrCompact(r.valueIdr)} · $${r.valueUsd >= 1000 ? Math.round(r.valueUsd).toLocaleString('en-US') : r.valueUsd.toFixed(1)}`;
+          return `
+            <div class="tm-portfolio-row">
+              <div style="min-width:0;flex:1 1 160px;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span style="font-weight:900;font-size:0.88rem;color:#0f172a;">${r.displayName}</span>
+                  <span style="font-size:0.62rem;font-weight:800;padding:1px 6px;border-radius:5px;${badgeCls}">${r.marketType === 'IDX' ? '🇮🇩 BEI' : '₿ CRYPTO'}</span>
+                  <span style="font-size:0.68rem;font-weight:700;color:#475569;">${qtyLabel}</span>
+                </div>
+                <div style="font-size:0.71rem;color:#64748b;margin-top:3px;">
+                  Avg <b>${avgLabel}</b> → Live <b style="color:#0f172a;">${liveLabel}</b> · Nilai <b>${valueSub}</b>
+                </div>
+                ${r.note ? `<div style="font-size:0.67rem;color:#64748b;margin-top:2px;">📝 ${String(r.note).replace(/</g, '&lt;')}</div>` : ''}
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div style="text-align:right;">
+                  <div style="font-size:0.84rem;font-weight:900;color:${isUp ? '#047857' : '#b91c1c'};font-family:monospace;">
+                    ${isUp ? '+' : ''}${fmtIdrCompact(r.pnlIdr)}
+                  </div>
+                  <div style="font-size:0.68rem;font-weight:800;color:${isUp ? '#059669' : '#dc2626'};">
+                    ${isUp ? '+' : ''}${r.pnlPct.toFixed(2)}% (${fmtUsdSigned(r.pnlUsd)})
+                  </div>
+                </div>
+                <button type="button" onclick="TradeMasterAstronacci.removePortfolioPosition('${r.id}')" title="Hapus posisi" style="padding:5px 8px;border-radius:7px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-size:0.7rem;font-weight:800;cursor:pointer;">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+    const quickChips = scope === 'idx'
+      ? [
+          { t: 'IDX', s: 'BBCA', lbl: '🇮🇩 BBCA' },
+          { t: 'IDX', s: 'BBRI', lbl: '🇮🇩 BBRI' },
+          { t: 'IDX', s: 'BMRI', lbl: '🇮🇩 BMRI' },
+          { t: 'IDX', s: 'TLKM', lbl: '🇮🇩 TLKM' },
+          { t: 'CRYPTO', s: 'BTC', lbl: '₿ BTC' },
+          { t: 'CRYPTO', s: 'PAXG', lbl: '🥇 Gold' }
+        ]
+      : [
+          { t: 'CRYPTO', s: 'BTC', lbl: '₿ BTC' },
+          { t: 'CRYPTO', s: 'HYPE', lbl: '⚡ HYPE' },
+          { t: 'CRYPTO', s: 'TAO', lbl: '🧠 TAO' },
+          { t: 'CRYPTO', s: 'PAXG', lbl: '🥇 Gold' },
+          { t: 'IDX', s: 'BBCA', lbl: '🇮🇩 BBCA' },
+          { t: 'IDX', s: 'BBRI', lbl: '🇮🇩 BBRI' }
+        ];
+
+    const formHtml = portfolioFormOpen ? `
+      <form onsubmit="event.preventDefault(); TradeMasterAstronacci.addPortfolioFromForm('${scope}');" class="tm-portfolio-form-box">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          ${quickChips.map(c => `
+            <button type="button" onclick="TradeMasterAstronacci.prefillPortfolioChip('${scope}','${c.t}','${c.s}')" class="tm-symbol-chip" style="font-size:0.7rem;padding:4px 9px;">${c.lbl}</button>
+          `).join('')}
+        </div>
+        <div class="tm-portfolio-form-grid">
+          <select id="pf-type-${scope}" onchange="TradeMasterAstronacci.onPortfolioTypeChange('${scope}')" class="select-asset" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-weight:700;background:#fff;color:#0f172a;font-size:0.78rem;">
+            <option value="CRYPTO" ${scope !== 'idx' ? 'selected' : ''}>₿ Crypto (USD)</option>
+            <option value="IDX" ${scope === 'idx' ? 'selected' : ''}>🇮🇩 Saham BEI (Lot / Rp)</option>
+          </select>
+          <input type="text" id="pf-symbol-${scope}" placeholder="${scope === 'idx' ? 'Kode (BBCA)' : 'Koin (BTC)'}" value="${scope === 'idx' ? 'BBCA' : 'BTC'}" required class="select-asset" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-weight:800;text-transform:uppercase;background:#fff;color:#0f172a;font-size:0.78rem;">
+          <input type="number" step="any" id="pf-qty-${scope}" placeholder="${scope === 'idx' ? 'Jml Lot' : 'Jml Koin'}" required class="select-asset" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-family:monospace;font-weight:700;background:#fff;color:#0f172a;font-size:0.78rem;">
+          <input type="number" step="any" id="pf-avg-${scope}" placeholder="${scope === 'idx' ? 'Avg Beli (Rp)' : 'Avg Beli ($)'}" required class="select-asset" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-family:monospace;font-weight:700;background:#fff;color:#0f172a;font-size:0.78rem;">
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <input type="text" id="pf-note-${scope}" placeholder="Catatan posisi (opsional, misal: Cicil Time Support)" class="select-asset" style="flex:1 1 160px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;font-size:0.76rem;">
+          <button type="submit" class="btn btn-primary" style="padding:8px 14px;border-radius:8px;font-weight:800;font-size:0.76rem;cursor:pointer;">💾 Simpan Posisi</button>
+        </div>
+      </form>
+    ` : '';
+
+    return `
+      <div class="whale-hub-card tm-portfolio-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span style="font-size:1.25rem;">💼</span>
+              <h3 style="font-size:1.05rem;font-weight:900;color:var(--text-main);margin:0;">Ringkasan Portfolio PnL Pribadi</h3>
+              <span style="font-size:0.66rem;font-weight:800;padding:3px 8px;border-radius:999px;${timingToneStyle}">${timing.posture}</span>
+            </div>
+            <p style="font-size:0.74rem;color:var(--text-muted);margin:3px 0 0 0;">
+              Posisi berjalan &amp; floating PnL terpadu <b>Crypto (USD) + Saham BEI (Rp/Lot)</b> dalam 1 layar HP · Kurs 1 USD = Rp ${summary.usdIdrRate.toLocaleString('id-ID')}
+            </p>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <button type="button" onclick="TradeMasterAstronacci.togglePortfolioForm()" class="tm-pill-btn active" style="height:30px;font-size:0.72rem;padding:0 11px;">
+              ${portfolioFormOpen ? '✕ Tutup Form' : '+ Tambah Posisi'}
+            </button>
+            <button type="button" onclick="TradeMasterAstronacci.sendPortfolioSummaryToTelegram()" class="tm-pill-btn" style="height:30px;font-size:0.72rem;padding:0 11px;background:#f0f9ff;border-color:#bae6fd;color:#0369a1;">
+              ✈️ Telegram
+            </button>
+          </div>
+        </div>
+
+        <div class="tm-portfolio-kpis">
+          <div class="tm-pf-kpi">
+            <div class="tm-pf-kpi-lbl">Total Nilai Berjalan</div>
+            <div class="tm-pf-kpi-val">${fmtIdrCompact(summary.totalValueIdr)}</div>
+            <div class="tm-pf-kpi-sub">≈ $${summary.totalValueUsd >= 1000 ? Math.round(summary.totalValueUsd).toLocaleString('en-US') : summary.totalValueUsd.toFixed(1)} USD · ${allRows.length} Aset</div>
+          </div>
+          <div class="tm-pf-kpi" style="background:${pnlBg};border-color:${pnlBdr};">
+            <div class="tm-pf-kpi-lbl" style="color:${pnlColor};">Floating PnL Terpadu</div>
+            <div class="tm-pf-kpi-val" style="color:${pnlColor};">${pnlSign}${fmtIdrCompact(summary.totalPnlIdr)}</div>
+            <div class="tm-pf-kpi-sub" style="color:${pnlColor};">${pnlSign}${summary.totalPnlPct.toFixed(2)}% (${fmtUsdSigned(summary.totalPnlUsd)})</div>
+          </div>
+          <div class="tm-pf-kpi">
+            <div class="tm-pf-kpi-lbl">₿ Crypto (${summary.cryptoSharePct.toFixed(0)}%)</div>
+            <div class="tm-pf-kpi-val">${fmtIdrCompact(summary.cryptoValueIdr)}</div>
+            <div class="tm-pf-kpi-sub" style="color:${summary.cryptoPnlIdr >= 0 ? '#047857' : '#b91c1c'};">PnL ${summary.cryptoPnlIdr >= 0 ? '+' : ''}${fmtIdrCompact(summary.cryptoPnlIdr)}</div>
+          </div>
+          <div class="tm-pf-kpi">
+            <div class="tm-pf-kpi-lbl">🇮🇩 Saham BEI (${summary.idxSharePct.toFixed(0)}%)</div>
+            <div class="tm-pf-kpi-val">${fmtIdrCompact(summary.idxValueIdr)}</div>
+            <div class="tm-pf-kpi-sub" style="color:${summary.idxPnlIdr >= 0 ? '#047857' : '#b91c1c'};">PnL ${summary.idxPnlIdr >= 0 ? '+' : ''}${fmtIdrCompact(summary.idxPnlIdr)}</div>
+          </div>
+        </div>
+
+        <div style="margin:10px 0;">
+          <div style="display:flex;height:8px;border-radius:999px;overflow:hidden;background:#e2e8f0;">
+            <div style="width:${summary.cryptoSharePct.toFixed(1)}%;background:#4f46e5;"></div>
+            <div style="width:${summary.idxSharePct.toFixed(1)}%;background:#059669;"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:0.68rem;color:#475569;margin-top:4px;gap:8px;flex-wrap:wrap;">
+            <span>🟣 Crypto ${summary.cryptoSharePct.toFixed(0)}% · 🟢 Saham BEI ${summary.idxSharePct.toFixed(0)}%</span>
+            <span>🪐 ${timing.advice}</span>
+          </div>
+        </div>
+
+        ${formHtml}
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 8px 0;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" onclick="TradeMasterAstronacci.setPortfolioFilter('ALL')" class="tm-pill-btn ${portfolioFilter === 'ALL' ? 'active' : ''}" style="height:27px;font-size:0.7rem;padding:0 10px;">Semua (${allRows.length})</button>
+            <button type="button" onclick="TradeMasterAstronacci.setPortfolioFilter('CRYPTO')" class="tm-pill-btn ${portfolioFilter === 'CRYPTO' ? 'active' : ''}" style="height:27px;font-size:0.7rem;padding:0 10px;">₿ Crypto (${cryptoCount})</button>
+            <button type="button" onclick="TradeMasterAstronacci.setPortfolioFilter('IDX')" class="tm-pill-btn ${portfolioFilter === 'IDX' ? 'active' : ''}" style="height:27px;font-size:0.7rem;padding:0 10px;">🇮🇩 Saham BEI (${idxCount})</button>
+          </div>
+          <button type="button" onclick="TradeMasterAstronacci.promptFxRate()" style="font-size:0.68rem;font-weight:700;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;padding:4px 8px;cursor:pointer;">💱 Kurs Rp ${summary.usdIdrRate.toLocaleString('id-ID')}</button>
+        </div>
+
+        <div class="tm-portfolio-list">${rowsHtml}</div>
+      </div>
+    `;
+  }
+
+  function renderPortfolioSummary(tickersOverride = null) {
+    const astroEl = document.getElementById('astro-portfolio-pnl-widget');
+    const idxEl = document.getElementById('idx-portfolio-pnl-widget');
+    if (!astroEl && !idxEl) return;
+
+    const positions = loadPortfolioPositions();
+    const { cryptoPriceMap, idxStockMap } = collectPortfolioPriceMaps(tickersOverride);
+    const fx = getPortfolioFxRate();
+
+    const summary = (window.TradeMasterEphemeris && typeof window.TradeMasterEphemeris.computePortfolioMetrics === 'function')
+      ? window.TradeMasterEphemeris.computePortfolioMetrics(positions, cryptoPriceMap, idxStockMap, fx)
+      : { rows: [], usdIdrRate: fx, totalCostIdr: 0, totalValueIdr: 0, totalPnlIdr: 0, totalPnlPct: 0, totalValueUsd: 0, totalPnlUsd: 0, cryptoValueIdr: 0, cryptoPnlIdr: 0, cryptoSharePct: 0, idxValueIdr: 0, idxPnlIdr: 0, idxSharePct: 0 };
+
+    const timing = (window.TradeMasterEphemeris && typeof window.TradeMasterEphemeris.getPortfolioTimingSignal === 'function')
+      ? window.TradeMasterEphemeris.getPortfolioTimingSignal(new Date())
+      : { posture: 'DISIPLIN HOLD', tone: 'info', advice: 'Pantau Time Support Astronacci.' };
+
+    if (astroEl) astroEl.innerHTML = buildPortfolioSummaryHtml('astro', summary, timing);
+    if (idxEl) idxEl.innerHTML = buildPortfolioSummaryHtml('idx', summary, timing);
+  }
+
+  function togglePortfolioForm() {
+    portfolioFormOpen = !portfolioFormOpen;
+    renderPortfolioSummary();
+  }
+
+  function setPortfolioFilter(filter) {
+    portfolioFilter = filter || 'ALL';
+    renderPortfolioSummary();
+  }
+
+  function onPortfolioTypeChange(scope) {
+    const typeEl = document.getElementById(`pf-type-${scope}`);
+    const symEl = document.getElementById(`pf-symbol-${scope}`);
+    const qtyEl = document.getElementById(`pf-qty-${scope}`);
+    const avgEl = document.getElementById(`pf-avg-${scope}`);
+    const isIdx = typeEl && typeEl.value === 'IDX';
+    if (symEl) symEl.placeholder = isIdx ? 'Kode (BBCA)' : 'Koin (BTC)';
+    if (qtyEl) qtyEl.placeholder = isIdx ? 'Jml Lot' : 'Jml Koin';
+    if (avgEl) avgEl.placeholder = isIdx ? 'Avg Beli (Rp)' : 'Avg Beli ($)';
+  }
+
+  function prefillPortfolioChip(scope, marketType, symbol) {
+    const typeEl = document.getElementById(`pf-type-${scope}`);
+    const symEl = document.getElementById(`pf-symbol-${scope}`);
+    const avgEl = document.getElementById(`pf-avg-${scope}`);
+    if (typeEl) typeEl.value = marketType;
+    if (symEl) symEl.value = symbol;
+    onPortfolioTypeChange(scope);
+    const { cryptoPriceMap, idxStockMap } = collectPortfolioPriceMaps();
+    if (avgEl) {
+      if (marketType === 'IDX' && idxStockMap[symbol]) {
+        avgEl.value = Math.round(idxStockMap[symbol].price);
+      } else if (marketType === 'CRYPTO' && cryptoPriceMap[symbol]) {
+        const px = cryptoPriceMap[symbol];
+        avgEl.value = px >= 100 ? Math.round(px) : Number(px.toFixed(2));
+      }
+    }
+  }
+
+  function addPortfolioFromForm(scope) {
+    const marketType = document.getElementById(`pf-type-${scope}`)?.value === 'IDX' ? 'IDX' : 'CRYPTO';
+    const rawSym = (document.getElementById(`pf-symbol-${scope}`)?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const symbol = (marketType === 'CRYPTO' && (rawSym === 'GOLD' || rawSym === 'XAU')) ? 'PAXG' : rawSym;
+    const qty = parseFloat(document.getElementById(`pf-qty-${scope}`)?.value);
+    const avgPrice = parseFloat(document.getElementById(`pf-avg-${scope}`)?.value);
+    const note = (document.getElementById(`pf-note-${scope}`)?.value || '').trim();
+
+    if (!symbol || !isFinite(qty) || qty <= 0 || !isFinite(avgPrice) || avgPrice <= 0) {
+      alert('Harap isi kode aset, jumlah, dan harga beli rata-rata yang valid.');
+      return;
+    }
+
+    const list = loadPortfolioPositions();
+    const existingIdx = list.findIndex(p => p.marketType === marketType && p.symbol === symbol);
+    if (existingIdx >= 0) {
+      // Weighted average merge if user already holds the same asset
+      const cur = list[existingIdx];
+      const totalQty = (Number(cur.qty) || 0) + qty;
+      const weightedAvg = (((Number(cur.qty) || 0) * (Number(cur.avgPrice) || 0)) + (qty * avgPrice)) / totalQty;
+      list[existingIdx] = { ...cur, qty: Number(totalQty.toFixed(6)), avgPrice: Number(weightedAvg.toFixed(4)), note: note || cur.note };
+    } else {
+      list.unshift({
+        id: `pf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        marketType,
+        symbol,
+        qty,
+        avgPrice,
+        note
+      });
+    }
+    savePortfolioPositions(list);
+    portfolioFormOpen = false;
+    renderPortfolioSummary();
+  }
+
+  function removePortfolioPosition(id) {
+    const list = loadPortfolioPositions().filter(p => p.id !== id);
+    savePortfolioPositions(list);
+    renderPortfolioSummary();
+  }
+
+  function promptFxRate() {
+    const cur = getPortfolioFxRate();
+    const input = prompt('Masukkan kurs USD → IDR (Rp) untuk valuasi portfolio terpadu:', String(cur));
+    if (input !== null) setPortfolioFxRate(input);
+  }
+
+  async function sendPortfolioSummaryToTelegram() {
+    let cfg = null;
+    try {
+      const raw = localStorage.getItem('trademaster_telegram_config');
+      cfg = raw ? JSON.parse(raw) : null;
+    } catch (e) {}
+    if (!cfg || !cfg.botToken || !cfg.chatId) {
+      alert('Bot Telegram belum dikonfigurasi. Silakan buka menu Telegram Alerts terlebih dahulu.');
+      if (typeof window.navigateTo === 'function') window.navigateTo('telegram');
+      return;
+    }
+
+    const positions = loadPortfolioPositions();
+    const { cryptoPriceMap, idxStockMap } = collectPortfolioPriceMaps();
+    const fx = getPortfolioFxRate();
+    const summary = window.TradeMasterEphemeris.computePortfolioMetrics(positions, cryptoPriceMap, idxStockMap, fx);
+    const timing = window.TradeMasterEphemeris.getPortfolioTimingSignal(new Date());
+    const sign = summary.totalPnlIdr >= 0 ? '+' : '';
+
+    const topLines = summary.rows.slice(0, 8).map(r => {
+      const up = r.pnlIdr >= 0 ? '+' : '';
+      return `• <b>${r.displayName}</b> (${r.marketType === 'IDX' ? r.qty + ' Lot' : r.qty}): ${up}${fmtIdrCompact(r.pnlIdr)} (${up}${r.pnlPct.toFixed(1)}%)`;
+    }).join('\n');
+
+    const msg = `💼 <b>RINGKASAN PORTFOLIO PnL TERPADU (CRYPTO + BEI)</b>\n` +
+      `----------------------------------------\n` +
+      `💰 <b>Nilai Total:</b> ${fmtIdrCompact(summary.totalValueIdr)} (≈ $${Math.round(summary.totalValueUsd).toLocaleString('en-US')})\n` +
+      `📈 <b>Floating PnL:</b> <b>${sign}${fmtIdrCompact(summary.totalPnlIdr)} (${sign}${summary.totalPnlPct.toFixed(2)}%)</b>\n` +
+      `• Crypto (${summary.cryptoSharePct.toFixed(0)}%): ${fmtIdrCompact(summary.cryptoValueIdr)}\n` +
+      `• Saham BEI (${summary.idxSharePct.toFixed(0)}%): ${fmtIdrCompact(summary.idxValueIdr)}\n` +
+      `----------------------------------------\n` +
+      `${topLines || '• Belum ada posisi'}\n` +
+      `----------------------------------------\n` +
+      `🪐 <b>Timing Ephemeris:</b> ${timing.posture}\n` +
+      `🕒 <i>${new Date().toLocaleTimeString('id-ID')} WIB</i>`;
+
+    try {
+      const res = await window.TradeMasterAPI.sendTelegramMessage(cfg.botToken, cfg.chatId, msg, {
+        category: 'PORTFOLIO',
+        title: 'Ringkasan Portfolio PnL',
+        priority: 'HIGH'
+      });
+      if (res && res.success) alert('🎉 Ringkasan Portfolio PnL berhasil dikirim ke Telegram!');
+    } catch (err) {
+      alert(`Gagal kirim Telegram: ${err.message}`);
+    }
   }
 
   function roundAlertPrice(val) {
@@ -1443,6 +1888,15 @@ window.TradeMasterAstronacci = (function() {
     getCoreWatchlistAlertPresets,
     computeBtcGoldCorrelation,
     refreshBtcGoldCorrelation,
-    sendBtcGoldCorrelationToTelegram
+    sendBtcGoldCorrelationToTelegram,
+    renderPortfolioSummary,
+    togglePortfolioForm,
+    setPortfolioFilter,
+    onPortfolioTypeChange,
+    prefillPortfolioChip,
+    addPortfolioFromForm,
+    removePortfolioPosition,
+    promptFxRate,
+    sendPortfolioSummaryToTelegram
   };
 })();

@@ -849,81 +849,422 @@ window.TradeMasterAPI = (function() {
       ];
     },
 
-    // 6. Telegram Bot API - Send Realtime Whale Position Alerts (Multi-Tier Robust Delivery)
-    async sendTelegramMessage(botToken, chatId, messageHtml) {
-      if (!botToken || !chatId || !messageHtml) {
-        throw new Error('Bot Token, Chat ID, and message text are required.');
-      }
-      
-      const cleanToken = botToken.trim().replace(/^bot/i, '');
-      const cleanChatId = chatId.trim();
-      const encodedText = encodeURIComponent(messageHtml);
-      const encodedChatId = encodeURIComponent(cleanChatId);
-      
-      // Strategy 1: Simple GET request (No preflight OPTIONS, browser-friendly)
-      const getEndpoint = `https://api.telegram.org/bot${cleanToken}/sendMessage?chat_id=${encodedChatId}&text=${encodedText}&parse_mode=HTML&disable_web_page_preview=true`;
-      
-      try {
-        const response = await fetch(getEndpoint, { method: 'GET' });
-        const result = await response.json();
-        if (result.ok) {
-          return { success: true, result };
-        }
-        // If Telegram returned specific API error (e.g. wrong chat ID, bot not started)
-        throw new Error(result.description || 'Gagal mengirim pesan Telegram.');
-      } catch (err) {
-        // If it is a known Telegram API error description from response, do not retry blindly
-        if (err.message && (err.message.includes('chat not found') || err.message.includes('Forbidden') || err.message.includes('Unauthorized') || err.message.includes('Bad Request'))) {
-          throw err;
-        }
+    // 6. Telegram Bot API - Smart Rate-Limit Queue, HTTP 429 Retry & Persistent Notification History
+    ...(() => {
+      const TELEGRAM_HISTORY_KEY = 'trademaster_telegram_history_v1';
+      const TRIGGERED_ALERTS_LOG_KEY = 'trademaster_triggered_alerts_log_v1';
+      const TELEGRAM_MIN_GAP_MS = 1150;
+      const TELEGRAM_WINDOW_MS = 60000;
+      const TELEGRAM_MAX_PER_MIN = 18;
+      const TELEGRAM_DEDUPE_MS = 8000;
+      const MAX_HISTORY_ITEMS = 80;
 
-        console.warn('Telegram direct GET failed, trying Strategy 2 (Form-UrlEncoded POST)...', err);
+      const tgQueue = [];
+      let tgQueueRunning = false;
+      let tgLastSentAt = 0;
+      let tgRateLimitUntil = 0;
+      let tgSentTimestamps = [];
+      const tgRecentHashes = new Map();
+      const tgStats = {
+        sentCount: 0,
+        retryCount: 0,
+        failedCount: 0,
+        dedupedCount: 0,
+        lastError: '',
+        lastSentAt: 0
+      };
 
-        // Strategy 2: Form POST (Simple request, no preflight JSON headers)
+      const sleep = (ms) => new Promise(resolve => setTimeout(resolve, Math.max(0, ms)));
+
+      const hashString = (str) => {
+        let h = 2166136261;
+        const s = String(str || '');
+        for (let i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(36);
+      };
+
+      const stripPreview = (html) => String(html || '')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 140);
+
+      const emitTelegramUpdate = () => {
         try {
-          const postEndpoint = `https://api.telegram.org/bot${cleanToken}/sendMessage`;
+          window.dispatchEvent(new CustomEvent('trademaster:telegram-updated'));
+        } catch (e) {}
+      };
+
+      const readJsonStorage = (key) => {
+        try {
+          const raw = localStorage.getItem(key);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      };
+
+      const writeJsonStorage = (key, arr) => {
+        try {
+          localStorage.setItem(key, JSON.stringify((arr || []).slice(0, MAX_HISTORY_ITEMS)));
+        } catch (e) {}
+      };
+
+      const recordTelegramHistory = (entry) => {
+        if (!entry) return null;
+        const list = readJsonStorage(TELEGRAM_HISTORY_KEY);
+        const now = Date.now();
+        const item = {
+          id: entry.id || `tgh-${now}-${Math.random().toString(36).slice(2, 6)}`,
+          timestamp: entry.timestamp || now,
+          timeLabel: entry.timeLabel || new Date(now).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB',
+          dateLabel: entry.dateLabel || new Date(now).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }),
+          category: String(entry.category || 'GENERAL').toUpperCase(),
+          title: String(entry.title || 'Notifikasi Telegram').slice(0, 80),
+          preview: String(entry.preview || stripPreview(entry.messageHtml || '')),
+          status: String(entry.status || 'DELIVERED').toUpperCase(),
+          source: String(entry.source || 'Direct API'),
+          retries: Number(entry.retries || 0),
+          latencyMs: Number(entry.latencyMs || 0),
+          error: entry.error ? String(entry.error).slice(0, 140) : ''
+        };
+        const idx = list.findIndex(x => x.id === item.id);
+        if (idx >= 0) {
+          list[idx] = { ...list[idx], ...item };
+        } else {
+          list.unshift(item);
+        }
+        writeJsonStorage(TELEGRAM_HISTORY_KEY, list);
+        emitTelegramUpdate();
+        return item;
+      };
+
+      const recordTriggeredAlertLog = (entry) => {
+        if (!entry) return null;
+        const list = readJsonStorage(TRIGGERED_ALERTS_LOG_KEY);
+        const now = Date.now();
+        const item = {
+          id: entry.id || `tal-${now}-${Math.random().toString(36).slice(2, 6)}`,
+          alertId: entry.alertId || '',
+          timestamp: entry.timestamp || now,
+          timeLabel: entry.timeLabel || new Date(now).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB',
+          dateLabel: entry.dateLabel || new Date(now).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }),
+          symbol: String(entry.symbol || '').toUpperCase(),
+          displayName: String(entry.displayName || entry.symbol || ''),
+          condition: entry.condition === 'GTE' ? 'GTE' : 'LTE',
+          targetPrice: Number(entry.targetPrice || 0),
+          triggeredPrice: Number(entry.triggeredPrice || 0),
+          note: String(entry.note || '').slice(0, 120),
+          telegramStatus: String(entry.telegramStatus || 'QUEUED').toUpperCase()
+        };
+        const idx = list.findIndex(x => x.id === item.id);
+        if (idx >= 0) {
+          list[idx] = { ...list[idx], ...item };
+        } else {
+          list.unshift(item);
+        }
+        writeJsonStorage(TRIGGERED_ALERTS_LOG_KEY, list);
+        emitTelegramUpdate();
+        return item;
+      };
+
+      async function dispatchSingleTelegramAttempt(cleanToken, cleanChatId, messageHtml) {
+        const encodedText = encodeURIComponent(messageHtml);
+        const encodedChatId = encodeURIComponent(cleanChatId);
+        const getEndpoint = `https://api.telegram.org/bot${cleanToken}/sendMessage?chat_id=${encodedChatId}&text=${encodedText}&parse_mode=HTML&disable_web_page_preview=true`;
+        const postEndpoint = `https://api.telegram.org/bot${cleanToken}/sendMessage`;
+
+        const parseTelegramApiResult = async (response) => {
+          let result = null;
+          try {
+            result = await response.json();
+          } catch (e) {}
+
+          if (response.status === 429 || (result && result.error_code === 429)) {
+            const retryAfter = Number(result?.parameters?.retry_after) || 5;
+            const rlErr = new Error(`HTTP 429 Rate Limit (tunggu ${retryAfter}d)`);
+            rlErr.isRateLimit = true;
+            rlErr.retryAfterSec = Math.min(30, Math.max(2, retryAfter));
+            throw rlErr;
+          }
+
+          if (result && result.ok) {
+            return { success: true, result };
+          }
+
+          const desc = (result && result.description) ? result.description : `HTTP ${response.status}`;
+          const apiErr = new Error(desc || 'Gagal mengirim pesan Telegram.');
+          if (
+            response.status === 400 ||
+            response.status === 401 ||
+            response.status === 403 ||
+            response.status === 404 ||
+            /chat not found|Forbidden|Unauthorized|Bad Request/i.test(desc)
+          ) {
+            apiErr.isPermanent = true;
+          }
+          throw apiErr;
+        };
+
+        const sendPost = async () => {
           const formData = new URLSearchParams();
           formData.append('chat_id', cleanChatId);
           formData.append('text', messageHtml);
           formData.append('parse_mode', 'HTML');
           formData.append('disable_web_page_preview', 'true');
-
           const postResponse = await fetch(postEndpoint, {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/x-www-form-urlencoded'
-            },
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: formData.toString()
           });
+          return parseTelegramApiResult(postResponse);
+        };
 
-          const postResult = await postResponse.json();
-          if (postResult.ok) {
-            return { success: true, result: postResult };
-          }
-          throw new Error(postResult.description || 'Gagal mengirim pesan Telegram.');
-        } catch (postErr) {
-          if (postErr.message && (postErr.message.includes('chat not found') || postErr.message.includes('Forbidden') || postErr.message.includes('Unauthorized'))) {
-            throw postErr;
-          }
+        const sendGet = async () => {
+          const response = await fetch(getEndpoint, { method: 'GET' });
+          return parseTelegramApiResult(response);
+        };
 
-          console.warn('Strategy 2 failed, trying Strategy 3 (no-cors blind dispatch)...', postErr);
+        const preferPost = messageHtml.length > 1150;
+        let primaryErr = null;
+        try {
+          return preferPost ? await sendPost() : await sendGet();
+        } catch (err) {
+          if (err.isRateLimit || err.isPermanent) throw err;
+          primaryErr = err;
+        }
 
-          // Strategy 3: mode: 'no-cors' dispatch (bypasses browser CORS policy completely)
+        try {
+          return preferPost ? await sendGet() : await sendPost();
+        } catch (secErr) {
+          if (secErr.isRateLimit || secErr.isPermanent) throw secErr;
+        }
+
+        // Strategy 3: mode: 'no-cors' dispatch only for browser CORS blocks (not 429/400 API errors)
+        try {
+          await fetch(getEndpoint, { mode: 'no-cors', cache: 'no-store' });
+          return { success: true, opaque: true, note: 'Terkirim via direct dispatch' };
+        } catch (noCorsErr) {
           try {
-            await fetch(getEndpoint, { mode: 'no-cors', cache: 'no-store' });
-            return { success: true, opaque: true, note: 'Terkirim via direct dispatch' };
-          } catch (noCorsErr) {
-            // Strategy 4: Image beacon ping as final fallback
-            try {
-              const img = new Image();
-              img.src = getEndpoint;
-              return { success: true, opaque: true, note: 'Terkirim via image beacon' };
-            } catch (beaconErr) {
-              throw new Error(err.message || 'Gagal terhubung ke Telegram API. Periksa koneksi internet atau bot token Anda.');
-            }
+            const img = new Image();
+            img.src = getEndpoint;
+            return { success: true, opaque: true, note: 'Terkirim via image beacon' };
+          } catch (beaconErr) {
+            throw new Error((primaryErr && primaryErr.message) || 'Gagal terhubung ke Telegram API.');
           }
         }
       }
-    }
+
+      async function processTelegramQueue() {
+        if (tgQueueRunning) return;
+        tgQueueRunning = true;
+
+        try {
+          while (tgQueue.length > 0) {
+            // Prioritize HIGH priority items while preserving FIFO order
+            const highIdx = tgQueue.findIndex(item => item.priority === 'HIGH');
+            const job = tgQueue.splice(highIdx >= 0 ? highIdx : 0, 1)[0];
+            if (!job) continue;
+
+            const now = Date.now();
+            tgSentTimestamps = tgSentTimestamps.filter(ts => (now - ts) < TELEGRAM_WINDOW_MS);
+
+            let waitMs = 0;
+            if (tgRateLimitUntil > now) {
+              waitMs = Math.max(waitMs, tgRateLimitUntil - now);
+            }
+            const gapRemaining = (tgLastSentAt + TELEGRAM_MIN_GAP_MS) - now;
+            if (gapRemaining > 0) {
+              waitMs = Math.max(waitMs, gapRemaining);
+            }
+            if (tgSentTimestamps.length >= TELEGRAM_MAX_PER_MIN) {
+              const oldestAge = now - tgSentTimestamps[0];
+              waitMs = Math.max(waitMs, TELEGRAM_WINDOW_MS - oldestAge + 250);
+            }
+
+            if (waitMs > 0) {
+              await sleep(waitMs);
+            }
+
+            const startedAt = Date.now();
+            try {
+              const res = await dispatchSingleTelegramAttempt(job.cleanToken, job.cleanChatId, job.messageHtml);
+              const doneAt = Date.now();
+              tgLastSentAt = doneAt;
+              tgSentTimestamps.push(doneAt);
+              tgStats.sentCount += 1;
+              tgStats.lastSentAt = doneAt;
+              tgStats.lastError = '';
+
+              recordTelegramHistory({
+                id: job.historyId,
+                category: job.meta.category || 'GENERAL',
+                title: job.meta.title || 'Notifikasi Telegram',
+                messageHtml: job.messageHtml,
+                status: res && res.opaque ? 'OPAQUE' : 'DELIVERED',
+                source: res && res.opaque ? (res.note || 'Direct no-cors') : 'Telegram Bot API',
+                retries: job.attempts,
+                latencyMs: doneAt - startedAt
+              });
+              if (job.meta.alertLogId) {
+                recordTriggeredAlertLog({ id: job.meta.alertLogId, telegramStatus: 'DELIVERED' });
+              }
+              job.resolve(res);
+            } catch (err) {
+              if (!err.isPermanent && job.attempts < 3) {
+                job.attempts += 1;
+                tgStats.retryCount += 1;
+                const backoffMs = err.isRateLimit
+                  ? ((err.retryAfterSec || 5) * 1000 + 400)
+                  : (1200 * job.attempts);
+                if (err.isRateLimit) {
+                  tgRateLimitUntil = Math.max(tgRateLimitUntil, Date.now() + backoffMs);
+                }
+                recordTelegramHistory({
+                  id: job.historyId,
+                  category: job.meta.category || 'GENERAL',
+                  title: job.meta.title || 'Notifikasi Telegram',
+                  messageHtml: job.messageHtml,
+                  status: err.isRateLimit ? 'RETRY_429' : 'RETRYING',
+                  source: 'Smart Queue Retry',
+                  retries: job.attempts,
+                  error: err.message
+                });
+                tgQueue.unshift(job);
+                await sleep(Math.min(backoffMs, 15000));
+                continue;
+              }
+
+              tgStats.failedCount += 1;
+              tgStats.lastError = err.message || 'Unknown Telegram error';
+              recordTelegramHistory({
+                id: job.historyId,
+                category: job.meta.category || 'GENERAL',
+                title: job.meta.title || 'Notifikasi Telegram',
+                messageHtml: job.messageHtml,
+                status: 'FAILED',
+                source: 'Telegram Bot API',
+                retries: job.attempts,
+                error: err.message
+              });
+              if (job.meta.alertLogId) {
+                recordTriggeredAlertLog({ id: job.meta.alertLogId, telegramStatus: 'FAILED' });
+              }
+              job.reject(err);
+            }
+            emitTelegramUpdate();
+          }
+        } finally {
+          tgQueueRunning = false;
+        }
+      }
+
+      return {
+        async sendTelegramMessage(botToken, chatId, messageHtml, meta = {}) {
+          if (!botToken || !chatId || !messageHtml) {
+            throw new Error('Bot Token, Chat ID, and message text are required.');
+          }
+          const cleanToken = String(botToken).trim().replace(/^bot/i, '');
+          const cleanChatId = String(chatId).trim();
+          const msgStr = String(messageHtml);
+
+          // Deduplicate identical spam bursts within 8s unless explicitly bypassed
+          const dedupeKey = `${cleanChatId}:${hashString(msgStr)}`;
+          const now = Date.now();
+          const prevTs = tgRecentHashes.get(dedupeKey);
+          if (!meta.bypassDedupe && prevTs && (now - prevTs) < TELEGRAM_DEDUPE_MS) {
+            tgStats.dedupedCount += 1;
+            emitTelegramUpdate();
+            return { success: true, deduped: true, note: 'Coalesced by smart rate-limit dedupe' };
+          }
+          tgRecentHashes.set(dedupeKey, now);
+          if (tgRecentHashes.size > 60) {
+            for (const [k, ts] of tgRecentHashes.entries()) {
+              if ((now - ts) > TELEGRAM_DEDUPE_MS) tgRecentHashes.delete(k);
+            }
+          }
+
+          const historyId = `tgh-${now}-${Math.random().toString(36).slice(2, 6)}`;
+          if (tgQueue.length > 0 || tgRateLimitUntil > now) {
+            recordTelegramHistory({
+              id: historyId,
+              category: meta.category || 'GENERAL',
+              title: meta.title || 'Notifikasi Telegram',
+              messageHtml: msgStr,
+              status: 'QUEUED',
+              source: 'Smart Queue'
+            });
+          }
+
+          return new Promise((resolve, reject) => {
+            tgQueue.push({
+              historyId,
+              cleanToken,
+              cleanChatId,
+              messageHtml: msgStr,
+              meta: meta || {},
+              priority: (meta && meta.priority === 'HIGH') ? 'HIGH' : 'NORMAL',
+              attempts: 0,
+              resolve,
+              reject
+            });
+            emitTelegramUpdate();
+            processTelegramQueue();
+          });
+        },
+
+        async sendTelegramBatch(botToken, chatId, messages, meta = {}) {
+          const list = Array.isArray(messages) ? messages : [];
+          return Promise.allSettled(
+            list.map((item, idx) => {
+              const text = typeof item === 'string' ? item : item.messageHtml;
+              const itemMeta = typeof item === 'object' && item !== null
+                ? { ...meta, ...item, bypassDedupe: true }
+                : { ...meta, title: `${meta.title || 'Batch'} #${idx + 1}`, bypassDedupe: true };
+              return this.sendTelegramMessage(botToken, chatId, text, itemMeta);
+            })
+          );
+        },
+
+        getTelegramQueueStats() {
+          const now = Date.now();
+          tgSentTimestamps = tgSentTimestamps.filter(ts => (now - ts) < TELEGRAM_WINDOW_MS);
+          return {
+            pendingCount: tgQueue.length,
+            inFlight: tgQueueRunning,
+            rateLimitedUntil: tgRateLimitUntil > now ? tgRateLimitUntil : 0,
+            sentLastMinute: tgSentTimestamps.length,
+            maxPerMinute: TELEGRAM_MAX_PER_MIN,
+            minIntervalMs: TELEGRAM_MIN_GAP_MS,
+            ...tgStats
+          };
+        },
+
+        recordTelegramHistory,
+        getTelegramHistory() {
+          return readJsonStorage(TELEGRAM_HISTORY_KEY);
+        },
+        clearTelegramHistory() {
+          writeJsonStorage(TELEGRAM_HISTORY_KEY, []);
+          emitTelegramUpdate();
+        },
+
+        recordTriggeredAlertLog,
+        getTriggeredAlertsLog() {
+          return readJsonStorage(TRIGGERED_ALERTS_LOG_KEY);
+        },
+        clearTriggeredAlertsLog() {
+          writeJsonStorage(TRIGGERED_ALERTS_LOG_KEY, []);
+          emitTelegramUpdate();
+        }
+      };
+    })()
   };
 })();

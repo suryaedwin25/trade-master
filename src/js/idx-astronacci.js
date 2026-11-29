@@ -1102,6 +1102,9 @@ window.TradeMasterIDX = (function() {
     renderPlanetaryIdxImpact();
     renderIhsgRoadmap();
     renderBigCapsTable();
+    if (window.TradeMasterAstronacci && typeof window.TradeMasterAstronacci.renderPortfolioSummary === 'function') {
+      window.TradeMasterAstronacci.renderPortfolioSummary();
+    }
   }
 
   let hasInitialSynced = false;

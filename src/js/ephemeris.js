@@ -218,8 +218,17 @@ window.TradeMasterEphemeris = (function() {
     return '🟣 Dampak Harga: Titik temu siklus — potensi perubahan arah tren dalam ±2 hari dari tanggal ini.';
   }
 
+  const _aspectRangeCache = new Map();
+
   // Scan exact planetary aspects over any date range (e.g., all the way to Dec 31, 2027!)
   function getAspectsInRange(startDate = new Date(), endDate = new Date(2027, 11, 31), maxResults = 40) {
+    const startKey = startDate.toISOString().slice(0, 10);
+    const endKey = endDate.toISOString().slice(0, 10);
+    const cacheKey = `${startKey}:${endKey}:${maxResults}`;
+    if (_aspectRangeCache.has(cacheKey)) {
+      return _aspectRangeCache.get(cacheKey);
+    }
+
     const events = [];
     const lastSeenDay = {};
     const totalDays = Math.max(1, Math.ceil((endDate.getTime() - startDate.getTime()) / 86400000));
@@ -266,7 +275,10 @@ window.TradeMasterEphemeris = (function() {
     }
 
     events.sort((a, b) => a.date.getTime() - b.date.getTime());
-    return events.slice(0, maxResults);
+    const sliced = events.slice(0, maxResults);
+    if (_aspectRangeCache.size > 24) _aspectRangeCache.clear();
+    _aspectRangeCache.set(cacheKey, sliced);
+    return sliced;
   }
 
   function getUpcomingAspects(startDate = new Date(), daysAhead = 35) {
@@ -290,11 +302,174 @@ window.TradeMasterEphemeris = (function() {
     };
   }
 
+  // Planetary risk/timing signal for unified Crypto + Indo Stock portfolio management
+  function getPortfolioTimingSignal(date = new Date()) {
+    const mercury = getMercuryMotion(date);
+    const trigger = getNextTriggerSummary(date);
+    const isNearWindow = trigger.daysAway !== null && trigger.daysAway >= 0 && trigger.daysAway <= 5;
+    let posture = 'DISIPLIN HOLD & CICIL';
+    let tone = 'info';
+    let advice = `Jendela terdekat: ${trigger.text}. Pertahankan porsi kas untuk buy-on-weakness.`;
+
+    if (mercury.isRetrograde || mercury.isStationary) {
+      posture = 'WASPADA WHIPSAW (MERCURY ℞)';
+      tone = 'warn';
+      advice = `Mercury ${mercury.isStationary ? 'Stationary' : 'Retrograde'} di ${mercury.zodiac.text}: kurangi leverage & hindari kejar pucuk di Crypto maupun Big Caps BEI.`;
+    } else if (isNearWindow && trigger.bias === 'VOLATILE') {
+      posture = 'JENDELA VOLATILITAS DEKAT';
+      tone = 'warn';
+      advice = `${trigger.text} sudah dekat — siapkan SL/trailing stop agar floating profit tetap aman.`;
+    } else if (isNearWindow && trigger.bias === 'BULLISH') {
+      posture = 'HARMONI TREN NAIK';
+      tone = 'bull';
+      advice = `${trigger.text} mendukung aliran tren positif untuk Crypto & Big Caps BEI.`;
+    } else if (isNearWindow) {
+      posture = 'JENDELA REVERSAL DEKAT';
+      tone = 'info';
+      advice = `${trigger.text} — pantau area beli PRZ untuk akumulasi terukur.`;
+    }
+
+    return {
+      posture,
+      tone,
+      advice,
+      triggerText: trigger.text,
+      mercuryRetrograde: mercury.isRetrograde || mercury.isStationary
+    };
+  }
+
+  // Unified valuation & floating PnL calculator across Crypto (USD) and Saham BEI (IDR/Lot)
+  function computePortfolioMetrics(positions = [], cryptoPriceMap = {}, idxStockMap = {}, usdIdrRate = 16300) {
+    const fx = (isFinite(Number(usdIdrRate)) && Number(usdIdrRate) > 1000) ? Number(usdIdrRate) : 16300;
+    const rows = [];
+    let totalCostIdr = 0;
+    let totalValueIdr = 0;
+    let cryptoValueIdr = 0;
+    let cryptoCostIdr = 0;
+    let idxValueIdr = 0;
+    let idxCostIdr = 0;
+    let winnersCount = 0;
+    let losersCount = 0;
+
+    (Array.isArray(positions) ? positions : []).forEach((pos) => {
+      if (!pos || !pos.symbol) return;
+      const marketType = pos.marketType === 'IDX' ? 'IDX' : 'CRYPTO';
+      const symbol = String(pos.symbol).trim().toUpperCase();
+      const qty = Number(pos.qty) || 0;
+      const avgPrice = Number(pos.avgPrice) || 0;
+      if (qty <= 0 || avgPrice <= 0) return;
+
+      if (marketType === 'IDX') {
+        const shares = qty * 100; // 1 lot BEI = 100 lembar
+        const stockInfo = idxStockMap[symbol];
+        const livePrice = (stockInfo && stockInfo.price > 0) ? Number(stockInfo.price) : avgPrice;
+        const isLive = Boolean(stockInfo && stockInfo.price > 0);
+        const costIdr = shares * avgPrice;
+        const valueIdr = shares * livePrice;
+        const pnlIdr = valueIdr - costIdr;
+        const pnlPct = costIdr > 0 ? (pnlIdr / costIdr) * 100 : 0;
+
+        totalCostIdr += costIdr;
+        totalValueIdr += valueIdr;
+        idxCostIdr += costIdr;
+        idxValueIdr += valueIdr;
+        if (pnlIdr >= 0) winnersCount += 1;
+        else losersCount += 1;
+
+        rows.push({
+          ...pos,
+          marketType: 'IDX',
+          symbol,
+          displayName: symbol,
+          qty,
+          shares,
+          avgPrice,
+          livePrice,
+          isLive,
+          costIdr,
+          valueIdr,
+          pnlIdr,
+          costUsd: costIdr / fx,
+          valueUsd: valueIdr / fx,
+          pnlUsd: pnlIdr / fx,
+          pnlPct
+        });
+      } else {
+        const normSym = (symbol === 'GOLD' || symbol === 'XAU') ? 'PAXG' : symbol;
+        const liveCandidate = Number(cryptoPriceMap[normSym] || cryptoPriceMap[symbol] || 0);
+        const livePrice = liveCandidate > 0 ? liveCandidate : avgPrice;
+        const isLive = liveCandidate > 0;
+        const costUsd = qty * avgPrice;
+        const valueUsd = qty * livePrice;
+        const pnlUsd = valueUsd - costUsd;
+        const costIdr = costUsd * fx;
+        const valueIdr = valueUsd * fx;
+        const pnlIdr = pnlUsd * fx;
+        const pnlPct = costUsd > 0 ? (pnlUsd / costUsd) * 100 : 0;
+
+        totalCostIdr += costIdr;
+        totalValueIdr += valueIdr;
+        cryptoCostIdr += costIdr;
+        cryptoValueIdr += valueIdr;
+        if (pnlIdr >= 0) winnersCount += 1;
+        else losersCount += 1;
+
+        rows.push({
+          ...pos,
+          marketType: 'CRYPTO',
+          symbol: normSym,
+          displayName: normSym === 'PAXG' ? 'Gold (PAXG)' : normSym,
+          qty,
+          shares: qty,
+          avgPrice,
+          livePrice,
+          isLive,
+          costUsd,
+          valueUsd,
+          pnlUsd,
+          costIdr,
+          valueIdr,
+          pnlIdr,
+          pnlPct
+        });
+      }
+    });
+
+    const totalPnlIdr = totalValueIdr - totalCostIdr;
+    const totalPnlPct = totalCostIdr > 0 ? (totalPnlIdr / totalCostIdr) * 100 : 0;
+    const cryptoPnlIdr = cryptoValueIdr - cryptoCostIdr;
+    const idxPnlIdr = idxValueIdr - idxCostIdr;
+    const cryptoSharePct = totalValueIdr > 0 ? (cryptoValueIdr / totalValueIdr) * 100 : 0;
+    const idxSharePct = totalValueIdr > 0 ? (idxValueIdr / totalValueIdr) * 100 : 0;
+
+    return {
+      rows,
+      usdIdrRate: fx,
+      totalCostIdr,
+      totalValueIdr,
+      totalPnlIdr,
+      totalPnlPct,
+      totalCostUsd: totalCostIdr / fx,
+      totalValueUsd: totalValueIdr / fx,
+      totalPnlUsd: totalPnlIdr / fx,
+      cryptoValueIdr,
+      cryptoPnlIdr,
+      cryptoSharePct,
+      idxValueIdr,
+      idxPnlIdr,
+      idxSharePct,
+      winnersCount,
+      losersCount
+    };
+  }
+
   return {
     getAllPositions,
     getMercuryMotion,
     getUpcomingAspects,
     getAspectsInRange,
-    getNextTriggerSummary
+    getNextTriggerSummary,
+    getPortfolioTimingSignal,
+    computePortfolioMetrics
   };
 })();

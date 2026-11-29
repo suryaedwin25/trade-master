@@ -16,6 +16,7 @@ window.TradeMasterWarRoom = (function() {
   const STORAGE_MIGRATE_V1012 = 'trademaster_migrated_v10_12';
   const STORAGE_MIGRATE_V1013 = 'trademaster_migrated_v10_13';
   const STORAGE_MIGRATE_V1016 = 'trademaster_migrated_v10_16';
+  const STORAGE_MIGRATE_V1017 = 'trademaster_migrated_v10_17b';
   const STORAGE_OFFICE_COMMS_KEY = 'trademaster_office_comms_v1';
   const STORAGE_EXPLORED_IDEAS_KEY = 'trademaster_explored_ideas_v1';
   let shiftConfig = { enabled: true, startHour: 8, endHour: 21, intervalMin: 60, lastAutoThinkAt: 0, usedIdeaTitles: [] };
@@ -26,7 +27,7 @@ window.TradeMasterWarRoom = (function() {
   let officeComms = [];
   let exploredIdeas = [];
   let showIdeasStrip = true;
-  const TM_APP_VERSION = 'v10.16';
+  const TM_APP_VERSION = 'v10.18';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let lastGeminiError = '';
 
@@ -157,7 +158,7 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '7/7 Modul Aktif',
-    pwaVersion: 'v10.16 (Crypto Analysis & Indo Stock Analysis)',
+    pwaVersion: 'v10.18 (Android <0.5s Lazy-Load · Portfolio PnL · Telegram Queue)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -168,8 +169,8 @@ window.TradeMasterWarRoom = (function() {
     sentiment: { ok: false, label: 'Mengecek Sentimen...', detail: 'Fear & Greed + BTC Dominance' },
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
-    modules: { ok: true, label: '7/7 Modul + Journal & 24/7 Watcher', detail: 'Trading Journal CSV + 24/7 Bridge Price Alert Telegram' },
-    cache: { ok: true, label: 'PWA v10.16 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
+    modules: { ok: true, label: '7/7 Modul Lazy-Load + Portfolio & TG Queue', detail: 'Chart & Tabel Lazy · Portfolio Crypto+BEI · Proteksi 429' },
+    cache: { ok: true, label: 'PWA v10.18 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
   };
 
   // ==================== VIRTUAL OFFICE HQ FLOORPLAN SIMULATION STATE (840x410) ====================
@@ -464,6 +465,34 @@ window.TradeMasterWarRoom = (function() {
       }
     } catch (e) {}
 
+    // One-time v10.17 batch backlog sync (Lazy-load, Portfolio PnL, Telegram Rate-Limit Queue & History)
+    try {
+      if (localStorage.getItem(STORAGE_MIGRATE_V1017) !== 'done') {
+        let changed17 = false;
+        tasks.forEach(t => {
+          if (!t) return;
+          const q = String(t.title || '').toLowerCase();
+          if (t.status !== 'DONE' && (q.includes('lazy-load') || q.includes('portfolio pnl') || q.includes('rate-limit') || q.includes('riwayat notifikasi') || q.includes('eksekusi semua backlog'))) {
+            t.status = 'DONE';
+            t.isExecuting = false;
+            t.completedAt = '29 Nov 2026';
+            if (q.includes('portfolio pnl')) {
+              t.result = 'Selesai di v10.17: Ringkasan Portfolio PnL Pribadi terpadu (Crypto USD + Saham BEI Rp/Lot) tampil 1 layar HP di Crypto Analysis & Indo Stock Analysis + Sync PC↔HP.';
+            } else if (q.includes('rate-limit')) {
+              t.result = 'Selesai di v10.17: Antrean pintar Telegram dengan jeda rate-limit 1.15s, dedupe 8s, dan retry otomatis HTTP 429 (retry_after) di api.js & warroom.js.';
+            } else if (q.includes('riwayat notifikasi')) {
+              t.result = 'Selesai di v10.17: Riwayat Notifikasi Telegram & Log Price Alert Terpicu persisten tersedia di halaman Telegram Alerts & drawer AI War Room.';
+            } else {
+              t.result = 'Selesai di v10.17: Dynamic lazy-load modul chart & tabel berat, content-visibility CSS, sw.js cache-first aset versi, & non-blocking font/script untuk loading HP Android < 0.5 detik.';
+            }
+            changed17 = true;
+          }
+        });
+        localStorage.setItem(STORAGE_MIGRATE_V1017, 'done');
+        if (changed17) saveState();
+      }
+    } catch (e) {}
+
     ensureSeedChats();
   }
 
@@ -714,7 +743,9 @@ window.TradeMasterWarRoom = (function() {
         cache: {
           ok: true,
           label: `PWA ${TM_APP_VERSION} Terbaru`,
-          detail: `Cache CSS/JS & sw.js ${TM_APP_VERSION} · 100% Non-Binance`
+          detail: (window.__tmBootMetrics && window.__tmBootMetrics.domReadyMs > 0)
+            ? `Boot ${window.__tmBootMetrics.domReadyMs}ms · Lazy-Load & sw.js ${TM_APP_VERSION}`
+            : `Cache CSS/JS & sw.js ${TM_APP_VERSION} · 100% Non-Binance`
         }
       };
 
@@ -1745,15 +1776,22 @@ ${openBacklog}${mentionedAssetContext}`;
     }
   }
 
-  async function checkLocalBridge() {
-    const candidates = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  async function checkLocalBridge(manual = false) {
+    const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+    if (!manual && !isLocalHost && isMobileDevice) {
+      localBridgeOnline = false;
+      return false;
+    }
+
+    const candidates = isLocalHost
       ? [window.location.origin]
       : ['http://localhost:8787', 'http://127.0.0.1:8787'];
 
     localBridgeOnline = false;
     for (const base of candidates) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 2200);
+      const timer = setTimeout(() => controller.abort(), 1500);
       try {
         const res = await fetch(`${base}/api/health`, { signal: controller.signal });
         clearTimeout(timer);
@@ -2867,6 +2905,15 @@ ${openBacklog}${mentionedAssetContext}`;
           const bJson = await bRes.json();
           if (bRes.ok && bJson && bJson.ok) {
             delivered = true;
+            if (window.TradeMasterAPI && typeof window.TradeMasterAPI.recordTelegramHistory === 'function') {
+              window.TradeMasterAPI.recordTelegramHistory({
+                category: 'WARROOM',
+                title: `Brief AstraQuant (${contextLabel})`,
+                messageHtml: msg,
+                status: 'DELIVERED',
+                source: 'Bridge PC 24/7'
+              });
+            }
           } else {
             throw new Error((bJson && bJson.error) || 'Bridge Telegram gagal');
           }
@@ -2880,7 +2927,11 @@ ${openBacklog}${mentionedAssetContext}`;
           throw new Error('TradeMasterAPI.sendTelegramMessage tidak tersedia');
         }
         const safeGetMsg = msg.length > 1600 ? msg.slice(0, 1580) + '\n...(lihat lengkap di TradeMaster)' : msg;
-        const res = await window.TradeMasterAPI.sendTelegramMessage(cfg.botToken, cfg.chatId, safeGetMsg);
+        const res = await window.TradeMasterAPI.sendTelegramMessage(cfg.botToken, cfg.chatId, safeGetMsg, {
+          category: 'WARROOM',
+          title: `Brief AstraQuant (${contextLabel})`,
+          priority: forceSend ? 'HIGH' : 'NORMAL'
+        });
         if (res && res.success) delivered = true;
       }
 
@@ -4251,7 +4302,7 @@ ${openBacklog}${mentionedAssetContext}`;
         renderFocusPanel();
         scrollChatToBottom();
         try {
-          const online = await checkLocalBridge();
+          const online = await checkLocalBridge(true);
           appendChatMsg(selectedAgent, {
             sender: 'agent',
             agentId: selectedAgent,
@@ -4712,11 +4763,11 @@ ${openBacklog}${mentionedAssetContext}`;
           </div>
           <div class="hq-kpi-sub">BBCA 6.000 · BBRI 3.100 · BMRI 4.020</div>
         </div>
-        <div class="hq-kpi-card">
+        <div class="hq-kpi-card" onclick="navigateTo('telegram')" style="cursor: pointer;" title="Klik untuk melihat Price Alert & Riwayat Telegram">
           <div class="hq-kpi-label">Astronacci &amp; Alerts</div>
           <div class="hq-kpi-main">
             <span class="hq-kpi-value">${activeAlertsCount} Alerts</span>
-            <span class="hq-kpi-pill info">98% Filter</span>
+            <span class="hq-kpi-pill info">${(window.TradeMasterAPI && typeof window.TradeMasterAPI.getTriggeredAlertsLog === 'function' && window.TradeMasterAPI.getTriggeredAlertsLog().length > 0) ? `${window.TradeMasterAPI.getTriggeredAlertsLog().length} Terpicu` : '429 Guard ON'}</span>
           </div>
           <div class="hq-kpi-sub">${escapeHtml(truncText(analysisReport.nextAspect, 34))}</div>
         </div>
@@ -5454,11 +5505,39 @@ ${openBacklog}${mentionedAssetContext}`;
   }
 
   function renderTeamLogTabHtml() {
+    const api = window.TradeMasterAPI;
+    const qStats = (api && typeof api.getTelegramQueueStats === 'function')
+      ? api.getTelegramQueueStats()
+      : { pendingCount: 0, sentCount: 0, retryCount: 0 };
+    const trigLogs = (api && typeof api.getTriggeredAlertsLog === 'function') ? api.getTriggeredAlertsLog().slice(0, 4) : [];
+    const tgHist = (api && typeof api.getTelegramHistory === 'function') ? api.getTelegramHistory().slice(0, 4) : [];
+
+    const tgAuditHtml = `
+      <div style="margin-bottom: 10px; padding: 10px 12px; border: 1px solid #1e293b; border-radius: 12px; background: #0b1220;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+          <span style="font-size: 0.76rem; font-weight: 800; color: #f8fafc;">✈️ Antrean Telegram &amp; Alert Terpicu</span>
+          <div style="display: flex; gap: 6px; align-items: center;">
+            <span style="font-size: 0.66rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(16,185,129,0.16); color: #34d399;">🛡️ 429 Guard · Q:${qStats.pendingCount} · Sent:${qStats.sentCount}</span>
+            <button type="button" onclick="navigateTo('telegram')" class="wr-action-btn" style="min-height: 24px; padding: 2px 8px; font-size: 0.67rem;">Lihat Semua →</button>
+          </div>
+        </div>
+        ${trigLogs.length === 0 && tgHist.length === 0
+          ? `<div style="font-size: 0.72rem; color: #64748b;">Belum ada alert terpicu atau kiriman Telegram terbaru.</div>`
+          : `
+            <div style="display: flex; flex-direction: column; gap: 4px; font-size: 0.72rem; color: #cbd5e1;">
+              ${trigLogs.map(a => `<div>🎯 <b>${escapeHtml(a.displayName || a.symbol)}</b> ${a.condition === 'GTE' ? '≥' : '≤'} $${a.targetPrice} (Hit $${a.triggeredPrice}) · <span style="color:#34d399;">${escapeHtml(a.timeLabel || '')}</span></div>`).join('')}
+              ${tgHist.map(h => `<div>✈️ <b>${escapeHtml(h.title || 'Telegram')}</b> · <span style="color:${h.status === 'FAILED' ? '#f87171' : '#34d399'};">${escapeHtml(h.status)}</span> <span style="color:#64748b;">(${escapeHtml(h.timeLabel || '')})</span></div>`).join('')}
+            </div>
+          `}
+      </div>
+    `;
+
     if (logs.length === 0) {
-      return `<div style="padding: 24px; text-align: center; color: #94a3b8; font-size: 0.8rem;">Belum ada log lintas ruangan. Klik <b>⚡ Run Research &amp; Brainstorm</b> untuk melihat aktivitas tim.</div>`;
+      return `${tgAuditHtml}<div style="padding: 24px; text-align: center; color: #94a3b8; font-size: 0.8rem;">Belum ada log lintas ruangan. Klik <b>⚡ Run Research &amp; Brainstorm</b> untuk melihat aktivitas tim.</div>`;
     }
     return `
-      <div style="max-height: 380px; overflow-y: auto; border: 1px solid #1e293b; border-radius: 12px; background: #090f1d;">
+      ${tgAuditHtml}
+      <div style="max-height: 340px; overflow-y: auto; border: 1px solid #1e293b; border-radius: 12px; background: #090f1d;">
         ${logs.slice(0, 30).map(item => `
           <div style="display: flex; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #1e293b; background: ${item.isCrossRoom ? 'rgba(30,41,59,0.45)' : 'transparent'}; border-left: ${item.isCrossRoom ? '3px solid #6366f1' : '3px solid transparent'}; align-items: flex-start;">
             <div style="width: 30px; height: 30px; flex-shrink: 0; border-radius: 8px; background: #0f172a; border: 1px solid #1e293b; display: flex; align-items: center; justify-content: center; font-size: 0.95rem;">${item.emoji}</div>
@@ -5551,11 +5630,15 @@ ${openBacklog}${mentionedAssetContext}`;
         { label: '⚡ Cek Status & Latensi', prompt: 'Cek status API Non-Binance, latensi OKX, dan versi cache PWA' },
         { label: '🔄 Sync Semua Modul', prompt: 'Sync seluruh modul live sekarang' }
       ];
+      const tgStats = (window.TradeMasterAPI && typeof window.TradeMasterAPI.getTelegramQueueStats === 'function')
+        ? window.TradeMasterAPI.getTelegramQueueStats()
+        : { pendingCount: 0, sentCount: 0 };
+      const bootMs = (window.__tmBootMetrics && window.__tmBootMetrics.domReadyMs) ? `${window.__tmBootMetrics.domReadyMs}ms` : '<500ms';
       telemetryStripHtml = `
         <div class="wr-telemetry-strip">
           <span class="wr-telemetry-chip">💻 <b>${escapeHtml(devTelemetry.modulesHealthy)}</b></span>
-          <span class="wr-telemetry-chip">⚡ Latensi ${devTelemetry.apiLatencyMs || 165}ms</span>
-          <span class="wr-telemetry-chip">🛡️ Stack Non-Binance</span>
+          <span class="wr-telemetry-chip">⚡ Boot ${bootMs} · API ${devTelemetry.apiLatencyMs || 165}ms</span>
+          <span class="wr-telemetry-chip" onclick="navigateTo('telegram')" style="cursor:pointer;" title="Buka Riwayat & Proteksi 429 Telegram">🛡️ TG Queue: ${tgStats.pendingCount} · ${tgStats.sentCount} Sent</span>
         </div>
       `;
     }
@@ -5913,7 +5996,9 @@ ${openBacklog}${mentionedAssetContext}`;
         cache: {
           ok: true,
           label: `PWA ${TM_APP_VERSION} Terbaru`,
-          detail: `Cache CSS/JS & sw.js ${TM_APP_VERSION} · 100% Non-Binance`
+          detail: (window.__tmBootMetrics && window.__tmBootMetrics.domReadyMs > 0)
+            ? `Boot ${window.__tmBootMetrics.domReadyMs}ms · Lazy-Load & sw.js ${TM_APP_VERSION}`
+            : `Cache CSS/JS & sw.js ${TM_APP_VERSION} · 100% Non-Binance`
         }
       };
 

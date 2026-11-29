@@ -7,11 +7,13 @@ window.TradeMasterContrarian = (function () {
   const MAJOR_SET = new Set(['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'ADA', 'AVAX', 'DOT', 'LINK', 'TRX', 'TON', 'SUI', 'LTC', 'BCH', 'PAXG', 'XAUT']);
   const MEME_AI_SET = new Set(['DOGE', 'SHIB', 'PEPE', 'WIF', 'BONK', 'FLOKI', 'PENGU', 'TRUMP', 'FARTCOIN', 'POPCAT', 'NEIRO', 'FET', 'RENDER', 'TAO', 'WLD', 'NEAR', 'VIRTUAL', 'AI16Z', 'VVV']);
 
+  const INITIAL_ROW_BATCH = (typeof window !== 'undefined' && window.innerWidth <= 768) ? 15 : 25;
   let allSetups = [];
   let filteredSetups = [];
   let currentFilter = 'ALL';
   let currentSearch = '';
-  let displayLimit = 40;
+  let displayLimit = INITIAL_ROW_BATCH;
+  let tableObserver = null;
 
   const JOURNAL_STORAGE_KEY = 'trademaster_trading_journal_v1';
   let journalFilter = 'ALL';
@@ -153,7 +155,7 @@ window.TradeMasterContrarian = (function () {
 
   function setFilter(filterKey, btnEl) {
     currentFilter = filterKey;
-    displayLimit = 40;
+    displayLimit = INITIAL_ROW_BATCH;
     document.querySelectorAll('.contrarian-filter-btn').forEach(b => {
       b.style.background = '#f1f5f9';
       b.style.color = '#475569';
@@ -249,7 +251,7 @@ window.TradeMasterContrarian = (function () {
 
     if (filteredSetups.length > displayLimit) {
       rowsHtml += `
-        <tr>
+        <tr id="contrarian-show-more-row">
           <td colspan="7" style="padding: 14px; text-align: center;">
             <button type="button" onclick="TradeMasterContrarian.showMore()" style="padding: 8px 18px; border-radius: 8px; background: #f1f5f9; border: 1px solid #cbd5e1; color: var(--text-main); font-weight: 700; font-size: 0.78rem; cursor: pointer;">
               ⬇️ Tampilkan Lebih Banyak (${filteredSetups.length - displayLimit} aset tersisa)
@@ -260,6 +262,22 @@ window.TradeMasterContrarian = (function () {
     }
 
     tbody.innerHTML = rowsHtml;
+
+    if (tableObserver) {
+      tableObserver.disconnect();
+      tableObserver = null;
+    }
+    const moreRow = document.getElementById('contrarian-show-more-row');
+    if (moreRow && typeof IntersectionObserver !== 'undefined') {
+      tableObserver = new IntersectionObserver((entries) => {
+        if (entries.some(e => e.isIntersecting)) {
+          tableObserver.disconnect();
+          tableObserver = null;
+          showMore();
+        }
+      }, { rootMargin: '220px' });
+      tableObserver.observe(moreRow);
+    }
   }
 
   function loadToCalculator(index) {

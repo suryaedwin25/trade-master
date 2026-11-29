@@ -619,6 +619,7 @@ window.TradeMasterApp = (function() {
   }
 
   function initMainChart(containerId, type) {
+    if (typeof LightweightCharts === 'undefined') return null;
     const container = document.getElementById(containerId);
     if (!container) return;
 
@@ -705,6 +706,7 @@ window.TradeMasterApp = (function() {
   }
 
   function initSubChart(containerId, type) {
+    if (typeof LightweightCharts === 'undefined') return null;
     const container = document.getElementById(containerId);
     if (!container) return;
 
@@ -1223,8 +1225,6 @@ window.TradeMasterApp = (function() {
     } catch (err) {
       if (testBtn) testBtn.innerHTML = origText;
       showTelegramModalStatus(`❌ <b>Gagal mengirim ke Telegram:</b> ${err.message}<br><br><b>Hal yang perlu dipastikan:</b><br>1. Bot Token sudah benar dari <b>@BotFather</b><br>2. Chat ID berupa deretan angka dari <b>@userinfobot</b><br>3. <b>PENTING:</b> Buka bot baru Anda di Telegram lalu klik tombol <b>START</b>`, 'error');
-    }
-  }
     }
   }
 
@@ -5922,14 +5922,14 @@ window.TradeMasterApp = (function() {
   }
 
   // 5. Initialize listeners & actions
-  function init() {
+  function init(options = {}) {
     console.log('Initializing TradeMaster Application...');
     
     // Auth gateway disabled
     // if (window.TradeMasterAuth) { TradeMasterAuth.init(); }
     
     // 1. Default landing page: Blockchain.news-style Visual News & Market Dashboard
-    if (typeof window.navigateTo === 'function') {
+    if (!options.skipInitialNavigate && typeof window.navigateTo === 'function') {
       window.navigateTo('macro-news');
     }
 
@@ -6032,7 +6032,11 @@ window.TradeMasterApp = (function() {
   };
 })();
 
-// Start application when fully loaded
-window.addEventListener('DOMContentLoaded', () => {
-  TradeMasterApp.init();
-});
+// Start application when fully loaded (or immediately when lazy-loaded after DOMContentLoaded)
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', () => {
+    TradeMasterApp.init();
+  });
+} else {
+  TradeMasterApp.init({ skipInitialNavigate: true });
+}

@@ -16,13 +16,16 @@
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icon-192.png">
   
-  <!-- Premium Fonts -->
+  <!-- Premium Fonts (Non-Blocking for <0.5s Android First Paint) & Non-Binance API DNS Prefetch -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="dns-prefetch" href="https://www.okx.com">
+  <link rel="dns-prefetch" href="https://api.hyperliquid.xyz">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=10.16">
+  <link rel="stylesheet" href="src/styles/main.css?v=10.18">
 </head>
 <body>
   <div class="app-container">
@@ -499,9 +502,9 @@
               </div>
             </div>
 
-            <!-- DEX Chart Iframe -->
+            <!-- DEX Chart Iframe (Lazy-loaded on demand) -->
             <div class="chart-container" id="dex-chart-pane" style="display: none; height: 450px;">
-              <iframe id="dex-chart-iframe" src="" style="width: 100%; height: 100%; border: none; border-radius: 8px;"></iframe>
+              <iframe id="dex-chart-iframe" src="" loading="lazy" style="width: 100%; height: 100%; border: none; border-radius: 8px;"></iframe>
             </div>
 
             <!-- Terminal Sidebar (Orderbook & Signals) -->
@@ -1306,6 +1309,39 @@
               <div id="tm-sync-status-msg" style="margin-top: 8px; font-size: 0.75rem; color: var(--text-muted);"></div>
             </div>
           </div>
+
+          <!-- Riwayat Notifikasi Telegram & Log Price Alert Terpicu (v10.18) -->
+          <div id="tm-tg-history-card" class="whale-hub-card tm-tg-history-card" style="padding: 22px; border-radius: 14px; background: var(--card-bg); border: 1px solid var(--card-border); margin-top: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+              <div>
+                <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 8px;">
+                  <span>📜</span> Riwayat Notifikasi Telegram &amp; Log Price Alert Terpicu
+                </h3>
+                <p style="font-size: 0.74rem; color: var(--text-muted); margin: 4px 0 0 0;">
+                  Lacak setiap alert harga yang menyentuh target &amp; status pengiriman antrean pintar anti-429 ke Telegram.
+                </p>
+              </div>
+              <span id="tg-queue-status-pill" class="tm-tg-queue-pill">🛡️ Proteksi 429 AKTIF · Antrean 0</span>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <button type="button" id="tg-tab-alerts-btn" onclick="TradeMasterAlerts.setHistoryTab('ALERTS')" class="tm-pill-btn active" style="height: 30px; font-size: 0.73rem; padding: 0 12px;">
+                  🔔 Log Alert Terpicu
+                </button>
+                <button type="button" id="tg-tab-messages-btn" onclick="TradeMasterAlerts.setHistoryTab('MESSAGES')" class="tm-pill-btn" style="height: 30px; font-size: 0.73rem; padding: 0 12px;">
+                  ✈️ Riwayat Kirim Telegram
+                </button>
+              </div>
+              <button type="button" onclick="TradeMasterAlerts.clearActiveHistory()" class="tm-pill-btn" style="height: 28px; font-size: 0.7rem; padding: 0 10px; color: #b91c1c; border-color: #fecaca; background: #fef2f2;">
+                🗑️ Bersihkan Log
+              </button>
+            </div>
+
+            <div id="tg-history-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 340px; overflow-y: auto;">
+              <!-- Hydrated by TradeMasterAlerts.renderTelegramHistoryUI -->
+            </div>
+          </div>
         </div>
 
         <!-- 7. CRYPTO ANALYSIS: ARIST MD (HARGA & RRR 1:10) + ASTRONACCI (WAKTU & PLANET) -->
@@ -1584,6 +1620,9 @@
               </button>
             </div>
           </div>
+
+          <!-- Ringkasan Portfolio PnL Pribadi (Crypto + Saham BEI) -->
+          <div id="astro-portfolio-pnl-widget" style="margin-bottom: 20px;"></div>
 
           <!-- Super Simple 5-Second Action Summary (Zero Jargon, Ultra Readable) -->
           <div class="whale-hub-card" style="padding: 24px; margin-bottom: 22px; background: #ffffff; border: 1px solid #e2e8f0;">
@@ -1918,6 +1957,9 @@
 
           <!-- 1. Planetary Brief for IDX -->
           <div id="idx-planetary-brief" style="margin-bottom: 18px;"></div>
+
+          <!-- 1b. Ringkasan Portfolio PnL Pribadi (Terpadu Crypto + Saham BEI) -->
+          <div id="idx-portfolio-pnl-widget" style="margin-bottom: 20px;"></div>
 
           <!-- 2. IHSG 5-Second Quick Action (3 Boxes) -->
           <div id="idx-ihsg-quick-action" style="margin-bottom: 22px;"></div>
@@ -2540,34 +2582,198 @@
     </button>
   </nav>
 
-  <!-- CDN Third-Party Libraries -->
-  <script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Critical Boot Scripts Only (Non-Blocking defer; heavy charts & modules lazy-loaded on tab visit) -->
+  <script src="src/js/api.js?v=10.18" defer></script>
+  <script src="src/js/macro-news.js?v=10.18" defer></script>
 
-  <!-- Core App Scripts (Explicit dependency order) -->
-  <script src="src/js/auth.js?v=10.16"></script>
-  <script src="src/js/api.js?v=10.16"></script>
-  <script src="src/js/ta.js?v=10.16"></script>
-  <script src="src/js/impact.js?v=10.16"></script>
-  <script src="src/js/macro.js?v=10.16"></script>
-  <script src="src/js/macro-news.js?v=10.16"></script>
-  <script src="src/js/contrarian.js?v=10.16"></script>
-  <script src="src/js/ephemeris.js?v=10.16"></script>
-  <script src="src/js/astronacci.js?v=10.16"></script>
-  <script src="src/js/idx-astronacci.js?v=10.16"></script>
-  <script src="src/js/warroom.js?v=10.16"></script>
-  <script src="src/js/whale-radar.js?v=10.16"></script>
-  <script src="src/js/cycle.js?v=10.16"></script>
-  <script src="src/js/app.js?v=10.16"></script>
-
-  <!-- Self-Contained Inline Telegram Controller (Cache-Proof & Zero-Dependency) -->
+  <!-- Self-Contained Inline Telegram Controller, Lazy Module Loader & Bulletproof Navigator -->
   <script>
     (function() {
-      console.log('Mounting TradeMaster Telegram Controller & Bulletproof Navigator...');
+      const TM_CACHE_VERSION = '10.18';
+      const TM_BOOT_T0 = performance.now();
+      window.__tmBootMetrics = {
+        version: 'v' + TM_CACHE_VERSION,
+        domReadyMs: 0,
+        loadedModules: ['api.js', 'macro-news.js'],
+        hydratedTabs: {}
+      };
 
-      const origAppNavigateTo = (window.TradeMasterApp && typeof window.TradeMasterApp.navigateTo === 'function')
+      console.log('Mounting TradeMaster Lazy Loader & Bulletproof Navigator (' + window.__tmBootMetrics.version + ')...');
+
+      let rawAppNavigateTo = (window.TradeMasterApp && typeof window.TradeMasterApp.navigateTo === 'function')
         ? window.TradeMasterApp.navigateTo
         : null;
+
+      // Dynamic On-Demand Script & Chart Loader (Zero Startup Bloat)
+      const CHARTS_CDN = 'https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js';
+      const LUCIDE_CDN = 'https://unpkg.com/lucide@latest';
+      const PAGE_BUNDLES = {
+        'macro-news': [],
+        'telegram': [],
+        'contrarian': [
+          'src/js/contrarian.js?v=' + TM_CACHE_VERSION,
+          'src/js/ephemeris.js?v=' + TM_CACHE_VERSION,
+          'src/js/astronacci.js?v=' + TM_CACHE_VERSION
+        ],
+        'astronacci': [
+          'src/js/contrarian.js?v=' + TM_CACHE_VERSION,
+          'src/js/ephemeris.js?v=' + TM_CACHE_VERSION,
+          'src/js/astronacci.js?v=' + TM_CACHE_VERSION
+        ],
+        'idx-astronacci': [
+          'src/js/ephemeris.js?v=' + TM_CACHE_VERSION,
+          'src/js/astronacci.js?v=' + TM_CACHE_VERSION,
+          'src/js/idx-astronacci.js?v=' + TM_CACHE_VERSION
+        ],
+        'warroom': [
+          'src/js/ephemeris.js?v=' + TM_CACHE_VERSION,
+          'src/js/idx-astronacci.js?v=' + TM_CACHE_VERSION,
+          'src/js/warroom.js?v=' + TM_CACHE_VERSION
+        ],
+        'cycle': [
+          'src/js/cycle.js?v=' + TM_CACHE_VERSION
+        ],
+        'dashboard': [
+          'src/js/whale-radar.js?v=' + TM_CACHE_VERSION,
+          'src/js/ta.js?v=' + TM_CACHE_VERSION,
+          'src/js/impact.js?v=' + TM_CACHE_VERSION,
+          'src/js/macro.js?v=' + TM_CACHE_VERSION,
+          'src/js/app.js?v=' + TM_CACHE_VERSION
+        ],
+        'crypto': [
+          CHARTS_CDN,
+          'src/js/ta.js?v=' + TM_CACHE_VERSION,
+          'src/js/impact.js?v=' + TM_CACHE_VERSION,
+          'src/js/macro.js?v=' + TM_CACHE_VERSION,
+          'src/js/app.js?v=' + TM_CACHE_VERSION
+        ],
+        'stocks': [
+          CHARTS_CDN,
+          'src/js/ta.js?v=' + TM_CACHE_VERSION,
+          'src/js/impact.js?v=' + TM_CACHE_VERSION,
+          'src/js/macro.js?v=' + TM_CACHE_VERSION,
+          'src/js/app.js?v=' + TM_CACHE_VERSION
+        ],
+        'news': [
+          'src/js/ta.js?v=' + TM_CACHE_VERSION,
+          'src/js/impact.js?v=' + TM_CACHE_VERSION,
+          'src/js/macro.js?v=' + TM_CACHE_VERSION,
+          'src/js/app.js?v=' + TM_CACHE_VERSION
+        ],
+        'strategy': [
+          'src/js/ta.js?v=' + TM_CACHE_VERSION,
+          'src/js/impact.js?v=' + TM_CACHE_VERSION,
+          'src/js/macro.js?v=' + TM_CACHE_VERSION,
+          'src/js/app.js?v=' + TM_CACHE_VERSION
+        ],
+        'macro': [
+          'src/js/ta.js?v=' + TM_CACHE_VERSION,
+          'src/js/impact.js?v=' + TM_CACHE_VERSION,
+          'src/js/macro.js?v=' + TM_CACHE_VERSION,
+          'src/js/app.js?v=' + TM_CACHE_VERSION
+        ]
+      };
+
+      const inFlightScripts = new Map();
+      const loadedScripts = new Set();
+
+      function bindAppWrappers() {
+        if (window.TradeMasterApp && typeof window.TradeMasterApp.navigateTo === 'function' && window.TradeMasterApp.navigateTo !== window.navigateTo) {
+          rawAppNavigateTo = window.TradeMasterApp.navigateTo;
+        }
+        window.TradeMasterApp = window.TradeMasterApp || {};
+        if (typeof window.navigateTo === 'function') window.TradeMasterApp.navigateTo = window.navigateTo;
+        if (typeof window.openTelegramModal === 'function') window.TradeMasterApp.openTelegramModal = window.openTelegramModal;
+        if (typeof window.closeTelegramModal === 'function') window.TradeMasterApp.closeTelegramModal = window.closeTelegramModal;
+        if (typeof window.saveTelegramConfig === 'function') window.TradeMasterApp.saveTelegramConfig = window.saveTelegramConfig;
+        if (typeof window.sendTestTelegramAlert === 'function') window.TradeMasterApp.sendTestTelegramAlert = window.sendTestTelegramAlert;
+      }
+
+      function loadScriptOnce(src) {
+        if (loadedScripts.has(src)) return Promise.resolve(true);
+        if (inFlightScripts.has(src)) return inFlightScripts.get(src);
+
+        const p = new Promise((resolve) => {
+          const s = document.createElement('script');
+          s.src = src;
+          s.async = false;
+          s.onload = () => {
+            loadedScripts.add(src);
+            const cleanName = src.split('/').pop().split('?')[0];
+            if (!window.__tmBootMetrics.loadedModules.includes(cleanName)) {
+              window.__tmBootMetrics.loadedModules.push(cleanName);
+            }
+            if (src.includes('src/js/app.js')) bindAppWrappers();
+            if (src === LUCIDE_CDN && window.lucide) {
+              try { window.lucide.createIcons(); } catch (e) {}
+            }
+            resolve(true);
+          };
+          s.onerror = () => {
+            inFlightScripts.delete(src);
+            resolve(false);
+          };
+          document.body.appendChild(s);
+        });
+
+        inFlightScripts.set(src, p);
+        return p;
+      }
+
+      async function ensurePageModules(pageKey) {
+        const list = PAGE_BUNDLES[pageKey] || [];
+        if (list.length === 0) return true;
+        for (let i = 0; i < list.length; i++) {
+          await loadScriptOnce(list[i]);
+        }
+        if (window.lucide) {
+          try { window.lucide.createIcons(); } catch (e) {}
+        }
+        return true;
+      }
+
+      function isPageLoaded(pageKey) {
+        const list = PAGE_BUNDLES[pageKey] || [];
+        return list.every(src => loadedScripts.has(src));
+      }
+
+      function showTabLoadingBanner(targetEl, label) {
+        if (!targetEl) return;
+        let bar = targetEl.querySelector(':scope > .tm-lazy-status-bar');
+        if (!bar) {
+          bar = document.createElement('div');
+          bar.className = 'tm-lazy-status-bar';
+          targetEl.insertBefore(bar, targetEl.firstChild);
+        }
+        bar.innerHTML = `<span class="tm-lazy-spinner"></span><span>Menyiapkan modul ${label}...</span>`;
+      }
+
+      function hideTabLoadingBanner(targetEl) {
+        if (!targetEl) return;
+        const bar = targetEl.querySelector(':scope > .tm-lazy-status-bar');
+        if (bar) bar.remove();
+      }
+
+      function shouldRefreshTab(tabKey, maxAgeMs = 45000) {
+        const last = window.__tmBootMetrics.hydratedTabs[tabKey] || 0;
+        if (!last || (Date.now() - last) > maxAgeMs) {
+          window.__tmBootMetrics.hydratedTabs[tabKey] = Date.now();
+          return true;
+        }
+        return false;
+      }
+
+      window.TradeMasterLoader = {
+        ensurePage: ensurePageModules,
+        prefetchPage: (pageKey) => {
+          const list = PAGE_BUNDLES[pageKey];
+          if (list && list.length > 0 && !isPageLoaded(pageKey)) {
+            ensurePageModules(pageKey);
+          }
+        },
+        loadLucide: () => loadScriptOnce(LUCIDE_CDN),
+        isPageLoaded
+      };
 
       function getSavedConfig() {
         try {
@@ -2595,6 +2801,22 @@
           btn.style.color = active ? '#ffffff' : '#334155';
           btn.style.borderColor = active ? '#4f46e5' : '#cbd5e1';
         });
+
+        // Lazy-hydrate only the visible sub-tab
+        if (mode === 'ASTRO' || mode === 'ALL') {
+          ensurePageModules('astronacci').then(() => {
+            if (window.TradeMasterAstronacci && shouldRefreshTab('astronacci')) {
+              window.TradeMasterAstronacci.refresh();
+            }
+          });
+        }
+        if (mode === 'ARIST' || mode === 'ALL') {
+          ensurePageModules('contrarian').then(() => {
+            if (window.TradeMasterContrarian && shouldRefreshTab('contrarian')) {
+              window.TradeMasterContrarian.refresh();
+            }
+          });
+        }
       };
 
       // Unified Mobile Drawer Toggle / Close
@@ -2618,12 +2840,15 @@
         if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
       };
 
-      // Global Bulletproof Navigation Handler
+      // Global Bulletproof Navigation Handler with Instant Visual Switch + Lazy Module Hydration
+      let activeNavSeq = 0;
       window.navigateTo = function(pageId, assetSymbol) {
         const requestedAstro = pageId === 'astronacci';
+        const bundleKey = requestedAstro ? 'astronacci' : pageId;
         if (requestedAstro) pageId = 'contrarian';
-        console.log('Navigating to page:', pageId);
-        // 1. Toggle Active Nav Item (Desktop Sidebar + Unified Mobile Drawer)
+        const navSeq = ++activeNavSeq;
+
+        // 1. Toggle Active Nav Item (Desktop Sidebar + Unified Mobile Drawer + Bottom Nav)
         document.querySelectorAll('.nav-item').forEach(item => {
           item.classList.remove('active');
           const oc = item.getAttribute('onclick') || '';
@@ -2642,7 +2867,7 @@
         });
         window.closeMobileMenu();
 
-        // 2. Toggle Active Page Section
+        // 2. Toggle Active Page Section Instantly (0ms)
         document.querySelectorAll('.page-section').forEach(sec => {
           sec.classList.remove('active');
         });
@@ -2654,60 +2879,65 @@
           } else if (pageId === 'contrarian') {
             window.setCryptoComboTab('ARIST');
           }
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          window.scrollTo({ top: 0, behavior: 'auto' });
         }
 
-        // 3. Sync page-telegram fields if navigating to telegram
+        // 3. Sync page-telegram fields if navigating to telegram (zero external JS needed)
         if (pageId === 'telegram') {
           const cfg = getSavedConfig();
           if (cfg) {
             syncFieldsFromConfig(cfg);
             updateBadges(cfg);
           }
-          if (window.TradeMasterAlerts && typeof window.TradeMasterAlerts.renderAlertsUI === 'function') {
-            window.TradeMasterAlerts.renderAlertsUI();
+          if (window.TradeMasterAlerts) {
+            if (typeof window.TradeMasterAlerts.renderAlertsUI === 'function') window.TradeMasterAlerts.renderAlertsUI();
+            if (typeof window.TradeMasterAlerts.renderTelegramHistoryUI === 'function') window.TradeMasterAlerts.renderTelegramHistoryUI();
           }
+          return;
         }
 
-        // 4. Refresh Crypto Analysis (Arist MD + Astronacci)
-        if (pageId === 'contrarian') {
-          if (window.TradeMasterContrarian) window.TradeMasterContrarian.refresh();
-          if (window.TradeMasterAstronacci) window.TradeMasterAstronacci.refresh();
+        // 4. Lazy-Load Module Scripts & Charts On Demand
+        const needsLoad = !isPageLoaded(bundleKey);
+        if (needsLoad && target) {
+          showTabLoadingBanner(target, pageId.replace('-', ' '));
         }
 
-        // 4b. Refresh Global Macro & Live Crypto News page
-        if (pageId === 'macro-news' && window.TradeMasterMacroNews) {
-          window.TradeMasterMacroNews.refresh();
-        }
+        ensurePageModules(bundleKey).then(() => {
+          if (target) hideTabLoadingBanner(target);
+          if (navSeq !== activeNavSeq) return;
 
-        // 4b2. Refresh Indo Stock Analysis (IHSG & Big Caps Astronacci) page
-        if (pageId === 'idx-astronacci' && window.TradeMasterIDX) {
-          window.TradeMasterIDX.refresh();
-        }
-
-        // 4b3. Refresh AI Agent War Room page
-        if (pageId === 'warroom' && window.TradeMasterWarRoom) {
-          window.TradeMasterWarRoom.refresh();
-        }
-
-        // 4c. Refresh BTC 4-Year Cycle & Bottom Estimator page
-        if (pageId === 'cycle' && window.TradeMasterCycle) {
-          window.TradeMasterCycle.refresh();
-        }
-
-        // 4d. Refresh Whale Radar (Smart Money) page
-        if (pageId === 'dashboard' && window.TradeMasterWhaleRadar) {
-          window.TradeMasterWhaleRadar.refresh();
-        }
-
-        // 5. Delegate to original TradeMasterApp.navigateTo (no recursion!)
-        if (origAppNavigateTo) {
-          try {
-            origAppNavigateTo(pageId, assetSymbol);
-          } catch (e) {
-            console.warn('TradeMasterApp.navigateTo delegated call error:', e);
+          if (pageId === 'contrarian') {
+            if (requestedAstro) {
+              if (window.TradeMasterAstronacci) {
+                if (shouldRefreshTab('astronacci')) window.TradeMasterAstronacci.refresh();
+                else if (typeof window.TradeMasterAstronacci.renderPortfolioSummary === 'function') window.TradeMasterAstronacci.renderPortfolioSummary();
+              }
+            } else {
+              if (window.TradeMasterContrarian && shouldRefreshTab('contrarian')) {
+                window.TradeMasterContrarian.refresh();
+              }
+            }
+          } else if (pageId === 'macro-news' && window.TradeMasterMacroNews) {
+            if (shouldRefreshTab('macro-news')) window.TradeMasterMacroNews.refresh();
+          } else if (pageId === 'idx-astronacci' && window.TradeMasterIDX) {
+            if (shouldRefreshTab('idx-astronacci')) window.TradeMasterIDX.refresh();
+            else if (window.TradeMasterAstronacci && typeof window.TradeMasterAstronacci.renderPortfolioSummary === 'function') window.TradeMasterAstronacci.renderPortfolioSummary();
+          } else if (pageId === 'warroom' && window.TradeMasterWarRoom) {
+            window.TradeMasterWarRoom.refresh();
+          } else if (pageId === 'cycle' && window.TradeMasterCycle) {
+            if (shouldRefreshTab('cycle')) window.TradeMasterCycle.refresh();
+          } else if (pageId === 'dashboard' && window.TradeMasterWhaleRadar) {
+            if (shouldRefreshTab('dashboard')) window.TradeMasterWhaleRadar.refresh();
           }
-        }
+
+          if (rawAppNavigateTo && ['dashboard', 'crypto', 'stocks', 'news', 'strategy', 'macro'].includes(pageId)) {
+            try {
+              rawAppNavigateTo(pageId, assetSymbol);
+            } catch (e) {
+              console.warn('TradeMasterApp.navigateTo delegated call error:', e);
+            }
+          }
+        });
       };
 
       // Also ensure TradeMasterApp.navigateTo points to our wrapper
@@ -2863,19 +3093,29 @@
         }
       }
 
-      async function executeTelegramDelivery(botToken, chatId, messageHtml, btnEl, boxId) {
+      async function executeTelegramDelivery(botToken, chatId, messageHtml, btnEl, boxId, meta = {}) {
         const origHtml = btnEl ? btnEl.innerHTML : '';
         if (btnEl) btnEl.innerHTML = '<span>⏳ Mengirim ke Telegram...</span>';
         showStatus('⏳ <b>Sedang mengirim pesan ke Telegram Anda...</b> Silakan tunggu.', 'info', boxId);
 
         const cleanToken = botToken.replace(/^bot/i, '').trim();
         const cleanChatId = chatId.trim();
-        const encodedText = encodeURIComponent(messageHtml);
-        const encodedChatId = encodeURIComponent(cleanChatId);
-        const getUrl = `https://api.telegram.org/bot${cleanToken}/sendMessage?chat_id=${encodedChatId}&text=${encodedText}&parse_mode=HTML&disable_web_page_preview=true`;
 
         try {
-          // Tier 1: Browser GET Request
+          if (window.TradeMasterAPI && typeof window.TradeMasterAPI.sendTelegramMessage === 'function') {
+            await window.TradeMasterAPI.sendTelegramMessage(cleanToken, cleanChatId, messageHtml, {
+              category: meta.category || 'TEST',
+              title: meta.title || 'Uji / Simulasi Bot Telegram',
+              priority: 'HIGH',
+              bypassDedupe: true
+            });
+            if (btnEl) btnEl.innerHTML = origHtml;
+            onSuccess();
+            return;
+          }
+          const encodedText = encodeURIComponent(messageHtml);
+          const encodedChatId = encodeURIComponent(cleanChatId);
+          const getUrl = `https://api.telegram.org/bot${cleanToken}/sendMessage?chat_id=${encodedChatId}&text=${encodedText}&parse_mode=HTML&disable_web_page_preview=true`;
           const res = await fetch(getUrl, { method: 'GET' });
           const json = await res.json();
           if (btnEl) btnEl.innerHTML = origHtml;
@@ -2885,27 +3125,11 @@
             showStatus(`❌ <b>Telegram API Error:</b> ${json.description || 'Gagal mengirim pesan.'}<br><br><b>Periksa:</b><br>1. Apakah Bot Token sudah tepat?<br>2. <b>PENTING:</b> Sudahkah Anda membuka bot Anda di Telegram dan menekan tombol <b>START</b>?`, 'error', boxId);
           }
         } catch (fetchErr) {
-          // Tier 2: Fallback to direct no-cors dispatch
-          console.warn('Direct fetch failed, executing fallback no-cors dispatch...', fetchErr);
-          try {
-            await fetch(getUrl, { mode: 'no-cors', cache: 'no-store' });
-            if (btnEl) btnEl.innerHTML = origHtml;
-            onSuccess(true);
-          } catch (noCorsErr) {
-            // Tier 3: Image beacon ping
-            try {
-              const img = new Image();
-              img.src = getUrl;
-              if (btnEl) btnEl.innerHTML = origHtml;
-              onSuccess(true);
-            } catch (beaconErr) {
-              if (btnEl) btnEl.innerHTML = origHtml;
-              showStatus(`❌ <b>Gagal mengirim:</b> ${fetchErr.message}. Pastikan koneksi internet atau bot token Anda valid.`, 'error', boxId);
-            }
-          }
+          if (btnEl) btnEl.innerHTML = origHtml;
+          showStatus(`❌ <b>Telegram API Error:</b> ${fetchErr.message || 'Gagal mengirim pesan.'}<br><br><b>Periksa:</b><br>1. Apakah Bot Token &amp; Chat ID sudah tepat?<br>2. <b>PENTING:</b> Sudahkah Anda membuka bot Anda di Telegram dan menekan tombol <b>START</b>?`, 'error', boxId);
         }
 
-        function onSuccess(isOpaque = false) {
+        function onSuccess() {
           showStatus('🎉 <b>BERHASIL!</b> Pesan notifikasi telah dikirim ke Telegram Anda! Silakan cek aplikasi Telegram Anda.<br><br><i>Konfigurasi otomatis disimpan dan diaktifkan 🟢.</i>', 'success', boxId);
           const autoConfig = {
             botToken: cleanToken,
@@ -2953,7 +3177,7 @@
           `----------------------------------------\n` +
           `🕒 <i>Waktu Uji: ${new Date().toLocaleString('id-ID')} WIB</i>`;
 
-        await executeTelegramDelivery(botToken, chatId, testText, btn, boxId);
+        await executeTelegramDelivery(botToken, chatId, testText, btn, boxId, { category: 'TEST', title: 'Test Notifikasi Bot' });
       }
 
       async function simulateWhaleSignal(type = 'OPEN') {
@@ -2984,7 +3208,10 @@
           `----------------------------------------\n` +
           `🕒 <i>Waktu: ${new Date().toLocaleString('id-ID')} WIB</i>`;
 
-        await executeTelegramDelivery(botToken, chatId, msg, null, boxId);
+        await executeTelegramDelivery(botToken, chatId, msg, null, boxId, {
+          category: 'WHALE',
+          title: isOpen ? 'Simulasi Whale OPEN' : 'Simulasi Whale CLOSE'
+        });
       }
 
       // Bind global functions for Modal & Full Page
@@ -3250,7 +3477,102 @@
         }).join('');
       }
 
-      async function dispatchTelegramHtml(botToken, chatId, msg) {
+      let activeTgHistoryTab = 'ALERTS'; // 'ALERTS' | 'MESSAGES'
+
+      function renderTelegramHistoryUI() {
+        const listEl = document.getElementById('tg-history-list');
+        const queuePill = document.getElementById('tg-queue-status-pill');
+        const alertsBtn = document.getElementById('tg-tab-alerts-btn');
+        const msgsBtn = document.getElementById('tg-tab-messages-btn');
+
+        const api = window.TradeMasterAPI;
+        const stats = (api && typeof api.getTelegramQueueStats === 'function')
+          ? api.getTelegramQueueStats()
+          : { pendingCount: 0, sentCount: 0, retryCount: 0, rateLimitedUntil: 0 };
+        const triggeredLogs = (api && typeof api.getTriggeredAlertsLog === 'function') ? api.getTriggeredAlertsLog() : [];
+        const msgHistory = (api && typeof api.getTelegramHistory === 'function') ? api.getTelegramHistory() : [];
+
+        if (alertsBtn) {
+          alertsBtn.classList.toggle('active', activeTgHistoryTab === 'ALERTS');
+          alertsBtn.textContent = `🔔 Log Alert Terpicu (${triggeredLogs.length})`;
+        }
+        if (msgsBtn) {
+          msgsBtn.classList.toggle('active', activeTgHistoryTab === 'MESSAGES');
+          msgsBtn.textContent = `✈️ Riwayat Kirim Telegram (${msgHistory.length})`;
+        }
+
+        if (queuePill) {
+          const isLimited = stats.rateLimitedUntil && stats.rateLimitedUntil > Date.now();
+          queuePill.innerHTML = isLimited
+            ? `⏳ Cooldown 429 (${Math.ceil((stats.rateLimitedUntil - Date.now()) / 1000)}d) · Antrean ${stats.pendingCount}`
+            : `🛡️ Proteksi 429 AKTIF · Antrean ${stats.pendingCount} · Terkirim ${stats.sentCount}${stats.retryCount > 0 ? ` · Retry ${stats.retryCount}` : ''}`;
+          queuePill.classList.toggle('is-warn', Boolean(isLimited));
+        }
+
+        if (!listEl) return;
+
+        if (activeTgHistoryTab === 'ALERTS') {
+          if (triggeredLogs.length === 0) {
+            listEl.innerHTML = `<div style="padding: 16px; text-align: center; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; font-size: 0.76rem; color: #64748b;">Belum ada Price Alert yang menyentuh target. Saat harga menyentuh target, log lengkap &amp; status Telegram akan tercatat otomatis di sini.</div>`;
+            return;
+          }
+          listEl.innerHTML = triggeredLogs.slice(0, 40).map(item => {
+            const condSym = item.condition === 'GTE' ? '≥' : '≤';
+            const st = item.telegramStatus || 'DELIVERED';
+            const stBadge = st === 'DELIVERED' || st === 'OPAQUE'
+              ? `<span class="tm-badge tm-badge-bull" style="font-size: 0.62rem; padding: 2px 7px;">✈️ Terkirim</span>`
+              : st === 'FAILED'
+                ? `<span class="tm-badge tm-badge-bear" style="font-size: 0.62rem; padding: 2px 7px;">⚠️ Gagal</span>`
+                : `<span class="tm-badge tm-badge-info" style="font-size: 0.62rem; padding: 2px 7px;">⏳ Antrean</span>`;
+            return `
+              <div class="tm-tg-log-item">
+                <div style="min-width: 0; flex: 1 1 190px;">
+                  <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    <span style="font-weight: 900; font-size: 0.85rem; color: #0f172a;">🎯 ${item.displayName || item.symbol} ${condSym} $${formatAlertPrice(item.targetPrice)}</span>
+                    ${stBadge}
+                  </div>
+                  <div style="font-size: 0.72rem; color: #475569; margin-top: 3px;">
+                    Terpicu di harga <b>$${formatAlertPrice(item.triggeredPrice)}</b> · ${item.dateLabel || ''} ${item.timeLabel || ''}
+                    ${item.note ? `<br><span style="color:#64748b;">📝 ${String(item.note).replace(/</g, '&lt;')}</span>` : ''}
+                  </div>
+                </div>
+                ${item.alertId ? `<button type="button" onclick="TradeMasterAlerts.resetAlert('${item.alertId}')" style="padding: 5px 9px; border-radius: 7px; border: 1px solid #cbd5e1; background: #fff; font-size: 0.69rem; font-weight: 700; cursor: pointer; flex-shrink: 0;">↻ Pantau Lagi</button>` : ''}
+              </div>
+            `;
+          }).join('');
+          return;
+        }
+
+        if (msgHistory.length === 0) {
+          listEl.innerHTML = `<div style="padding: 16px; text-align: center; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; font-size: 0.76rem; color: #64748b;">Belum ada riwayat pesan Telegram keluar di perangkat ini.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = msgHistory.slice(0, 40).map(m => {
+          const st = m.status || 'DELIVERED';
+          const stCls = (st === 'DELIVERED' || st === 'OPAQUE') ? 'tm-badge-bull' : (st === 'FAILED' ? 'tm-badge-bear' : 'tm-badge-info');
+          const stTxt = st === 'DELIVERED' ? '✅ Terkirim' : st === 'OPAQUE' ? '✅ Direct' : st === 'RETRY_429' ? '⏳ Retry 429' : st === 'FAILED' ? '❌ Gagal' : '⏳ Antrean';
+          return `
+            <div class="tm-tg-log-item">
+              <div style="min-width: 0; flex: 1 1 200px;">
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <span style="font-size: 0.62rem; font-weight: 800; padding: 2px 6px; border-radius: 5px; background: #eef2ff; color: #4338ca;">${String(m.category || 'GENERAL').replace(/</g, '&lt;')}</span>
+                  <span style="font-weight: 800; font-size: 0.82rem; color: #0f172a;">${String(m.title || 'Telegram').replace(/</g, '&lt;')}</span>
+                  <span class="tm-badge ${stCls}" style="font-size: 0.62rem; padding: 2px 7px;">${stTxt}</span>
+                </div>
+                <div style="font-size: 0.71rem; color: #475569; margin-top: 3px; overflow-wrap: anywhere;">
+                  ${String(m.preview || '').replace(/</g, '&lt;')}
+                </div>
+                <div style="font-size: 0.66rem; color: #64748b; margin-top: 3px;">
+                  🕒 ${m.dateLabel || ''} ${m.timeLabel || ''} · ${m.source || 'API'}${m.latencyMs ? ` (${m.latencyMs}ms)` : ''}${m.retries ? ` · Retry ${m.retries}x` : ''}${m.error ? ` · <span style="color:#b91c1c;">${String(m.error).replace(/</g, '&lt;')}</span>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      async function dispatchTelegramHtml(botToken, chatId, msg, meta = {}) {
         const isLocal = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
         if (isLocal) {
           try {
@@ -3260,11 +3582,25 @@
               body: JSON.stringify({ botToken, chatId, text: msg })
             });
             const bJson = await bRes.json();
-            if (bRes.ok && bJson && bJson.ok) return { success: true };
+            if (bRes.ok && bJson && bJson.ok) {
+              if (window.TradeMasterAPI && typeof window.TradeMasterAPI.recordTelegramHistory === 'function') {
+                window.TradeMasterAPI.recordTelegramHistory({
+                  category: meta.category || 'GENERAL',
+                  title: meta.title || 'Notifikasi Telegram (Bridge PC)',
+                  messageHtml: msg,
+                  status: 'DELIVERED',
+                  source: 'Bridge PC 24/7'
+                });
+              }
+              if (meta.alertLogId && window.TradeMasterAPI && typeof window.TradeMasterAPI.recordTriggeredAlertLog === 'function') {
+                window.TradeMasterAPI.recordTriggeredAlertLog({ id: meta.alertLogId, telegramStatus: 'DELIVERED' });
+              }
+              return { success: true };
+            }
           } catch (e) {}
         }
         if (window.TradeMasterAPI && typeof window.TradeMasterAPI.sendTelegramMessage === 'function') {
-          return await window.TradeMasterAPI.sendTelegramMessage(botToken, chatId, msg);
+          return await window.TradeMasterAPI.sendTelegramMessage(botToken, chatId, msg, meta);
         }
         throw new Error('TradeMasterAPI.sendTelegramMessage tidak tersedia');
       }
@@ -3275,7 +3611,23 @@
         showToast(`<b>${dispSym}</b> ${condTxt} <b>$${formatAlertPrice(alertItem.targetPrice)}</b> (Live: $${formatAlertPrice(livePrice)})`);
 
         const cfg = getSavedConfig();
-        if (cfg && cfg.enabled && cfg.botToken && cfg.chatId) {
+        const hasTg = Boolean(cfg && cfg.enabled && cfg.botToken && cfg.chatId);
+        let alertLogId = '';
+        if (window.TradeMasterAPI && typeof window.TradeMasterAPI.recordTriggeredAlertLog === 'function') {
+          const rec = window.TradeMasterAPI.recordTriggeredAlertLog({
+            alertId: alertItem.id,
+            symbol: alertItem.symbol,
+            displayName: dispSym,
+            condition: alertItem.condition,
+            targetPrice: alertItem.targetPrice,
+            triggeredPrice: livePrice,
+            note: alertItem.note || '',
+            telegramStatus: hasTg ? 'QUEUED' : 'LOCAL_ONLY'
+          });
+          if (rec && rec.id) alertLogId = rec.id;
+        }
+
+        if (hasTg) {
           let astroLine = '';
           if (window.TradeMasterEphemeris && typeof window.TradeMasterEphemeris.getNextTriggerSummary === 'function') {
             const trig = window.TradeMasterEphemeris.getNextTriggerSummary(new Date());
@@ -3292,7 +3644,13 @@
             `🎯 <i>Harga sudah menyentuh target pantauan — silakan cek konfirmasi entry Anda!</i>\n` +
             `🕒 <i>${new Date().toLocaleTimeString('id-ID')} WIB</i>`;
           try {
-            await dispatchTelegramHtml(cfg.botToken, cfg.chatId, msg);
+            await dispatchTelegramHtml(cfg.botToken, cfg.chatId, msg, {
+              category: 'PRICE_ALERT',
+              title: `Price Alert ${dispSym}`,
+              priority: 'HIGH',
+              bypassDedupe: true,
+              alertLogId
+            });
           } catch (e) {}
         }
       }
@@ -3343,6 +3701,20 @@
         },
         checkLiveTickers: checkLivePriceAlerts,
         renderAlertsUI,
+        renderTelegramHistoryUI,
+        setHistoryTab(tab) {
+          activeTgHistoryTab = tab === 'MESSAGES' ? 'MESSAGES' : 'ALERTS';
+          renderTelegramHistoryUI();
+        },
+        clearActiveHistory() {
+          if (!window.TradeMasterAPI) return;
+          if (activeTgHistoryTab === 'MESSAGES') {
+            if (typeof window.TradeMasterAPI.clearTelegramHistory === 'function') window.TradeMasterAPI.clearTelegramHistory();
+          } else {
+            if (typeof window.TradeMasterAPI.clearTriggeredAlertsLog === 'function') window.TradeMasterAPI.clearTriggeredAlertsLog();
+          }
+          renderTelegramHistoryUI();
+        },
         pickFormSymbol(symbol, chipEl) {
           const norm = normalizeAlertSymbol(symbol);
           const symInp = document.getElementById('pa-symbol');
@@ -3457,7 +3829,11 @@
             msgEl.innerHTML = '⏳ Mengirim ringkasan alert 4 aset ke Telegram...';
           }
           try {
-            await dispatchTelegramHtml(cfg.botToken, cfg.chatId, htmlMsg);
+            await dispatchTelegramHtml(cfg.botToken, cfg.chatId, htmlMsg, {
+              category: 'PRICE_ALERT',
+              title: 'Ringkasan 4 Aset Inti',
+              priority: 'HIGH'
+            });
             if (msgEl) {
               msgEl.style.background = '#ecfdf5';
               msgEl.style.border = '1px solid #a7f3d0';
@@ -3508,7 +3884,7 @@
         },
         buildSyncPayload() {
           return {
-            v: 3,
+            v: 4,
             tg: localStorage.getItem('trademaster_telegram_config') || '',
             gemKey: localStorage.getItem('trademaster_gemini_api_key_v1') || '',
             gemMod: localStorage.getItem('trademaster_gemini_model_v1') || '',
@@ -3520,7 +3896,9 @@
             autoTg: localStorage.getItem('trademaster_warroom_auto_tg_v1') || '',
             shift: localStorage.getItem('trademaster_ai_shift_v1') || '',
             idxPrices: localStorage.getItem('trademaster_idx_custom_prices') || '',
-            journal: localStorage.getItem('trademaster_trading_journal_v1') || ''
+            journal: localStorage.getItem('trademaster_trading_journal_v1') || '',
+            portfolio: localStorage.getItem('trademaster_personal_portfolio_v1') || '',
+            portfolioFx: localStorage.getItem('trademaster_portfolio_usdidr_v1') || ''
           };
         },
         exportSyncCode() {
@@ -3550,7 +3928,7 @@
             throw new Error('Format harus diawali TM-SYNC: atau file JSON TradeMaster');
           }
 
-          const knownKeys = ['tg', 'gemKey', 'gemMod', 'ghPat', 'alerts', 'autoCore4', 'core4Calib', 'whales', 'autoTg', 'shift', 'idxPrices', 'journal'];
+          const knownKeys = ['tg', 'gemKey', 'gemMod', 'ghPat', 'alerts', 'autoCore4', 'core4Calib', 'whales', 'autoTg', 'shift', 'idxPrices', 'journal', 'portfolio', 'portfolioFx'];
           if (!payload || typeof payload !== 'object' || !knownKeys.some(k => k in payload)) {
             throw new Error('Isi kode/file pengaturan TradeMaster tidak valid');
           }
@@ -3567,6 +3945,8 @@
           if (payload.shift) localStorage.setItem('trademaster_ai_shift_v1', payload.shift);
           if (payload.idxPrices) localStorage.setItem('trademaster_idx_custom_prices', payload.idxPrices);
           if (payload.journal) localStorage.setItem('trademaster_trading_journal_v1', payload.journal);
+          if (payload.portfolio) localStorage.setItem('trademaster_personal_portfolio_v1', payload.portfolio);
+          if (payload.portfolioFx) localStorage.setItem('trademaster_portfolio_usdidr_v1', payload.portfolioFx);
 
           const cfg = getSavedConfig();
           if (cfg) { syncFieldsFromConfig(cfg); updateBadges(cfg); }
@@ -3846,8 +4226,10 @@
         }
       }
 
-      // On DOM ready, populate initial configuration & start real-time WS + REST live sync
+      // On DOM ready, hydrate ONLY the active landing tab (macro-news) + live topbar stream for <0.5s Android boot
       document.addEventListener('DOMContentLoaded', () => {
+        window.__tmBootMetrics.domReadyMs = Math.round(performance.now() - TM_BOOT_T0);
+
         const initialCfg = getSavedConfig();
         if (initialCfg) {
           syncFieldsFromConfig(initialCfg);
@@ -3855,6 +4237,8 @@
         }
         ensureCore4AutoAlerts([], false);
         renderAlertsUI();
+        renderTelegramHistoryUI();
+        window.addEventListener('trademaster:telegram-updated', renderTelegramHistoryUI);
         syncAlertsToLocalBridge();
         if (window.TradeMasterAlerts && typeof window.TradeMasterAlerts.renderSyncInventory === 'function') {
           window.TradeMasterAlerts.renderSyncInventory();
@@ -3862,14 +4246,32 @@
         refreshLiveTopbarTickers();
         setInterval(refreshLiveTopbarTickers, 15000);
 
-        // Immediately hydrate default landing page (Arist MD) + Astronacci + Macro News + Indo Stock Analysis + 4-Year Cycle in parallel
-        if (window.TradeMasterContrarian) window.TradeMasterContrarian.refresh();
-        if (window.TradeMasterAstronacci) window.TradeMasterAstronacci.refresh();
-        if (window.TradeMasterMacroNews) window.TradeMasterMacroNews.refresh();
-        if (window.TradeMasterIDX) window.TradeMasterIDX.refresh();
-        if (window.TradeMasterWarRoom) window.TradeMasterWarRoom.refresh();
-        if (window.TradeMasterWhaleRadar) window.TradeMasterWhaleRadar.refresh();
-        if (window.TradeMasterCycle) window.TradeMasterCycle.refresh();
+        // Hydrate ONLY the active landing page (News & Market Hub) — other heavy charts/tables load lazily on tab click!
+        if (window.TradeMasterMacroNews) {
+          window.__tmBootMetrics.hydratedTabs['macro-news'] = Date.now();
+          window.TradeMasterMacroNews.refresh();
+        }
+
+        // Touch/Pointer-down Prefetch on Nav Tabs for zero-latency tab transitions
+        const extractPageId = (el) => {
+          if (!el) return '';
+          const dp = el.getAttribute('data-page');
+          if (dp) return dp;
+          const oc = el.getAttribute('onclick') || '';
+          const m = oc.match(/navigateTo\(['"]([^'"]+)['"]/);
+          return m ? m[1] : '';
+        };
+        document.addEventListener('pointerdown', (e) => {
+          const btn = e.target && e.target.closest ? e.target.closest('.mobile-bottom-item, .mobile-drawer-item, .nav-item, #top-btc-reversal-badge, .btn-topbar-lock') : null;
+          const p = extractPageId(btn);
+          if (p && window.TradeMasterLoader) window.TradeMasterLoader.prefetchPage(p);
+        }, { passive: true });
+
+        // Idle-load Lucide icons after first paint without blocking Android <0.5s startup
+        const scheduleIdle = window.requestIdleCallback || ((cb) => setTimeout(cb, 350));
+        scheduleIdle(() => {
+          if (window.TradeMasterLoader) window.TradeMasterLoader.loadLucide();
+        });
 
         // Connect Real-Time WebSocket Push Stream (Zero-Lag Second-by-Second Ticks!)
         if (window.TradeMasterAPI && typeof window.TradeMasterAPI.connectGlobalTickerWS === 'function') {

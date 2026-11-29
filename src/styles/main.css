@@ -624,7 +624,12 @@ h1, h2, h3, h4, h5, h6, .page-title, .card-title, .logo-text {
   display: none;
   max-width: 1380px;
   margin: 0 auto;
-  animation: fadeIn 0.25s ease-out;
+  contain: layout style;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.page-section:not(.active) {
+  content-visibility: hidden;
 }
 
 .page-section.active {
@@ -5727,5 +5732,161 @@ input:checked + .toggle-slider:before {
   }
   .hq-panel {
     padding: 12px;
+  }
+}
+
+/* ================= ANDROID <0.5s LAZY-LOAD & HEAVY TABLE VIRTUALIZATION (v10.17) ================= */
+button,
+.nav-item,
+.mobile-drawer-item,
+.mobile-bottom-item,
+.combo-tab-btn,
+.tm-pill-btn {
+  touch-action: manipulation;
+}
+
+.tm-mobile-table tbody tr,
+.table-container tbody tr,
+.news-media-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 112px;
+}
+
+.tm-lazy-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.tm-lazy-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #cbd5e1;
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: tmSpin 0.65s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes tmSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* ================= PERSONAL PORTFOLIO PnL SUMMARY & TELEGRAM HISTORY (v10.17) ================= */
+.tm-portfolio-card {
+  padding: 18px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid var(--card-border);
+}
+
+.tm-portfolio-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tm-pf-kpi {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+
+.tm-pf-kpi-lbl {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.2px;
+}
+
+.tm-pf-kpi-val {
+  font-size: 1.04rem;
+  font-weight: 900;
+  color: #0f172a;
+  font-family: monospace;
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+
+.tm-pf-kpi-sub {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #475569;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.tm-portfolio-form-box {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 12px;
+  margin: 10px 0;
+}
+
+.tm-portfolio-form-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tm-portfolio-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tm-portfolio-row,
+.tm-tg-log-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.tm-tg-queue-pill {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #047857;
+}
+
+.tm-tg-queue-pill.is-warn {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #b45309;
+}
+
+@media (max-width: 768px) {
+  .tm-portfolio-card {
+    padding: 14px;
+  }
+  .tm-portfolio-kpis,
+  .tm-portfolio-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .tm-pf-kpi-val {
+    font-size: 0.94rem;
   }
 }

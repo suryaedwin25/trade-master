@@ -1,9 +1,12 @@
-/* TradeMaster PWA Service Worker (Network-First for Always-Fresh Live Data) */
-const CACHE_NAME = 'trademaster-pwa-v10.16';
+/* TradeMaster PWA Service Worker (Instant Versioned Shell + Network-First Fresh Data) */
+const CACHE_NAME = 'trademaster-pwa-v10.18';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './src/styles/main.css?v=10.18',
+  './src/js/api.js?v=10.18',
+  './src/js/macro-news.js?v=10.18',
   './assets/icon-192.png',
   './assets/icon-512.png'
 ];
@@ -44,6 +47,23 @@ self.addEventListener('fetch', (event) => {
     url.includes('blockchain.news') ||
     url.includes('decrypt.co')
   ) {
+    return;
+  }
+
+  const isVersionedAsset = url.includes('?v=10.18') || url.includes('/assets/icon-');
+  if (isVersionedAsset) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request).then((res) => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+          }
+          return res;
+        });
+      })
+    );
     return;
   }
 
