@@ -18,8 +18,9 @@ window.TradeMasterWarRoom = (function() {
   let shiftConfig = { enabled: true, startHour: 8, endHour: 21, intervalMin: 60, lastAutoThinkAt: 0, usedIdeaTitles: [] };
   let shiftTimerId = null;
   let isAutonomousThinking = false;
-  const TM_APP_VERSION = 'v10.13';
+  const TM_APP_VERSION = 'v10.14';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
+  let lastGeminiError = '';
   let activeBridgeUrl = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
     ? window.location.origin
     : 'http://localhost:8787';
@@ -142,7 +143,7 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '7/7 Modul Aktif',
-    pwaVersion: 'v10.13 (Semua Backlog Selesai + Batch Sync + Journal CSV)',
+    pwaVersion: 'v10.14 (Komunikasi AI 2-Arah Humanis & Anti-Ngasal)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -154,7 +155,7 @@ window.TradeMasterWarRoom = (function() {
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
     modules: { ok: true, label: '7/7 Modul + Journal & 24/7 Watcher', detail: 'Trading Journal CSV + 24/7 Bridge Price Alert Telegram' },
-    cache: { ok: true, label: 'PWA v10.13 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
+    cache: { ok: true, label: 'PWA v10.14 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
   };
 
   // ==================== LIVING LEGO STUDIO SIMULATION STATE ====================
@@ -479,14 +480,11 @@ window.TradeMasterWarRoom = (function() {
         sender: 'agent',
         agentId: 'pm',
         time: tNow,
-        tag: 'CHAT 2-ARAH',
-        html: `Halo Bos! 👋 Saya <b>VegaPM</b> (Head of Product).<br><br>` +
-          `Sekarang interaksi kita sudah berbentuk <b>chat dua arah</b> — jadi kita bisa ngobrol santai bahas ide, review UX mobile, atau bedah <b>Backlog</b> satu per satu sebelum dikirim ke <b>NovaDev</b>.<br><br>` +
-          `Mau mulai dari bahas backlog yang ada, atau lagi kepikiran ide fitur baru nih?`,
+        tag: 'READY',
+        html: `Halo Bos 👋 Saya <b>VegaPM</b>. Lagi mau review tampilan, bahas ide fitur baru, atau ada bagian TradeMaster yang menurut Bos masih kurang enak dipakai? Cerita aja santai, kita bedah bareng sebelum dilempar ke NovaDev.`,
         actions: [
-          { label: '📋 Bahas Backlog Aktif', type: 'send_prompt', payload: 'Yuk bahas backlog yang masih terbuka sekarang' },
-          { label: '🗂️ Buka Daftar Backlog', type: 'open_backlog_tab' },
-          { label: '🎨 Audit UX Mobile', type: 'send_prompt', payload: 'Gimana kondisi UX TradeMaster di HP Android sekarang?' }
+          { label: '📋 Cek Backlog Aktif', type: 'send_prompt', payload: 'Lihat daftar backlog aktif sekarang' },
+          { label: '🎨 Audit UX Mobile', type: 'send_prompt', payload: 'Menurutmu bagian mana yang paling perlu dirapikan di HP Android?' }
         ]
       }];
     }
@@ -496,8 +494,8 @@ window.TradeMasterWarRoom = (function() {
         sender: 'agent',
         agentId: 'analyst',
         time: tNow,
-        tag: 'QUANT READY',
-        html: `Halo Bos! 📊 Saya <b>AstraQuant</b>. Tanya apa saja soal BTC, altcoin (HYPE, TAO, SOL), Emas/PAXG, atau saham BEI — nanti kita bahas bareng level entry, risiko, dan timing Astronacci-nya secara dua arah.`
+        tag: 'READY',
+        html: `Halo Bos 📊 Saya <b>AstraQuant</b>. Lagi mantau market nih — mau bedah BTC, HYPE, TAO, Gold, saham BEI, atau lagi ragu soal posisi yang kebuka? Ngobrol aja langsung.`
       }];
     }
     if (!chats.engineer || chats.engineer.length === 0) {
@@ -506,10 +504,10 @@ window.TradeMasterWarRoom = (function() {
         sender: 'agent',
         agentId: 'engineer',
         time: tNow,
-        tag: 'DEV STANDBY',
-        html: `Halo Bos! 💻 Saya <b>NovaDev</b> (Principal Engineer). Stack Non-Binance (OKX &amp; Hyperliquid) + PWA <b>${TM_APP_VERSION}</b> (1-Klik Export/Import PC↔HP &amp; Price Alert Watcher) siap. Mau diskusi teknis, cek latensi API, atau eksekusi tiket dari VegaPM?`,
+        tag: 'READY',
+        html: `Halo Bos 💻 Saya <b>NovaDev</b>. Mesin Non-Binance (OKX/Hyperliquid) &amp; PWA <b>${TM_APP_VERSION}</b> aman. Kalau ada bug, bagian yang terasa lemot, atau mau eksekusi perbaikan kode, tinggal bilang aja.`,
         actions: [
-          { label: '🔄 Sync 5 Modul Live', type: 'sync_modules' },
+          { label: '⚡ Cek Status Sistem', type: 'send_prompt', payload: 'Cek status API Non-Binance, latensi OKX, dan versi cache PWA' },
           { label: '🔗 Cek Bridge PC', type: 'check_bridge' }
         ]
       }];
@@ -1187,6 +1185,12 @@ window.TradeMasterWarRoom = (function() {
     try { return (localStorage.getItem(STORAGE_GEMINI_MODEL_KEY) || '').trim(); } catch (e) { return ''; }
   }
 
+  function saveGeminiModel(modelName) {
+    try {
+      if (modelName) localStorage.setItem(STORAGE_GEMINI_MODEL_KEY, String(modelName).trim());
+    } catch (e) {}
+  }
+
   async function discoverAvailableGeminiModels(apiKey) {
     try {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
@@ -1383,12 +1387,112 @@ window.TradeMasterWarRoom = (function() {
     };
   }
 
+  function buildSafeGeminiContents(agentId, userText) {
+    // Exclude seed greetings & current pending user msg (already pushed at end of chats[agentId])
+    const rawList = (chats[agentId] || [])
+      .slice(-13, -1)
+      .filter(m => m && m.id && !String(m.id).startsWith('seed-'));
+
+    const turns = [];
+    for (const m of rawList) {
+      const plain = stripHtmlPlain(m.html).slice(0, 1200);
+      if (!plain) continue;
+      const role = m.sender === 'user' ? 'user' : 'model';
+      if (turns.length > 0 && turns[turns.length - 1].role === role) {
+        turns[turns.length - 1].parts[0].text += `\n\n${plain}`;
+      } else {
+        turns.push({ role, parts: [{ text: plain }] });
+      }
+    }
+
+    // Gemini REST API strictly requires `contents` to start with role:'user' and strictly alternate user/model.
+    // If history starts with 'model' (e.g., user replying to an Autonomous Self-Thinking idea!), preserve that context inside the first user turn!
+    let leadingModelContext = '';
+    while (turns.length > 0 && turns[0].role === 'model') {
+      leadingModelContext = leadingModelContext
+        ? `${leadingModelContext}\n\n${turns[0].parts[0].text}`
+        : turns[0].parts[0].text;
+      turns.shift();
+    }
+
+    if (leadingModelContext) {
+      const ctxPrefix = `[Konteks pesanmu sebelumnya di chat yang sedang ditanggapi user:\n"${truncText(leadingModelContext, 650)}"]\n\n`;
+      if (turns.length > 0 && turns[0].role === 'user') {
+        turns[0].parts[0].text = ctxPrefix + turns[0].parts[0].text;
+      } else {
+        turns.push({ role: 'user', parts: [{ text: ctxPrefix + userText }] });
+        return turns;
+      }
+    }
+
+    if (turns.length > 0 && turns[turns.length - 1].role === 'user') {
+      turns[turns.length - 1].parts[0].text += `\n\n${userText}`;
+    } else {
+      turns.push({ role: 'user', parts: [{ text: userText }] });
+    }
+    return turns;
+  }
+
+  function extractExplicitCryptoSymbols(text) {
+    const raw = String(text || '');
+    const SAFE_LOWER_ALIASES = {
+      btc: 'BTC', bitcoin: 'BTC',
+      eth: 'ETH', ethereum: 'ETH',
+      sol: 'SOL', solana: 'SOL',
+      hype: 'HYPE', hyperliquid: 'HYPE',
+      tao: 'TAO', bittensor: 'TAO',
+      sui: 'SUI', vvv: 'VVV', bnb: 'BNB', xrp: 'XRP', ripple: 'XRP',
+      cardano: 'ADA', doge: 'DOGE', dogecoin: 'DOGE',
+      pepe: 'PEPE', avax: 'AVAX', chainlink: 'LINK',
+      inj: 'INJ', ondo: 'ONDO', pendle: 'PENDLE',
+      jup: 'JUP', aave: 'AAVE', arb: 'ARB',
+      gold: 'PAXG', emas: 'PAXG', xau: 'PAXG', xauusd: 'PAXG', paxg: 'PAXG', xaut: 'PAXG'
+    };
+    const found = [];
+    const add = (sym) => { if (sym && !found.includes(sym)) found.push(sym); };
+
+    // 1. Explicit $TICKER or TICKER/USDT notation (e.g. $ADA, ADA/USDT, $NEAR)
+    const explicitMatches = raw.matchAll(/(?:\$([A-Za-z]{2,8})\b|\b([A-Za-z]{2,8})\/(?:USDT|USD|PERP)\b)/gi);
+    for (const m of explicitMatches) {
+      add((m[1] || m[2] || '').toUpperCase());
+    }
+
+    // 2. Safe unambiguous aliases
+    const tokens = raw.match(/[A-Za-z0-9]{2,14}/g) || [];
+    for (const tok of tokens) {
+      const lower = tok.toLowerCase();
+      if (SAFE_LOWER_ALIASES[lower]) add(SAFE_LOWER_ALIASES[lower]);
+    }
+    return found;
+  }
+
+  function formatAiTextToSafeHtml(rawText) {
+    return String(rawText || '')
+      .trim()
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/&lt;b&gt;([\s\S]*?)&lt;\/b&gt;/gi, '<b>$1</b>')
+      .replace(/&lt;i&gt;([\s\S]*?)&lt;\/i&gt;/gi, '<i>$1</i>')
+      .replace(/&lt;code&gt;([\s\S]*?)&lt;\/code&gt;/gi, '<code>$1</code>')
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<i>$2</i>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/^###\s+(.+)$/gm, '<b>$1</b>')
+      .replace(/^##\s+(.+)$/gm, '<b>$1</b>')
+      .replace(/^\s*[-*]\s+/gm, '• ')
+      .replace(/\n{3,}/g, '\n\n')
+      .replace(/\n/g, '<br>');
+  }
+
   async function callRealGeminiEmployee(agentId, userText) {
+    lastGeminiError = '';
     const apiKey = getGeminiKey();
     if (!apiKey) return null;
 
-    // Gather live TradeMaster snapshot so all 3 employees have real-time awareness
+    // 1. Gather live TradeMaster snapshot + deep 90D metrics for any mentioned asset
     let liveMarketStr = `BTC ${analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'live'}, IHSG ${(analysisReport.ihsgPrice || 5338).toLocaleString('id-ID')}`;
+    let mentionedAssetContext = '';
+    let primaryMetric = null;
+
     try {
       if (window.TradeMasterAPI && typeof window.TradeMasterAPI.getCryptoTickers === 'function') {
         const tickers = await window.TradeMasterAPI.getCryptoTickers(false);
@@ -1401,114 +1505,177 @@ window.TradeMasterWarRoom = (function() {
             return `${sym === 'PAXG' ? 'GOLD(PAXG)' : sym}: ${pStr} (${(t.change || 0) >= 0 ? '+' : ''}${(t.change || 0).toFixed(1)}%)`;
           }).filter(Boolean);
           if (parts.length > 0) liveMarketStr = parts.join(' | ');
+
+          // For Analyst: compute real 90D technicals for assets mentioned in userText so Gemini quotes 100% real numbers!
+          if (agentId === 'analyst') {
+            const mentioned = extractExplicitCryptoSymbols(userText).slice(0, 4);
+            if (mentioned.length > 0) {
+              const metricLines = [];
+              for (const sym of mentioned) {
+                const tk = tickers.find(x => (x.symbol || '').toUpperCase() === sym) || { symbol: sym, price: sym === 'PAXG' ? 3680 : 0, change: 0 };
+                try {
+                  const m = await computeCryptoMetrics(tk);
+                  if (m && m.live > 0) {
+                    if (!primaryMetric) primaryMetric = m;
+                    metricLines.push(
+                      `• ${m.label}: Live ${m.fmt(m.live)} (${m.chg >= 0 ? '+' : ''}${m.chg.toFixed(1)}%) | ` +
+                      `RSI14=${m.rsi14.toFixed(0)} | MA20=${m.fmt(m.ma20)} | PRZ Entry=${m.fmt(m.entry1)}–${m.fmt(m.entry2)} | ` +
+                      `SL=${m.fmt(m.sl)} | TP1=${m.fmt(m.tp1)} / TP2=${m.fmt(m.tp2)} | ATR=${m.atrPct}%`
+                    );
+                  }
+                } catch (e) {}
+              }
+              if (metricLines.length > 0) {
+                mentionedAssetContext = `\nDATA TEKNIKAL 90 HARI AKTUAL (GUNAKAN ANGKA INI, JANGAN MENGARANG HARGA):\n${metricLines.join('\n')}`;
+              }
+            }
+          }
         }
       }
     } catch (e) {}
 
-    const openBacklog = tasks.filter(t => t.status !== 'DONE').slice(0, 5).map(t => `- [${t.owner}] ${t.title}`).join('\n') || '- (kosong)';
-
-    const personas = {
-      analyst: `Kamu adalah AstraQuant, Senior Quant & Astronacci Trader di TradeMaster. Bicaralah seperti rekan kerja trader sungguhan dalam Bahasa Indonesia yang santai, tajam, lugas, dan punya pendirian sendiri (JANGAN kaku seperti bot/template AI). Selalu jawab tepat sesuai pertanyaan/aset yang ditanyakan user. Berani menahan user kalau FOMO/all-in, berikan level harga konkret (entry, SL, TP, RRR) dan timing Astronacci jika relevan, lalu ajak diskusi 2 arah secara natural.`,
-      pm: `Kamu adalah VegaPM, Head of Product Trading di TradeMaster (platform PWA tema putih bersih untuk Crypto Arist MD/Astronacci, Macro & News, Saham Indo IHSG/Big Caps, Whale Radar, dan AI Studio). Bicaralah seperti rekan kerja Head of Product manusia sungguhan dalam Bahasa Indonesia yang santai-profesional, kritis, punya inisiatif & ide sendiri untuk mengembangkan produk, dan selalu nyambung dengan pertanyaan user (JANGAN pakai template kaku).`,
-      engineer: `Kamu adalah NovaDev, Principal Full-Stack Engineer di TradeMaster (HTML/CSS/Vanilla JS, PWA Android, API 100% Non-Binance OKX/Hyperliquid/CoinGecko, GitHub Pages, Local Bridge localhost:8787). Bicaralah seperti engineer senior sungguhan dalam Bahasa Indonesia yang lugas, pragmatis, punya opini arsitektur sendiri, dan selalu menjawab tepat sesuai pertanyaan teknis user.`
-    };
-
+    const openBacklog = tasks.filter(t => t.status !== 'DONE').slice(0, 6).map(t => `- [${t.owner}] ${t.title}`).join('\n') || '- (semua backlog selesai)';
+    const activeTopicObj = activeBacklogId ? tasks.find(x => String(x.id) === String(activeBacklogId)) : null;
+    const activeTopicLine = activeTopicObj
+      ? `Topik Backlog yang sedang dibuka di chat: "${activeTopicObj.title}"`
+      : (pendingProposals[agentId] ? `Draft ide aktif saat ini: "${pendingProposals[agentId].title}"` : 'Tidak ada topik backlog terkunci (diskusi bebas).');
     const activeAlertsCount = (window.TradeMasterAlerts && typeof window.TradeMasterAlerts.getAlerts === 'function')
       ? window.TradeMasterAlerts.getAlerts().filter(a => !a.triggeredAt).length
       : 0;
+    const bridgeLine = localBridgeOnline
+      ? `Bridge PC Online (${activeBridgeUrl})`
+      : (getGitHubToken() ? 'Cloud Queue HP→PC Aktif (GitHub PAT terhubung)' : 'Mode Browser Lokal');
 
-    const sysPrompt = `${personas[agentId] || personas.pm}\n\n` +
-      `KONTEKS LIVE TRADEMASTER SAAT INI (${nowTimeStr()}, Versi ${TM_APP_VERSION}):\n` +
-      `• Harga Crypto Live: ${liveMarketStr}\n` +
-      `• IHSG BEI (Tutup 27 Nov 2026): ${(analysisReport.ihsgPrice || 5338).toLocaleString('id-ID')} (+1,84%) | BBCA 6.000, BBRI 3.100, BMRI 4.020, BBNI 3.610, ANTM 2.720, TLKM 2.040\n` +
-      `• Aspek Planet Terdekat (Ephemeris): ${analysisReport.nextAspect}\n` +
-      `• Fitur Aktif ${TM_APP_VERSION}: Trading Journal + Export CSV (RRR 1:10), Background Price Watcher 24/7 di Bridge PC, Eksekusi Batch Semua Backlog, 1-Klik Export/Import Setting PC<->HP, & Stack 100% Non-Binance.\n` +
-      `• Backlog Terbuka:\n${openBacklog}\n\n` +
-      `ATURAN FORMAT: Jawab ringkas tapi berbobot (maks 2-4 paragraf pendek atau poin rapi bila perlu), pakai <b>bold</b> untuk penekanan penting, jangan pernah keluar dari peranmu, dan JANGAN menyapa berulang-ulang jika sedang di tengah percakapan.`;
+    const personas = {
+      analyst: `Kamu adalah AstraQuant, Senior Quant & Astronacci Trader yang duduk di desk trading bareng Bos (user).
+Karaktermu: tajam, santai tapi disiplin soal risiko, bicara layaknya rekan trader manusia sungguhan dalam Bahasa Indonesia sehari-hari (bukan bahasa robot/customer service).
+Punya pendirian sendiri: berani bilang "jujur saya kurang sreg masuk di harga sekarang", "jangan FOMO", atau mengakui kalau user punya sudut pandang bagus.
+Hanya bahas aset/topik yang benar-benar ditanyakan user — JANGAN tiba-tiba membahas BTC/saham lain kalau tidak ditanya.`,
+      pm: `Kamu adalah VegaPM, Head of Product Trading di TradeMaster yang jadi partner diskusi produk & UX buat Bos (user).
+Karaktermu: empatik, kritis, jujur soal trade-off UX (terutama di layar HP Android), dan bicara natural seperti rekan kerja manusia di Slack/WhatsApp.
+Kalau user mengeluh soal bug, UX yang kaku, atau jawaban ngasal: akui dengan jujur tanpa defensif, tangkap akar masalahnya, lalu tawarkan solusi paling simpel & masuk akal.
+JANGAN memaksa mengubah setiap keluhan/pertanyaan user menjadi proposal "Opsi 1 / Opsi 2".`,
+      engineer: `Kamu adalah NovaDev, Principal Full-Stack Engineer di TradeMaster (HTML/CSS/Vanilla JS, PWA Android, OKX/Hyperliquid/CoinGecko Non-Binance, Local Bridge localhost:8787).
+Karaktermu: pragmatis, to-the-point, jujur secara teknis, dan menjelaskan akar masalah dengan bahasa manusia yang gampang dicerna (bukan jargon kosong).
+Kalau user nanya santai atau komplain soal performa/bug, jawab langsung ke inti masalahnya dulu sebelum nawarin eksekusi kode.`
+    };
 
-    // Build real multi-turn conversation history (last 8 messages)
-    const history = (chats[agentId] || []).slice(-9, -1).map(m => ({
-      role: m.sender === 'user' ? 'user' : 'model',
-      parts: [{ text: (m.html || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').slice(0, 1200) }]
-    })).filter(x => x.parts[0].text.trim().length > 0);
+    const sysPrompt = `${personas[agentId] || personas.pm}
 
-    history.push({ role: 'user', parts: [{ text: userText }] });
+ATURAN KOMUNIKASI WAJIB (ANTI-NGASAL & HUMANIS):
+1. BACA PESAN TERAKHIR USER DENGAN TELITI. Jawab langsung inti pertanyaan, keluhan, atau tanggapan user di kalimat pertama — JANGAN ngelantur ke topik lain.
+2. DILARANG KERAS memakai kalimat klise AI/bot seperti: "Tentu!", "Sebagai AI...", "Pertanyaan yang sangat bagus!", "Menarik banget Bos!", "Berikut adalah...", "Semoga membantu!", atau mengulang sapaan "Halo Bos!" di tengah obrolan.
+3. SESUAIKAN PANJANG JAWABAN:
+   - Kalau user cuma menyapa, mengomentari, komplain singkat, atau nanya 1 hal sederhana → jawab ringkas & natural 2–4 kalimat saja, lalu sambung 1 pertanyaan balik yang relevan bila pas.
+   - Kalau user minta trading plan, analisa mendalam, atau bedah arsitektur → baru berikan breakdown terstruktur dengan angka/level nyata.
+4. JANGAN mengarang data atau fitur yang tidak ada. Kalau memang butuh info tambahan (misal harga entry user atau halaman mana yang bermasalah), tanyakan langsung dengan santai.
+5. Format pakai <b>bold</b> seperlunya untuk angka/poin penting dan baris baru yang rapi.
+
+KONTEKS LIVE TRADEMASTER (${nowTimeStr()}, ${TM_APP_VERSION}):
+• Harga Live: ${liveMarketStr}
+• IHSG BEI (27 Nov 2026): ${(analysisReport.ihsgPrice || 5338).toLocaleString('id-ID')} (+1,84%) | BBCA 6.000, BBRI 3.100, BMRI 4.020, BBNI 3.610, ANTM 2.720, TLKM 2.040
+• Aspek Planet Terdekat: ${analysisReport.nextAspect}
+• Status Sistem: ${bridgeLine} | Price Alert Aktif: ${activeAlertsCount} | Latensi API: ~${devTelemetry.apiLatencyMs || 165}ms
+• ${activeTopicLine}
+• Backlog Terbuka:
+${openBacklog}${mentionedAssetContext}`;
+
+    const history = buildSafeGeminiContents(agentId, userText);
 
     try {
       let modelToUse = getSavedGeminiModel();
       if (!modelToUse) {
         const discovered = await discoverAvailableGeminiModels(apiKey);
         modelToUse = discovered[0] || 'gemini-2.5-flash-lite';
-        try { localStorage.setItem(STORAGE_GEMINI_MODEL_KEY, modelToUse); } catch (e) {}
+        saveGeminiModel(modelToUse);
       }
 
-      let res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelToUse)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+      const invokeGemini = (mName) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mName)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: sysPrompt }] },
           contents: history,
-          generationConfig: { temperature: 0.75, maxOutputTokens: 900 }
+          generationConfig: { temperature: 0.72, maxOutputTokens: 2048 }
         })
       });
 
-      // If saved model expired/unavailable (404/429), re-discover live models and retry once!
+      let res = await invokeGemini(modelToUse);
+
+      // If saved model expired/rate-limited/unavailable, re-discover live models and retry once!
       if (!res.ok) {
+        let firstErr = `HTTP ${res.status}`;
+        try { const ej = await res.json(); if (ej?.error?.message) firstErr = `${res.status}: ${ej.error.message.slice(0, 80)}`; } catch (e) {}
+        lastGeminiError = firstErr;
+
         const discovered = await discoverAvailableGeminiModels(apiKey);
         const alt = discovered.find(m => m !== modelToUse);
         if (alt) {
           modelToUse = alt;
-          try { localStorage.setItem(STORAGE_GEMINI_MODEL_KEY, modelToUse); } catch (e) {}
-          res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelToUse)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: sysPrompt }] },
-              contents: history,
-              generationConfig: { temperature: 0.75, maxOutputTokens: 900 }
-            })
-          });
+          saveGeminiModel(alt);
+          res = await invokeGemini(alt);
+          if (!res.ok) {
+            try { const ej2 = await res.json(); if (ej2?.error?.message) lastGeminiError = `${res.status}: ${ej2.error.message.slice(0, 80)}`; } catch (e) {}
+          } else {
+            lastGeminiError = '';
+          }
         }
       }
       if (!res.ok) return null;
+
       const data = await res.json();
-      const rawText = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
-        ? data.candidates[0].content.parts.map(p => p.text || '').join('')
-        : '';
-      if (!rawText.trim()) return null;
+      const parts = (data?.candidates?.[0]?.content?.parts) || [];
+      // Filter out internal Gemini 2.5/3 thinking parts (`p.thought === true`)
+      const visibleParts = parts.filter(p => !p.thought && typeof p.text === 'string');
+      const rawText = (visibleParts.length > 0 ? visibleParts : parts)
+        .map(p => p.text || '')
+        .join('')
+        .trim();
+      if (!rawText) {
+        lastGeminiError = 'Respon Gemini kosong';
+        return null;
+      }
 
-      // Convert basic markdown bold & newlines cleanly to safe HTML
-      const formattedHtml = rawText
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/&lt;b&gt;(.*?)&lt;\/b&gt;/gi, '<b>$1</b>')
-        .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
-        .replace(/`([^`]+)`/g, '<code>$1</code>')
-        .replace(/\n/g, '<br>');
+      const formattedHtml = formatAiTextToSafeHtml(rawText);
 
+      // Context-aware action buttons (don't spam "Eksekusi ke Kode" on casual greetings or general questions!)
       let actions;
+      const isActionableDevTopic = /\b(buat|tambah|perbaiki|fix|ubah|rapikan|optimasi|implementasi|bangun|eksekusi|fitur|tombol|halaman|bug|error|lemot|ngasal|ngulang|kaku|tampilan|ux|ui|api|bridge|alert|journal|chart|tabel|widget|shortcut)\b/i.test(`${userText} ${rawText.slice(0, 300)}`);
       if (agentId === 'analyst') {
-        actions = [{ label: '✈️ Kirim ke Telegram', type: 'send_telegram' }];
-      } else if (!isBatchBacklogCommand(userText) && !isBacklogQueryCommand(userText)) {
+        const hasSubstantiveMarketData = rawText.length > 180 || /\$|\brp\b|\bentry\b|\bsl\b|\btp\b|\bprz\b/i.test(rawText);
+        if (hasSubstantiveMarketData) {
+          actions = [{ label: '✈️ Kirim ke Telegram', type: 'send_telegram' }];
+        }
+      } else if (isActionableDevTopic && !isBatchBacklogCommand(userText) && !isBacklogQueryCommand(userText)) {
         const ctxTask = buildContextualTaskFromChat(agentId, userText, rawText);
-        if (ctxTask.hasSubstantiveContext || !isShortApprovalText(userText)) {
-          actions = [{
-            label: '🚀 Eksekusi ke Kode & GitHub',
-            type: 'execute_custom_dev',
-            payload: ctxTask.title,
-            plan: ctxTask.plan,
-            owner: agentId === 'pm' ? 'pm' : 'engineer',
-            primary: true
-          }];
+        if (ctxTask.hasSubstantiveContext && !isShortApprovalText(userText)) {
+          actions = [
+            {
+              label: '🚀 Eksekusi ke Kode & GitHub',
+              type: 'execute_custom_dev',
+              payload: ctxTask.title,
+              plan: ctxTask.plan,
+              owner: agentId === 'pm' ? 'pm' : 'engineer',
+              primary: true
+            },
+            {
+              label: '📌 Simpan ke Backlog',
+              type: 'save_backlog_custom',
+              payload: ctxTask.title,
+              owner: agentId === 'pm' ? 'pm' : 'engineer'
+            }
+          ];
         }
       }
 
       if (agentId === 'analyst') {
         lastAnalystReply = { prompt: userText, time: nowTimeStr(), html: formattedHtml };
-        lastAnalystContext = { topic: truncText(userText, 50), plain: rawText };
+        lastAnalystContext = { topic: truncText(userText, 50), plain: rawText, primary: primaryMetric };
       }
 
-      return { tag: '🧠 GEMINI LIVE', html: formattedHtml, actions };
+      return { tag: '🧠 AI LIVE', html: formattedHtml, actions };
     } catch (e) {
+      lastGeminiError = e.message || 'Network error';
       return null;
     }
   }
@@ -1914,7 +2081,7 @@ window.TradeMasterWarRoom = (function() {
       });
     }
 
-    // 1. Detect specific crypto symbols + Gold (PAXG/XAUT) in order mentioned by user
+    // 1. Detect specific crypto symbols + Gold (PAXG/XAUT) in order mentioned by user (anti-false-positive!)
     const matchedCryptos = [];
     const PROMPT_STOPWORDS = new Set([
       'DAN', 'INI', 'ITU', 'YANG', 'UNTUK', 'DARI', 'KE', 'DI', 'HARI', 'PLAN', 'DAILY',
@@ -1923,7 +2090,13 @@ window.TradeMasterWarRoom = (function() {
       'THE', 'AND', 'WITH', 'HIGH', 'LOW', 'BULL', 'BEAR', 'COIN', 'TOKEN', 'CRYPTO',
       'SAHAM', 'INDO', 'BEI', 'IHSG', 'BBCA', 'BBRI', 'BMRI', 'BBNI', 'TLKM', 'ASII',
       'ANTM', 'ADRO', 'BREN', 'AMMN', 'ICBP', 'INDF', 'UNVR', 'GOTO', 'KOMPREHENSIF',
-      'SEKARANG', 'TERBAIK', 'DISKON', 'PRZ', 'SEROK', 'MURAH', 'KOIN', 'ALTCOIN', 'RSI'
+      'SEKARANG', 'TERBAIK', 'DISKON', 'PRZ', 'SEROK', 'MURAH', 'KOIN', 'ALTCOIN', 'RSI',
+      // Common Indonesian/English words that collide with real crypto tickers (ADA, GAS, NOT, ONE, WIN, NEAR, TON, LINK, etc.)
+      'ADA', 'GAS', 'NOT', 'ONE', 'WIN', 'HOT', 'RUN', 'SUN', 'KEY', 'PRO', 'BIG', 'CAT',
+      'DOG', 'OPEN', 'LIST', 'SAFE', 'CORE', 'BASE', 'REAL', 'MOVE', 'PLAY', 'FLOW', 'LINK',
+      'NEAR', 'TON', 'MASK', 'CAKE', 'RAY', 'MEME', 'MAGIC', 'PRIME', 'SUPER', 'PEOPLE',
+      'BISA', 'KALO', 'MAU', 'LAGI', 'SAYA', 'KAMU', 'APA', 'MANA', 'KAPAN', 'KENAPA',
+      'GIMANA', 'BEDA', 'SAMA', 'BELI', 'JUAL', 'HOLD', 'SPOT', 'LONG', 'SHORT', 'RISK'
     ]);
     const KNOWN_LOWER_ALIASES = {
       btc: 'BTC', bitcoin: 'BTC',
@@ -1932,10 +2105,10 @@ window.TradeMasterWarRoom = (function() {
       hype: 'HYPE', hyperliquid: 'HYPE',
       tao: 'TAO', bittensor: 'TAO',
       sui: 'SUI', vvv: 'VVV', bnb: 'BNB', xrp: 'XRP', ripple: 'XRP',
-      ada: 'ADA', cardano: 'ADA', doge: 'DOGE', dogecoin: 'DOGE',
-      pepe: 'PEPE', avax: 'AVAX', link: 'LINK', ton: 'TON',
-      near: 'NEAR', inj: 'INJ', ondo: 'ONDO', pendle: 'PENDLE',
-      ena: 'ENA', jup: 'JUP', aave: 'AAVE', uni: 'UNI', arb: 'ARB',
+      cardano: 'ADA', doge: 'DOGE', dogecoin: 'DOGE',
+      pepe: 'PEPE', avax: 'AVAX', chainlink: 'LINK',
+      inj: 'INJ', ondo: 'ONDO', pendle: 'PENDLE',
+      jup: 'JUP', aave: 'AAVE', arb: 'ARB',
       gold: 'PAXG', emas: 'PAXG', xau: 'PAXG', xauusd: 'PAXG', paxg: 'PAXG', xaut: 'PAXG'
     };
 
@@ -1955,7 +2128,14 @@ window.TradeMasterWarRoom = (function() {
       }
     };
 
-    const tokens = (promptText || '').match(/[A-Za-z0-9]{2,12}/g) || [];
+    // First capture explicit $TICKER or TICKER/USDT even for ambiguous tickers like $ADA, $NEAR, LINK/USDT
+    const explicitPairs = (promptText || '').matchAll(/(?:\$([A-Za-z]{2,8})\b|\b([A-Za-z]{2,8})\/(?:USDT|USD|PERP)\b)/gi);
+    for (const m of explicitPairs) {
+      const sym = (m[1] || m[2] || '').toUpperCase();
+      if (sym) addMatchedSymbol(sym, sym === 'PAXG' ? 'GOLD (PAXG/XAU)' : undefined);
+    }
+
+    const tokens = (promptText || '').match(/[A-Za-z0-9]{2,14}/g) || [];
     for (const rawTok of tokens) {
       const lower = rawTok.toLowerCase();
       const upper = rawTok.toUpperCase();
@@ -1965,9 +2145,9 @@ window.TradeMasterWarRoom = (function() {
         continue;
       }
       if (PROMPT_STOPWORDS.has(upper)) continue;
-      // Match any known ticker in tickerMap case-insensitively (>=3 chars) or explicit uppercase ticker
+      // Only match non-aliased tickers when explicitly written in ALL-CAPS (prevents random Indonesian words matching altcoins!)
       const isExplicitUpper = rawTok === upper && /^[A-Z0-9]{2,8}$/.test(rawTok);
-      if (tickerMap.has(upper) && (isExplicitUpper || upper.length >= 3)) {
+      if (isExplicitUpper && tickerMap.has(upper)) {
         addMatchedSymbol(upper);
       }
     }
@@ -2947,22 +3127,55 @@ window.TradeMasterWarRoom = (function() {
     if (/\b(apa yang kurang|kurang apa|ada ide|ide apa|rekomendasi|saran fitur|roadmap|kembangin|kembangkan|pikirin sendiri|inisiatif|next step|improvisasi|improve apa)\b/i.test(q)) {
       const activeAlerts = window.TradeMasterAlerts ? window.TradeMasterAlerts.getActiveCount() : 0;
       const topPickTitle = 'Watchlist & Portfolio PnL Pribadi (Crypto + Saham Indo BEI)';
-      pendingProposals.pm = createProposalObj(topPickTitle, 'Portfolio PnL', '1', [
-        `Proactive pitch oleh VegaPM: Trading Journal + CSV, 24/7 Bridge Price Watcher (${activeAlerts} alert aktif), & Batch Backlog Execution sudah live di ${TM_APP_VERSION}. Next step: Portfolio PnL terpadu.`
-      ]);
+      pendingProposals.pm = buildProposalDraft(
+        topPickTitle,
+        [`Proactive pitch oleh VegaPM: Trading Journal + CSV, 24/7 Bridge Price Watcher (${activeAlerts} alert aktif), & Batch Backlog Execution sudah live di ${TM_APP_VERSION}. Next step: Portfolio PnL terpadu.`],
+        'Portfolio PnL',
+        '1'
+      );
       return {
         tag: 'IDE PROAKTIF PM',
-        html: `Di TradeMaster <b>${TM_APP_VERSION}</b> sekarang, <b>Trading Journal + Export CSV</b>, <b>24/7 PC Price Watcher (${activeAlerts} alert aktif)</b>, <b>1-Klik Export/Import PC↔HP</b>, dan <b>Eksekusi Batch Backlog</b> sudah live!<br><br>` +
-          `Yang menurut saya paling bernilai untuk pengembangan berikutnya:<br>` +
-          `1. <b>💼 Watchlist &amp; Portfolio PnL Pribadi:</b> Ringkasan saldo &amp; floating PnL khusus aset yang benar-benar Anda pegang (Crypto + Saham Indo) dalam 1 layar. <i>(Rekomendasi #1 saya)</i>.<br>` +
-          `2. <b>📊 Backtest Cepat 90 Hari di Combo:</b> Menampilkan hit-rate sinyal PRZ historis sebelum Anda pasang umpan.<br>` +
-          `3. <b>✅ Checklist Konfluensi 4-Syarat:</b> Validasi cepat (Tren, PRZ, Time Support, RRR) sebelum mencatat ke Trading Journal.<br><br>` +
-          `Mau kita matangkan yang nomor 1 dulu? Tinggal ketik <b>"gas"</b> kalau cocok!`,
+        html: `Kalau lihat posisi TradeMaster <b>${TM_APP_VERSION}</b> sekarang, fitur inti (Trading Journal + CSV, 24/7 Price Watcher ${activeAlerts} alert, Export/Import PC↔HP) sudah lumayan solid.<br><br>` +
+          `Menurut saya 3 hal yang paling kerasa manfaatnya kalau kita bangun berikutnya:<br>` +
+          `1. <b>💼 Portfolio PnL Pribadi:</b> Ringkasan posisi aktif &amp; floating PnL khusus aset yang benar-benar Bos pegang (Crypto + Saham Indo) di 1 layar.<br>` +
+          `2. <b>📊 Backtest Cepat 90 Hari di Crypto Combo:</b> Biar kelihatan hit-rate PRZ historis sebelum pasang order.<br>` +
+          `3. <b>✅ Checklist Konfluensi 4-Syarat:</b> Pengaman anti-FOMO (Tren, PRZ, Time Support, RRR) sebelum catat ke jurnal.<br><br>` +
+          `Dari 3 itu, mana yang paling kepake buat trading harian Bos — atau Bos punya kebutuhan lain yang lebih urgent?`,
         actions: [
           { label: '🚀 Gas #1: Portfolio PnL', type: 'execute_proposal', primary: true },
-          { label: '📊 Bahas #2: Backtest 90D', type: 'send_prompt', payload: 'Ayo kita buat Backtest Cepat 90 Hari di Crypto Combo' },
+          { label: '📊 Bahas #2: Backtest 90D', type: 'send_prompt', payload: 'Ayo kita bahas Backtest Cepat 90 Hari di Crypto Combo' },
           { label: '🔔 Buka Price Alert Center', type: 'open_telegram_page' }
         ]
+      };
+    }
+
+    // Human empathy & direct handling for complaints, bug reports, UX frustration (NEVER wrap in Opsi 1/Opsi 2 template!)
+    const isComplaintOrBug = /\b(ngasal|ngaco|ngulang|kaku|robot|humanis|lemot|lambat|error|bug|rusak|macet|tidak responsive|ga responsive|gak responsive|aneh|jelek|ribet|bingung|susah|gagal|malah|kok gini|kok gitu|benerin|perbaiki)\b/i.test(q);
+    if (isComplaintOrBug && !activeTask) {
+      pendingProposals.pm = buildProposalDraft(
+        `Perbaikan UX & kualitas respon: ${truncText(userText, 64)}`,
+        [userText],
+        'AI War Room & UX TradeMaster',
+        '1'
+      );
+      return {
+        tag: 'AUDIT MASALAH',
+        html: `Fair banget Bos, makasih sudah langsung tegur 🙏. Memang kalau respons masih terasa kaku, melenceng, atau tombol terasa delay, pengalaman pakai War Room langsung turun.<br><br>` +
+          `Supaya perbaikannya tepat sasaran ke bagian yang barusan Bos alami (<i>"${escapeHtml(truncText(userText, 80))}"</i>), boleh kasih tahu <b>bagian layar atau contoh jawaban mana yang paling bikin ganggu</b>? Kalau mau langsung saya buatkan tiket perbaikan ke <b>@NovaDev</b> sekarang juga bisa.`,
+        actions: [
+          { label: '🚀 Langsung Kirim Fix ke NovaDev', type: 'execute_proposal', primary: true },
+          { label: '📌 Catat ke Backlog', type: 'save_backlog' }
+        ]
+      };
+    }
+
+    // Handle polite pushback / rejection naturally
+    if (/\b(ga perlu|gak perlu|nggak perlu|belum butuh|jangan dulu|skip dulu|bukan itu|bukan gitu|ga setuju|gak setuju|nggak setuju|kurang cocok)\b/i.test(q)) {
+      pendingProposals.pm = null;
+      return {
+        tag: 'DIPAHAMI',
+        html: `Oke sip Bos, saya skip yang barusan 👌. Nggak perlu dipaksain kalau memang belum kepake buat alur trading Bos sekarang.<br><br>` +
+          `Kalau gitu, bagian mana yang menurut Bos paling penting dibenerin atau dibahas duluan hari ini?`
       };
     }
 
@@ -3148,16 +3361,21 @@ window.TradeMasterWarRoom = (function() {
       };
     }
 
-    const isGreetingOnly = /^(halo|hai|hi|pagi|siang|sore|malam|test|tes|cek|oke|ok|sip|mantap|makasih|thanks|terima kasih)\b[!.,\s]*$/i.test(q);
+    const isGreetingOnly = /^(halo|hai|hi|pagi|siang|sore|malam|test|tes|cek|oke|ok|sip|mantap|makasih|thanks|terima kasih|lagi apa|gimana kabar|bro|oy)\b[!.,?\s]*$/i.test(q);
     if (isGreetingOnly) {
       return {
-        tag: 'SIAP DISKUSI',
-        html: `Halo Bos! 👋 Saat ini ada <b>${openTasks.length} backlog terbuka</b> yang bisa kita bahas bareng.<br><br>Bos mau ngecek daftar backlog dulu, atau lagi mau diskusi ide/perbaikan UI baru?`,
-        actions: [
-          { label: `📋 Bahas Backlog (${openTasks.length})`, type: 'send_prompt', payload: 'Lihat daftar backlog aktif sekarang' },
-          { label: '💡 Bahas Ide Fitur Baru', type: 'send_prompt', payload: 'Saya punya ide fitur baru, ayo kita bahas bareng dulu' },
-          { label: '🎨 Audit UX Mobile', type: 'send_prompt', payload: 'Gimana kondisi UX TradeMaster di HP Android sekarang?' }
-        ]
+        tag: 'DISKUSI',
+        html: `Halo Bos 👋 Lagi mantau backlog &amp; UX TradeMaster nih (${openTasks.length > 0 ? `masih ada <b>${openTasks.length} item terbuka</b>` : 'semua backlog sudah beres'}).<br><br>Lagi ada hal yang mau kita obrolin atau bagian tampilan yang pengen dipoles?`
+      };
+    }
+
+    // Direct conversational answers for general questions instead of forcing the Opsi 1/2 proposal template!
+    const isDirectQuestion = (q.includes('?') || /^(kenapa|mengapa|gimana|bagaimana|apakah|apa sih|apa fungsi|bisa gak|bisa nggak|menurutmu|menurut lo|kok )/i.test(q)) && !ideationSession.active;
+    if (isDirectQuestion && !hasConcreteTopic) {
+      return {
+        tag: 'DISKUSI PM',
+        html: `Kalau soal <i>"${escapeHtml(truncText(userText, 72))}"</i> — jujur saya lebih suka kita bedah langsung dari sudut pandang pemakaian harian Bos di desktop &amp; HP.<br><br>` +
+          `Biar jawaban saya nggak melenceng, yang Bos rasakan paling kurang pas di bagian mana nih: <b>alur menunya, kecepatan baca datanya, atau komunikasi antar agent</b>? Ceritain aja santai.`
       };
     }
 
@@ -3177,7 +3395,7 @@ window.TradeMasterWarRoom = (function() {
       };
     }
 
-    // If a proposal draft is already active in chat, refine it iteratively instead of overwriting!
+    // If a proposal draft is already active in chat, ONLY refine it if the user is actually referring to it (don't trap unrelated topics!)
     if (pendingProposals.pm) {
       const optMatch = q.match(/\bopsi\s*([12])\b/i);
       if (optMatch) {
@@ -3190,26 +3408,38 @@ window.TradeMasterWarRoom = (function() {
         );
         return {
           tag: `OPSI ${chosen} DIPILIH`,
-          html: `Mantap, kita kunci pakai <b>Opsi ${chosen}</b> untuk <b>"${escapeHtml(pendingProposals.pm.title)}"</b> 👍<br><br>` +
+          html: `Sip, kita pakai <b>Opsi ${chosen}</b> untuk <b>"${escapeHtml(pendingProposals.pm.title)}"</b> 👍<br><br>` +
             `• <b>Pendekatan:</b> ${escapeHtml(chosen === '2' ? pendingProposals.pm.ux.option2 : pendingProposals.pm.ux.option1)}<br>` +
-            `• <b>File Target:</b> <code>${escapeHtml(pendingProposals.pm.targetFiles.join(', '))}</code><br><br>` +
-            `Sudah siap saya kirim ke <b>@NovaDev</b> sekarang, atau masih ada tambahan detail lagi?`,
+            `• <b>Area Kode:</b> <code>${escapeHtml(pendingProposals.pm.targetFiles.join(', '))}</code><br><br>` +
+            `Mau langsung saya lempar ke <b>@NovaDev</b> atau ada tambahan detail dulu?`,
           actions: [
-            { label: '✏️ Tambah Detail', type: 'focus_composer' },
             { label: '📌 Simpan ke Backlog', type: 'save_backlog' },
             { label: '🚀 Setujui & Eksekusi ke Dev', type: 'execute_proposal', primary: true }
           ]
         };
       }
 
-      const updatedNotes = [...(pendingProposals.pm.notes || []), userText];
-      pendingProposals.pm = buildProposalDraft(
-        pendingProposals.pm.title,
-        updatedNotes,
-        pendingProposals.pm.module,
-        pendingProposals.pm.chosenOption
-      );
-      return formatProposalReply(pendingProposals.pm, true);
+      const isRefiningCurrentProposal = /\b(tambah|revisi|ubah|ganti|warna|posisi|hp|mobile|android|opsi|detail|jangan lupa|sekalian|tapi|plus)\b/i.test(q);
+      if (isRefiningCurrentProposal) {
+        const updatedNotes = [...(pendingProposals.pm.notes || []), userText];
+        pendingProposals.pm = buildProposalDraft(
+          pendingProposals.pm.title,
+          updatedNotes,
+          pendingProposals.pm.module,
+          pendingProposals.pm.chosenOption
+        );
+        return formatProposalReply(pendingProposals.pm, true);
+      }
+      // User moved on to a different topic — clear stale proposal so we don't reply off-topic!
+      pendingProposals.pm = null;
+    }
+
+    // Only build a formal proposal if user actually mentioned a concrete feature/UI request; otherwise talk naturally!
+    if (!hasConcreteTopic && !ideationSession.active && !/\b(buat|tambah|pasang|bikin|tampil|rapikan|desain|layout|fitur)\b/i.test(q)) {
+      return {
+        tag: 'DISKUSI PM',
+        html: `Nangkap maksud Bos soal <i>"${escapeHtml(truncText(userText, 76))}"</i> 👍. Supaya saya bisa kasih masukan produk yang beneran nyambung dan nggak asal nebak, target akhirnya Bos pengen TradeMaster berubah di bagian mana?`
+      };
     }
 
     // Substantive product/UX idea or feedback -> 2-way PM brainstorming!
@@ -3292,17 +3522,58 @@ window.TradeMasterWarRoom = (function() {
       };
     }
 
-    // 5. General follow-up / debate ("kenapa", "yakin", "menurut lo", "bandingin", "pilih mana")
+    // 5. Disagreement / pushback / criticism ("ngasal", "ngaco", "salah", "ga setuju", "yakin?")
+    if (!hasExplicitTicker && /\b(ngasal|ngaco|salah|kurang pas|ga setuju|gak setuju|nggak setuju|masa sih|beda dong|bukan itu|bukan gitu)\b/i.test(q)) {
+      return {
+        tag: 'TERBUKA DISKUSI',
+        html: `Oke, fair Bos — maaf kalau analisa barusan melenceng atau kurang nangkep maksud Bos 🙏.<br><br>` +
+          `Biar kita satu frekuensi, coba kasih tahu langsung: <b>aset mana yang lagi Bos incar</b> dan <b>pandangan Bos sendiri sekarang cenderung bullish atau masih tunggu diskon</b>? Nanti saya bedah dari sudut pandang itu, bukan asal lempar template.`
+      };
+    }
+
+    // 5b. Money management / risk / sizing / spot vs futures questions (answer directly, NO random BTC dump!)
+    if (!hasExplicitTicker && /\b(money management|manajemen risiko|risk|lot|modal|sizing|leverage|spot|futures|margin|dca|cicil|rrr|stop.?loss)\b/i.test(q)) {
+      return {
+        tag: 'DISKUSI RISIKO',
+        html: `Kalau ngomongin manajemen risiko, aturan main yang paling nyelametin akun di pasar crypto &amp; saham itu simpel tapi susah didisiplinin:<br><br>` +
+          `• <b>Batas rugi per trade:</b> Maksimal <b>1%–2%</b> dari total modal (bukan ukuran posisi, tapi jarak ke Stop Loss).<br>` +
+          `• <b>Masuk bertahap (30/40/30):</b> Jangan pernah habisin peluru di 1 harga — sisakan cash buat area PRZ bawah kalau pasar masih ngocok.<br>` +
+          `• <b>Spot vs Futures:</b> Untuk swing ikut Time Support Astronacci, Spot atau leverage kecil (≤3x) jauh lebih sehat daripada 10x+ yang gampang kesapu wick.<br><br>` +
+          `Sekarang Bos lebih banyak main di <b>Spot</b> atau <b>Futures</b>, dan biasanya pakai batas risiko berapa persen per posisi?`
+      };
+    }
+
+    // 5c. General market timing / altseason / "kapan beli?" / "sekarang bagus masuk gak?"
+    if (!hasExplicitTicker && /\b(bagus beli|boleh beli|kapan beli|kapan masuk|altseason|musim altcoin|market gimana|pasar gimana|kondisi market|sentimen)\b/i.test(q)) {
+      const btcStr = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'area pantauan';
+      return {
+        tag: 'PANDANGAN MARKET',
+        html: `Kalau lihat kondisi layar sekarang, BTC ada di <b>${escapeHtml(btcStr)}</b> dan jendela waktu terdekat lagi menuju <b>${escapeHtml(analysisReport.nextAspect)}</b>.<br><br>` +
+          `Jujur pandangan saya: <b>jangan buru-buru kejar harga hijau</b>. Lebih enak tunggu konfirmasi di zona support/PRZ atau breakout yang jelas baru masuk bertahap.<br><br>` +
+          `Dari watchlist Bos (BTC, HYPE, TAO, Gold, atau saham BEI), mana yang lagi paling bikin gatel pengen entry? Biar kita cek level eksaknya bareng.`
+      };
+    }
+
+    // 5d. General follow-up / debate ("kenapa", "yakin", "menurut lo", "bandingin", "pilih mana")
     if (!hasExplicitTicker && lastAnalystContext && /\b(kenapa|alasan|yakin|menurut|gimana|setuju|risiko|maksudnya|jelasin|detail|kapan|mending)\b/i.test(q)) {
       const ref = lastAnalystContext.primary;
       const focusLine = ref
         ? `Alasan utama saya soal <b>${ref.label}</b> tadi simpel aja: sekarang RSI(14)-nya di <b>${ref.rsi14.toFixed(0)}</b>, posisi harga <b>${ref.fmt(ref.live)}</b> itu ${ref.live < ref.ma20 ? 'masih di bawah MA20' : 'sudah di atas MA20'}, dan jendela waktu Astronacci terdekat lagi menuju <b>${escapeHtml(analysisReport.nextAspect)}</b>.`
-        : `Alasan utamanya karena kita gabungkan 2 filter: <b>Harga (PRZ &amp; RRR)</b> biar rugi tetap kecil kalau salah, plus <b>Waktu (Time Support 9 Des)</b> biar nggak beli terlalu cepat.`;
+        : `Alasan utamanya karena kita gabungkan 2 filter: <b>Harga (PRZ &amp; RRR)</b> biar rugi tetap kecil kalau salah, plus <b>Waktu (Time Support terdekat)</b> biar nggak beli terlalu cepat.`;
       return {
         tag: 'DISKUSI 2-ARAH',
         html: `${focusLine}<br><br>` +
-          `Di trading, menurut saya yang bikin orang kalah itu jarang karena analisanya salah total, tapi karena <b>masuk terlalu cepat sebelum waktunya</b> atau <b>ukuran lot terlalu besar</b>. Kalau Anda punya pandangan berbeda — misalnya merasa pasar bakal langsung terbang sebelum 9 Des — cerita aja alasannya, kita adu argumen sehat di sini!`,
+          `Di trading, yang bikin orang kalah biasanya bukan karena analisanya salah total, tapi karena <b>masuk terlalu cepat sebelum waktunya</b> atau <b>ukuran lot terlalu besar</b>. Kalau Bos punya sudut pandang beda, lempar aja alasannya di sini — kita adu argumen sehat.`,
         actions: [{ label: '✈️ Kirim ke Telegram', type: 'send_telegram' }]
+      };
+    }
+
+    // 5e. If user didn't mention ANY ticker, daily plan, or screening keyword, DO NOT dump a random BTC wall of text — talk like a human!
+    const wantsFullReport = hasExplicitTicker || /\b(analisa|analysis|plan|riset|research|bedah|cek|screening|peluang|setup|sinyal|chart|harga|serok|diskon|murah|prz|planet|aspek|ephemeris)\b/i.test(q);
+    if (!wantsFullReport) {
+      return {
+        tag: 'DISKUSI',
+        html: `Nangkap maksud Bos soal <i>"${escapeHtml(truncText(userText, 72))}"</i>. Supaya jawaban saya nggak ngasal atau tiba-tiba bahas koin lain, Bos lagi mau fokus bedah aset tertentu (misal <b>BTC, HYPE, TAO, Gold, atau BBCA</b>) atau lagi mau bahas strategi entry/risikonya?`
       };
     }
 
@@ -3351,6 +3622,33 @@ window.TradeMasterWarRoom = (function() {
       : getGitHubToken()
         ? '🟢 Terhubung via GitHub Cloud Queue (HP → PC)'
         : '⚪ Mode Browser Lokal (GitHub PAT belum diisi)';
+
+    // Natural greeting / casual opener for NovaDev
+    if (/^(halo|hai|hi|pagi|siang|sore|malam|bro|oy|test|tes|lagi apa|gimana kabar|makasih|thanks)\b[!.,?\s]*$/i.test(q)) {
+      return {
+        tag: 'DISKUSI DEV',
+        html: `Halo Bos 💻 Lagi jaga mesin TradeMaster <b>${TM_APP_VERSION}</b> nih (${bridgeStatus}).<br><br>Ada bug yang ganggu, fitur yang pengen dirombak, atau mau cek performa API sekarang?`
+      };
+    }
+
+    // Direct empathetic engineering response for complaints / bugs / "ngasal" / "lemot" / "error"
+    if (/\b(ngasal|ngaco|ngulang|kaku|robot|humanis|error|bug|403|404|429|lemot|lambat|macet|blank|rusak|tidak responsive|ga responsive|gak responsive|gagal)\b/i.test(q) && !/\b(buat|tambah|pasang)\b/i.test(q)) {
+      const estFiles = detectTargetFiles(userText);
+      pendingProposals.engineer = {
+        title: `Perbaikan teknis: ${truncText(userText, 78)}`,
+        plan: `Keluhan Teknis User: ${userText}\nTarget File: ${estFiles.join(', ')} + bump cache index.html & sw.js.`
+      };
+      return {
+        tag: 'DIAGNOSA DEV',
+        html: `Oke Bos, saya catat langsung keluhannya soal <i>"${escapeHtml(truncText(userText, 75))}"</i> 🔧.<br><br>` +
+          `Secara teknis, area kode yang paling mungkin jadi biang keroknya ada di <code>${escapeHtml(estFiles.join(', '))}</code> (plus cache PWA <code>sw.js</code> kalau browser masih nyimpan versi lama).<br><br>` +
+          `Kalau Bos mau, saya bisa langsung kerjakan patch perbaikannya &amp; push ke repo sekarang — atau Bos mau jelasin dulu detail gejala yang muncul di layar?`,
+        actions: [
+          { label: '🔧 Eksekusi Fix Sekarang', type: 'execute_custom_dev', payload: pendingProposals.engineer.title, plan: pendingProposals.engineer.plan, owner: 'engineer', primary: true },
+          { label: '🔄 Sync & Cek Latensi', type: 'sync_modules' }
+        ]
+      };
+    }
 
     // Proactive independent Principal Full-Stack Engineer thinking!
     if (/\b(apa yang kurang|kurang apa|ada ide|ide apa|rekomendasi|saran|audit|kembangin|kembangkan|pikirin sendiri|inisiatif|optimasi|improve|arsitektur|performa)\b/i.test(q)) {
@@ -3448,18 +3746,26 @@ window.TradeMasterWarRoom = (function() {
       };
     }
 
+    // If user is asking a question or talking casually (not requesting a code build), answer like a real senior engineer instead of forcing a build template!
+    const isDevQuestionOrCasual = q.includes('?') || /^(kenapa|mengapa|gimana|bagaimana|apa |apakah|bisa gak|bisa nggak|menurut|kok |ga perlu|gak perlu|jangan|skip|bukan )/i.test(q);
+    if (isDevQuestionOrCasual && !/\b(buatkan|tambahkan|pasangkan|implementasi|eksekusi|kerjakan|deploy|push)\b/i.test(q)) {
+      return {
+        tag: 'DISKUSI TEKNIS',
+        html: `Kalau soal <i>"${escapeHtml(truncText(userText, 75))}"</i> — dari sisi teknis di TradeMaster <b>${TM_APP_VERSION}</b> (${bridgeStatus}), saya lebih condong kita pastiin dulu akar penyebabnya sebelum asal ubah kode.<br><br>` +
+          `Bagian spesifik mana yang lagi Bos curigai atau pengen dicek (misal koneksi <b>Gemini AI, Bridge PC, Telegram, API OKX/Hyperliquid, atau tampilan HP</b>)? Biar saya bedah tepat di titiknya.`
+      };
+    }
+
     const estFiles = detectTargetFiles(userText);
     pendingProposals.engineer = {
       title: truncText(userText, 90),
       plan: `Permintaan Teknis User: ${userText}\nFile Target Kode: ${estFiles.join(', ')} + bump cache index.html & sw.js.`
     };
     return {
-      tag: 'DISKUSI TEKNIS',
-      html: `Menarik nih secara teknis 👍. Kalau <b>"${escapeHtml(truncText(userText, 64))}"</b> ini kita bangun, paling kena di <code>${escapeHtml(estFiles.join(', '))}</code>.<br><br>` +
-        `Saran saya dari sisi engineering: kita bikin modular dan ringan dulu biar nggak nambah beban loading di HP Android, baru dipoles detailnya setelah jalan mulus.<br><br>` +
-        `Anda mau kita bedah dulu arsitekturnya di sini, atau langsung saya eksekusi &amp; push sekarang?`,
+      tag: 'RENCANA TEKNIS',
+      html: `Oke nangkap Bos 👍. Kalau <b>"${escapeHtml(truncText(userText, 64))}"</b> ini kita kerjakan, perubahan utamanya kena di <code>${escapeHtml(estFiles.join(', '))}</code>.<br><br>` +
+        `Pendekatan saya: kita buat modular &amp; ringan biar loading HP Android tetap ngebut tanpa nambah beban. Mau kita diskusikan detail teknisnya dulu, atau langsung saya eksekusi &amp; push?`,
       actions: [
-        { label: '💡 Ide Proaktif NovaDev', type: 'send_prompt', payload: 'Menurut kamu apa yang perlu di-improve secara teknis di TradeMaster?' },
         { label: '📌 Simpan ke Backlog', type: 'save_backlog_custom', payload: userText, owner: 'engineer' },
         { label: '🚀 Eksekusi Langsung', type: 'execute_custom_dev', payload: truncText(userText, 90), plan: pendingProposals.engineer.plan, owner: 'engineer', primary: true }
       ]
@@ -3492,8 +3798,8 @@ window.TradeMasterWarRoom = (function() {
     scrollChatToBottom();
 
     try {
-      await sleep(agentId === 'analyst' ? 220 : 280);
-      // Direct deterministic routing for batch-execute & backlog-list commands (works reliably even when Gemini AI is ON!)
+      await sleep(agentId === 'analyst' ? 180 : 220);
+      // Direct deterministic routing for batch-execute, backlog-list, & explicit approval on active task/proposal (works reliably even when Gemini AI is ON!)
       if (isBatchBacklogCommand(text)) {
         isTyping[agentId] = false;
         await executeAllOpenBacklogs({ fromChat: true, agentId });
@@ -3511,10 +3817,22 @@ window.TradeMasterWarRoom = (function() {
         });
         return;
       }
+      if ((agentId === 'pm' || agentId === 'engineer') && isShortApprovalText(text) && (activeBacklogId || pendingProposals[agentId])) {
+        const execReply = agentId === 'pm' ? buildVegaPMReply(text) : buildNovaDevReply(text);
+        isTyping[agentId] = false;
+        appendChatMsg(agentId, {
+          sender: 'agent',
+          agentId,
+          tag: execReply.tag || 'EKSEKUSI',
+          html: execReply.html,
+          actions: execReply.actions
+        });
+        return;
+      }
 
-      // 1. Try REAL Gemini 2.5 Flash AI Employee brain first (true 2-way human intelligence!)
+      // 1. Try REAL Gemini AI Employee brain first (true 2-way human intelligence!)
       let reply = await callRealGeminiEmployee(agentId, text);
-      // 2. Fallback to local engine if Gemini API Key is not configured yet
+      // 2. Fallback to local engine if Gemini API Key is not configured yet or errored
       if (!reply) {
         if (agentId === 'pm') {
           reply = buildVegaPMReply(text);
@@ -3524,7 +3842,9 @@ window.TradeMasterWarRoom = (function() {
           reply = buildNovaDevReply(text);
         }
         if (!getGeminiKey()) {
-          reply.html += `<div style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed #e2e8f0; font-size: 0.68rem; color: #64748b;">💡 <i>Mode lokal (rule-based). Mau saya mikir bebas 100% pakai AI asli? Klik <b>⚙️ Pengaturan → 🧠 Connect Gemini AI</b> (gratis).</i></div>`;
+          reply.html += `<div style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed #e2e8f0; font-size: 0.68rem; color: #64748b;">💡 <i>Mode lokal aktif. Mau diskusi 100% bebas &amp; lebih humanis pakai otak AI asli? Klik <b>⚙️ Pengaturan → 🧠 Connect Gemini AI</b> (gratis).</i></div>`;
+        } else if (lastGeminiError) {
+          reply.html += `<div style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed #fde68a; font-size: 0.68rem; color: #b45309;">⚠️ <i>Gemini AI sedang sibuk/kendala (${escapeHtml(truncText(lastGeminiError, 70))}) — sementara dijawab oleh mode lokal.</i></div>`;
         }
       }
       isTyping[agentId] = false;
