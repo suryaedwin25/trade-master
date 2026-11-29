@@ -4,7 +4,8 @@
 window.TradeMasterWhaleRadar = (function() {
   'use strict';
 
-  const STORAGE_KEY = 'trademaster_elite_whales_v73';
+  const STORAGE_KEY = 'trademaster_elite_whales_v108';
+  const LEGACY_STORAGE_KEY = 'trademaster_elite_whales_v73';
 
   const DEFAULT_ELITE_WHALES = [
     {
@@ -38,7 +39,7 @@ window.TradeMasterWhaleRadar = (function() {
       token: 'BTC',
       side: 'LONG',
       leverage: 3,
-      entry: 58200,
+      entry: 57400,
       amount: 16500000,
       profitUsd: 6850000,
       winRate: 96.2,
@@ -80,7 +81,7 @@ window.TradeMasterWhaleRadar = (function() {
       token: 'ETH',
       side: 'SPOT LONG',
       leverage: 1,
-      entry: 2150,
+      entry: 1580,
       amount: 11500000,
       profitUsd: 3120000,
       winRate: 92.4,
@@ -89,7 +90,7 @@ window.TradeMasterWhaleRadar = (function() {
       lossesCount: 4,
       status: 'YIELD STACKING',
       statusClass: 'badge-success',
-      actionNote: 'Hold spot & staking 1,800 ETH untuk siklus Q1 2027'
+      actionNote: 'Akumulasi spot & staking ETH di area support $1,550–$1,600 untuk siklus Q1 2027'
     },
     {
       id: 'w-sol-1',
@@ -100,8 +101,8 @@ window.TradeMasterWhaleRadar = (function() {
       chain: 'Solana',
       token: 'SOL',
       side: 'LONG',
-      leverage: 4,
-      entry: 118.5,
+      leverage: 3,
+      entry: 66.50,
       amount: 7200000,
       profitUsd: 2650000,
       winRate: 94.5,
@@ -110,7 +111,7 @@ window.TradeMasterWhaleRadar = (function() {
       lossesCount: 4,
       status: 'LONG ACTIVE',
       statusClass: 'badge-success',
-      actionNote: 'Long 4x pasca retest support mayor SOL'
+      actionNote: 'Long 3x pasca pantulan support lokal SOL ($66.50)'
     },
     {
       id: 'w-sol-2',
@@ -122,7 +123,7 @@ window.TradeMasterWhaleRadar = (function() {
       token: 'SOL',
       side: 'SHORT',
       leverage: 2,
-      entry: 156.0,
+      entry: 78.50,
       amount: 4800000,
       profitUsd: 1450000,
       winRate: 93.1,
@@ -131,7 +132,7 @@ window.TradeMasterWhaleRadar = (function() {
       lossesCount: 4,
       status: 'SHORT SCALP',
       statusClass: 'badge-danger',
-      actionNote: 'Short hedging 2x di area resistensi lokal, trailing stop aktif'
+      actionNote: 'Short hedging 2x di area resistensi lokal $78.50, trailing stop aktif'
     },
     {
       id: 'w-alt-1',
@@ -143,7 +144,7 @@ window.TradeMasterWhaleRadar = (function() {
       token: 'SUI',
       side: 'LONG',
       leverage: 3,
-      entry: 1.45,
+      entry: 0.61,
       amount: 2400000,
       profitUsd: 890000,
       winRate: 91.8,
@@ -152,7 +153,7 @@ window.TradeMasterWhaleRadar = (function() {
       lossesCount: 4,
       status: 'ACCUMULATING',
       statusClass: 'badge-info',
-      actionNote: 'Long 3x SUI di area diskon PRZ'
+      actionNote: 'Long 3x SUI di area diskon PRZ ($0.61)'
     },
     {
       id: 'w-alt-2',
@@ -164,7 +165,7 @@ window.TradeMasterWhaleRadar = (function() {
       token: 'PEPE',
       side: 'SPOT LONG',
       leverage: 1,
-      entry: 0.0000075,
+      entry: 0.0000031,
       amount: 1800000,
       profitUsd: 540000,
       winRate: 90.2,
@@ -191,6 +192,18 @@ window.TradeMasterWhaleRadar = (function() {
           return;
         }
       }
+      // Migrate any custom user-added whales from legacy key while updating defaults
+      const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+      let customWhales = [];
+      if (legacy) {
+        const legacyParsed = JSON.parse(legacy);
+        if (Array.isArray(legacyParsed)) {
+          customWhales = legacyParsed.filter(w => w && w.id && !String(w.id).startsWith('w-'));
+        }
+      }
+      whales = [...customWhales, ...DEFAULT_ELITE_WHALES];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(whales));
+      return;
     } catch (e) {}
     whales = DEFAULT_ELITE_WHALES.slice();
   }

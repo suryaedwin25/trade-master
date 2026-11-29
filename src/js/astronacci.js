@@ -21,7 +21,8 @@ window.TradeMasterAstronacci = (function() {
   // Real BTC Major Structural Pivots for Fibonacci Time Counting
   const BTC_PIVOTS = [
     { name: 'BTC Cycle ATH ($126,200)', date: '2025-10-05', type: 'HIGH' },
-    { name: 'BTC 2026 Low ($57,809)', date: '2026-06-28', type: 'LOW' }
+    { name: 'BTC 2026 Mid Low ($57,809)', date: '2026-06-28', type: 'LOW' },
+    { name: 'BTC Nov 2026 Low ($55,134)', date: '2026-11-20', type: 'LOW' }
   ];
 
   let latestForecasts = [];
@@ -540,14 +541,14 @@ window.TradeMasterAstronacci = (function() {
         startIso: '2026-12-04',
         endIso: '2026-12-14',
         biasDir: 'BULLISH',
-        windowText: '6 – 11 Des (Bulan Baru)',
+        windowText: '6 – 11 Des (Bulan Baru + FOMC The Fed)',
         badge: 'TANGGAL UTAMA BELI',
         accent: '#059669',
         bg: '#ecfdf5',
         reversalPrice: '$55,100 – $57,300',
         reversalPriceShort: '$55.1k–$57.3k',
         supportPrice: '$53,800',
-        plainAction: '<b>Jika memantul di sini / tembus &gt; $65,400:</b> tren turun selesai, mulai reli naik!<br><b>Jika jebol &lt; $53,800:</b> tunda beli, tunggu bawah di <b>$46,500 – $48,500</b>.'
+        plainAction: '<b>Konfluensi New Moon + Rapat FOMC The Fed (9–10 Des)!</b> Jika memantul di sini / tembus &gt; $65,400: tren turun selesai, mulai reli naik!<br><b>Jika jebol &lt; $53,800:</b> tunda beli, tunggu bawah di <b>$46,500 – $48,500</b>.'
       },
       {
         exactDate: '24 Des 2026',
@@ -718,7 +719,7 @@ window.TradeMasterAstronacci = (function() {
         `;
       }
 
-      const rowBg = idx === 1 ? 'background: #f0fdf4;' : 'background: #ffffff;';
+      const rowBg = (nextUpcoming && m.iso === nextUpcoming.iso) ? 'background: #f0fdf4;' : 'background: #ffffff;';
 
       return `
         <tr style="border-bottom: 1px solid #e2e8f0; ${rowBg}">
@@ -1314,7 +1315,7 @@ window.TradeMasterAstronacci = (function() {
     const fibClusters = getUpcomingFibTimeClusters(now);
 
     // Render BTC Time Support Calendar, Planetary Ephemeris & astronomical cards immediately (0ms!)
-    renderBtcTimeSupportRoadmap(59295, now);
+    renderBtcTimeSupportRoadmap(58900, now);
     renderAstroHeader(lunar, mercury, fibClusters);
     renderPlanetaryEphemeris(now);
     refreshBtcGoldCorrelation(false);
@@ -1362,10 +1363,10 @@ window.TradeMasterAstronacci = (function() {
       return (tk && tk.price > 0) ? tk.price : fallback;
     };
 
-    const btcPx = findPx('BTC', 59295);
-    const hypePx = findPx('HYPE', 63.01);
-    const taoPx = findPx('TAO', 183.55);
-    const paxgPx = findPx('PAXG', 3650);
+    const btcPx = findPx('BTC', 58900);
+    const hypePx = findPx('HYPE', 62.0);
+    const taoPx = findPx('TAO', 179.0);
+    const paxgPx = findPx('PAXG', 3680);
 
     // BTC uses the primary Astronacci Time Support 9 Des zones when live price is in range, otherwise dynamically scales to -4.5% PRZ
     const btcBuyTarget = (btcPx > 57800 && btcPx < 68000) ? 57300 : roundAlertPrice(btcPx * 0.955);

@@ -231,15 +231,15 @@ window.TradeMasterApp = (function() {
   const cryptoFundamentalData = {
     'BTC': {
       name: 'Bitcoin',
-      marketCap: '$1.86 Triliun',
-      circSupply: '19.78 Juta BTC',
+      marketCap: '$1.17 Triliun',
+      circSupply: '19.95 Juta BTC',
       maxSupply: '21 Juta BTC',
-      inflation: '0.85% per tahun (Pasca Halving 2024)',
+      inflation: '0.84% per tahun (Pasca Halving 2024)',
       tvl: 'N/A (L1 Settlement)',
       stakingYield: '0% (Proof of Work)',
       activeAddresses: '~950,000 harian',
       security: 'SHA-256 Hashrate Tertinggi di Dunia (PoW)',
-      whyCheap: 'Bitcoin tertekan sementara akibat penjualan oleh beberapa entitas besar (pemerintah AS/Jerman) dan distribusi kompensasi Mt. Gox. Namun, dari segi adopsi fundamental, arus masuk (inflow) dana institusional ke Spot ETF terus berlanjut kuat sebagai lindung nilai makro jangka panjang.'
+      whyCheap: 'Bitcoin terkoreksi pada Q4 2026 menuju zona Time Support ($55.1k–$58.9k) akibat tekanan imbal hasil US10Y (~4.93%) dan arus keluar ETF jangka pendek menjelang rapat FOMC Desember. Secara historis siklus 4 tahunan, fase Fear ekstrem di dekat 200W MA menjadi area akumulasi institusional terbaik.'
     },
     'ETH': {
       name: 'Ethereum',
@@ -275,7 +275,7 @@ window.TradeMasterApp = (function() {
       stakingYield: '1.8% s.d. 3.5% (ditambah Launchpool yield)',
       activeAddresses: '~850,000 harian',
       security: 'Proof of Staked Authority (PoSA)',
-      whyCheap: 'Tekanan regulasi global terhadap exchange Binance dan restrukturisasi kepatuhan pasca-penyelesaian dengan otoritas AS. Namun utilitas token untuk diskon trading fee dan partisipasi Launchpool/Launchpad tetap menjaga permintaan BNB tetap tinggi.'
+      whyCheap: 'Sentimen penyesuaian pasar kripto Q4 2026 serta rotasi likuiditas antar-ekosistem L1. Utilitas token untuk gas fee jaringan dan mekanisme auto-burn kuartalan tetap menjaga kelangkaan suplai jangka panjang.'
     },
     'ADA': {
       name: 'Cardano',
@@ -3599,7 +3599,7 @@ window.TradeMasterApp = (function() {
                 </tr>
                 <tr>
                   <td style="padding: 5px 2px; color: var(--text-muted);">Rasio Emas vs Bitcoin</td>
-                  <td style="text-align: right; padding: 5px 2px; font-weight: bold; color: var(--text-main);">1 BTC ≈ ${(78850 / goldUsdPerOz).toFixed(1)} Troy Ounce Emas</td>
+                  <td style="text-align: right; padding: 5px 2px; font-weight: bold; color: var(--text-main);">1 BTC ≈ ${(58900 / goldUsdPerOz).toFixed(1)} Troy Ounce Emas</td>
                 </tr>
               </tbody>
             </table>
@@ -3610,13 +3610,13 @@ window.TradeMasterApp = (function() {
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
               <div style="background: rgba(255,255,255,0.02); padding: 8px; border-radius: 6px; text-align: center; border: 1px solid rgba(255,215,0,0.15);">
                 <div style="color: var(--text-muted); font-size: 0.68rem;">Target Q4 2026</div>
-                <div style="font-weight: 900; color: #ffd700; font-size: 0.95rem;">$2,700 - $2,850</div>
-                <div style="font-size: 0.65rem; color: var(--text-muted);">~Rp 1.55 - 1.62 Jt/g</div>
+                <div style="font-weight: 900; color: #ffd700; font-size: 0.95rem;">$3,800 - $4,050</div>
+                <div style="font-size: 0.65rem; color: var(--text-muted);">~Rp 2.24 - 2.39 Jt/g</div>
               </div>
               <div style="background: rgba(255,255,255,0.02); padding: 8px; border-radius: 6px; text-align: center; border: 1px solid rgba(255,215,0,0.15);">
                 <div style="color: var(--text-muted); font-size: 0.68rem;">Target Siklus 2027-2028</div>
-                <div style="font-weight: 900; color: #ffd700; font-size: 0.95rem;">$3,000 - $3,200</div>
-                <div style="font-size: 0.65rem; color: var(--text-muted);">~Rp 1.70 - 1.81 Jt/g</div>
+                <div style="font-weight: 900; color: #ffd700; font-size: 0.95rem;">$4,200 - $4,600</div>
+                <div style="font-size: 0.65rem; color: var(--text-muted);">~Rp 2.48 - 2.71 Jt/g</div>
               </div>
             </div>
             <div style="margin-top: 8px; background: rgba(0,0,0,0.2); padding: 8px; border-radius: 6px; font-size: 0.72rem; color: var(--text-muted); line-height: 1.4;">

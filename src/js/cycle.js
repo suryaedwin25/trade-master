@@ -14,7 +14,7 @@ window.TradeMasterCycle = (function() {
   const POWER_LAW_FLOOR_EST = 46500;  // Giovanni Santostasi Power Law Support (Q4 2026)
   const MINER_COST_EST = 51500;       // Post-2024 Halving average miner electrical/production floor
 
-  let liveBtcPrice = 59295;
+  let liveBtcPrice = 58900;
   let simDrawdownPct = 62;
   let liveTech = {
     ma200w: 68315,
@@ -253,8 +253,14 @@ window.TradeMasterCycle = (function() {
       scoreEl.style.color = activeCount >= 4 ? '#059669' : '#b45309';
     }
     if (summaryEl) {
+      const activeNames = indicators
+        .filter(ind => ind.triggered)
+        .map(ind => `<b>${ind.name.replace(/^\d+\.\s*/, '').split('—')[0].trim()}</b>`);
+      const activeListHtml = activeNames.length > 0
+        ? ` (termasuk ${activeNames.slice(0, 3).join(', ')})`
+        : '';
       summaryEl.innerHTML = `
-        <b>Kesimpulan Confluence 99% Data:</b> Saat ini <b>${activeCount} dari 7 indikator bottom legendaris sudah AKTIF 🟢</b> (termasuk <b>Harga di Bawah 200W MA</b>, <b>Weekly RSI ${liveTech.weeklyRsi14.toFixed(1)}</b>, & <b>Durasi Hari ke-${m.daysSinceAth}</b>).
+        <b>Kesimpulan Confluence 99% Data:</b> Saat ini <b>${activeCount} dari ${indicators.length} indikator bottom legendaris sudah AKTIF 🟢</b>${activeListHtml}.
         Jika terjadi <i>flush</i> terakhir ke <b>MVRV &lt; 1.0 (${fmtUsd(mvrv1Price)})</b> hingga <b>MVRV 0.85 / Power Law / Mayer 0.65 (${fmtUsd(mvrvDeepPrice)} – ${fmtUsd(POWER_LAW_FLOOR_EST)})</b>, maka seluruh <b>7/7 indikator menyala bersamaan (Maximum Generational Bottom)</b>!
       `;
     }
@@ -334,7 +340,7 @@ window.TradeMasterCycle = (function() {
         badge: 'CONFLUENCE TERKUAT (MVRV 0.85 + Power Law)',
         badgeStyle: 'background: #fffbeb; color: #b45309; border: 1px solid #fcd34d;',
         accent: '#d97706',
-        desc: 'Pertemuan langka: MVRV 0.85 ($45.9k) + Mayer Multiple 0.65 ($46.6k) + Power Law Floor ($46.5k) + PRZ Bat 0.886 ($48.5k).'
+        desc: `Pertemuan langka: MVRV 0.85 ($45.9k) + Mayer Multiple 0.65 (${fmtUsd(liveTech.ma200d * 0.65)}) + Power Law Floor ($46.5k) + PRZ Bat 0.886 ($48.5k).`
       },
       {
         title: '3. Extreme — Macro Panic / Deep Capitulation',

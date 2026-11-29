@@ -204,7 +204,7 @@ window.TradeMasterAPI = (function() {
         return primary;
       } catch (raceErr) {
         console.warn('All parallel non-Binance feeds failed, using offline fallback:', raceErr);
-        const fallbackMap = { BTC: 59295, ETH: 1650, SOL: 70.93, BNB: 580, ADA: 0.45, XRP: 0.94, DOGE: 0.16, DOT: 5.2, SUI: 0.66, PAXG: 3650, HYPE: 63.01, TAO: 183.55, PEPE: 0.0000075 };
+        const fallbackMap = { BTC: 58900, ETH: 1645, SOL: 70.0, BNB: 551, ADA: 0.14, XRP: 0.94, DOGE: 0.056, DOT: 0.64, SUI: 0.65, PAXG: 3680, HYPE: 62.0, TAO: 179.0, PEPE: 0.0000033 };
         return targetSymbols.map(s => {
           const p = fallbackMap[s] || 10;
           return {
@@ -515,7 +515,7 @@ window.TradeMasterAPI = (function() {
       console.warn(`All crypto APIs failed/blocked for ${symbol}. Generating synthetic candle dataset.`);
       const nowSec = Math.floor(Date.now() / 1000);
       const step = interval === '1d' ? 86400 : 3600;
-      let basePrice = symbol === 'BTC' ? 59295 : (cleanSym === 'PAXG' || symbol === 'GOLD' || symbol === 'XAU') ? 3650 : symbol === 'ETH' ? 1650 : symbol === 'SOL' ? 70.93 : symbol === 'HYPE' ? 63.01 : symbol === 'TAO' ? 183.55 : symbol === 'BNB' ? 580 : 2.5;
+      let basePrice = symbol === 'BTC' ? 58900 : (cleanSym === 'PAXG' || symbol === 'GOLD' || symbol === 'XAU') ? 3680 : symbol === 'ETH' ? 1645 : symbol === 'SOL' ? 70.0 : symbol === 'HYPE' ? 62.0 : symbol === 'TAO' ? 179.0 : symbol === 'BNB' ? 551 : 2.5;
       const synth = [];
       for (let i = limit; i >= 0; i--) {
         const time = nowSec - (i * step);
@@ -608,7 +608,7 @@ window.TradeMasterAPI = (function() {
         const now = Math.floor(Date.now() / 1000);
         const daySeconds = 86400;
         const mockData = [];
-        let basePrice = symbol === 'BBCA' ? 10250 : symbol === 'BBRI' ? 4480 : symbol === 'BMRI' ? 6450 : symbol === 'TLKM' ? 2880 : symbol === 'ASII' ? 4950 : symbol === 'GOTO' ? 54 : symbol === 'BREN' ? 8850 : symbol === 'AMMN' ? 11600 : symbol === 'BRMS' ? 188 : symbol === 'CUAN' ? 7800 : 3500;
+        let basePrice = symbol === 'BBCA' ? 6000 : symbol === 'BBRI' ? 3100 : symbol === 'BMRI' ? 4020 : symbol === 'BBNI' ? 3610 : symbol === 'TLKM' ? 2040 : symbol === 'ASII' ? 5750 : symbol === 'GOTO' ? 26 : symbol === 'BREN' ? 2170 : symbol === 'AMMN' ? 3370 : symbol === 'ADRO' ? 2430 : symbol === 'ANTM' ? 2720 : 3500;
         
         for (let i = 60; i >= 0; i--) {
           const time = now - (i * daySeconds);
@@ -783,28 +783,28 @@ window.TradeMasterAPI = (function() {
       const nowStr = new Date().toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB';
       return [
         {
-          title: 'Bitcoin Spot ETF Records Strong Institutional Net Inflows Amid Global Liquidity Expansion',
+          title: 'Bitcoin Holds Near $58.9K Amid Spot ETF Volatility Ahead of December FOMC',
           link: 'https://cointelegraph.com',
           source: 'Cointelegraph (Curated)',
           pubDate: nowStr,
           image: '',
-          snippet: 'BlackRock IBIT and Fidelity FBTC lead institutional Bitcoin accumulation as global M2 liquidity stabilizes and corporate treasuries add BTC exposure.'
+          snippet: 'BTC tests key $55.1K–$58.5K support zone as institutional Spot ETF flows fluctuate and traders brace for the December 9–10 Federal Reserve decision.'
         },
         {
-          title: 'Federal Reserve Signals Data-Dependent Rate Path Ahead of Upcoming FOMC & US CPI Release',
+          title: 'Federal Reserve Holds 3.75%–4.00% Target Range as Markets Price December FOMC Risk',
           link: 'https://www.coindesk.com',
           source: 'CoinDesk (Curated)',
           pubDate: nowStr,
           image: '',
-          snippet: 'Fed officials emphasize monitoring core PCE inflation and labor market cooling before adjusting the 4.25%–4.50% benchmark policy rate.'
+          snippet: 'Following hotter PCE inflation near 3.8% YoY, traders watch whether the Fed signals a 25 bps hike or pause at the December 8–9 FOMC meeting.'
         },
         {
-          title: 'US Dollar Index (DXY) Pulls Back Near 103.5 While 10-Year Treasury Yield Eases, Lifting Risk Assets',
+          title: 'US Dollar Index (DXY) Firms Near 103.7 While 10-Year Treasury Yield Approaches 4.93%',
           link: 'https://blockchain.news',
           source: 'Blockchain.News (Curated)',
           pubDate: nowStr,
           image: '',
-          snippet: 'A softer DXY and retreating US10Y yields reduce financial tightening pressure, historically supporting upside momentum in Bitcoin and major altcoins.'
+          snippet: 'Elevated US10Y yields near 4.93% and a firmer DXY tighten near-term liquidity, keeping crypto sentiment in Extreme Fear around key cycle supports.'
         },
         {
           title: 'Ethereum Layer-2 TVL Hits New Monthly Peak as Institutional Staking Demand Accelerates',

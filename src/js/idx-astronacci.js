@@ -92,7 +92,7 @@ window.TradeMasterIDX = (function() {
       divYield: '7.8%',
       timeWindow: '9–20 Des 2026 (Value Time Support)',
       athProjection: '2028+ (Target 2027: Rp 4.500 – Rp 5.200)',
-      whyNote: 'Valuasi sangat murah (PBV di bawah 1x) di Rp 3.580. Menawarkan margin of safety paling tebal di jajaran Big 4 perbankan.',
+      whyNote: 'Valuasi sangat murah (PBV di bawah 1x) di Rp 3.610. Menawarkan margin of safety paling tebal di jajaran Big 4 perbankan.',
       actionUp: 'Tembus Rp 3.820 menargetkan Rp 4.250 – Rp 4.600.',
       actionDown: 'Support kuat di Rp 3.200 – Rp 3.380.'
     },
@@ -143,7 +143,7 @@ window.TradeMasterIDX = (function() {
       divYield: '0.8%',
       timeWindow: '9–19 Des 2026 (High-Risk Reversal)',
       athProjection: 'Sangat jauh dari ATH (-82%); fokus trading pantulan swing saja',
-      whyNote: 'Koreksi tajam dari puncak historis ke area Rp 2.210. Volatilitas sangat ekstrem — cocok hanya untuk trader disiplin dengan batas risiko ketat.',
+      whyNote: 'Koreksi tajam dari puncak historis ke area Rp 2.170. Volatilitas sangat ekstrem — cocok hanya untuk trader disiplin dengan batas risiko ketat.',
       actionUp: 'Jika tembus Rp 2.550 dengan volume besar, potensi pantulan teknikal ke Rp 3.100 – Rp 3.600.',
       actionDown: 'Batas aman support di Rp 1.850 – Rp 1.980; jangan average down jika jebol.'
     },
@@ -160,7 +160,7 @@ window.TradeMasterIDX = (function() {
       divYield: '0.0%',
       timeWindow: '9–20 Des 2026 (Zona Oversold Komoditas)',
       athProjection: '2028+ (Target pantulan 2027: Rp 4.500 – Rp 5.500)',
-      whyNote: 'Sudah terkoreksi dalam ke Rp 3.260 (-75% dari ATH) sehingga valuasi jauh lebih rasional dibanding 2024. Mulai memasuki area jenuh jual.',
+      whyNote: 'Sudah terkoreksi dalam ke Rp 3.370 (-74% dari ATH) sehingga valuasi jauh lebih rasional dibanding 2024. Mulai memasuki area jenuh jual.',
       actionUp: 'Konfirmasi pantulan jika tembus Rp 3.650 → target Rp 4.300 – Rp 5.000.',
       actionDown: 'Area jaring aman di Rp 2.800 – Rp 3.000.'
     },
@@ -177,7 +177,7 @@ window.TradeMasterIDX = (function() {
       divYield: '8.5%',
       timeWindow: '10–22 Des 2026 (Winter Energy Cycle)',
       athProjection: 'Q4 2027 (Didukung kas tebal & ekspansi bisnis hijau)',
-      whyNote: 'Bertahan cukup solid di Rp 2.420 dengan valuasi murah (PBV < 1x) dan posisi kas kuat.',
+      whyNote: 'Bertahan cukup solid di Rp 2.430 dengan valuasi murah (PBV < 1x) dan posisi kas kuat.',
       actionUp: 'Tembus Rp 2.620 menargetkan Rp 2.950 – Rp 3.150.',
       actionDown: 'Support kuat untuk cicil beli di Rp 2.100 – Rp 2.250.'
     },
@@ -211,7 +211,7 @@ window.TradeMasterIDX = (function() {
       divYield: '4.5%',
       timeWindow: '14–26 Des 2026 (Zona Support Bawah)',
       athProjection: '2028+ (Menunggu siklus naik baru batu bara)',
-      whyNote: 'Berada di kisaran Rp 9.500 (dekat area bawah rentang 2026). Likuiditas harian tipis, lebih tepat untuk pantauan bobot indeks.',
+      whyNote: 'Berada di kisaran Rp 9.650 (dekat area bawah rentang 2026). Likuiditas harian tipis, lebih tepat untuk pantauan bobot indeks.',
       actionUp: 'Konfirmasi naik jika menembus Rp 10.600 menuju Rp 12.200 – Rp 13.500.',
       actionDown: 'Support kunci di Rp 8.400 – Rp 8.800.'
     },
@@ -228,7 +228,7 @@ window.TradeMasterIDX = (function() {
       divYield: '0.5%',
       timeWindow: '9–21 Des 2026 (Oversold Rebound)',
       athProjection: 'Sangat jauh dari ATH; fokus swing pendek-menengah',
-      whyNote: 'Sudah jatuh sangat dalam ke Rp 1.245. Hanya cocok untuk trading pantulan terukur dengan manajemen risiko ketat.',
+      whyNote: 'Sudah jatuh sangat dalam ke Rp 1.305. Hanya cocok untuk trading pantulan terukur dengan manajemen risiko ketat.',
       actionUp: 'Tembus Rp 1.450 membuka potensi pantulan ke Rp 1.850 – Rp 2.200.',
       actionDown: 'Waspada jika tutup di bawah Rp 1.050.'
     },
@@ -262,7 +262,7 @@ window.TradeMasterIDX = (function() {
       divYield: '3.6%',
       timeWindow: '9–22 Des 2026 (Zona Beli Defensif)',
       athProjection: 'Q4 2027 – 2028 (Katalis Ramadhan 2027 & daya beli)',
-      whyNote: 'Diskon besar (-44% dari ATH) di Rp 7.125 untuk bisnis mi instan yang sangat tahan resesi. Masuk zona beli defensif yang sangat menarik.',
+      whyNote: 'Diskon besar (-45% dari ATH) di Rp 7.100 untuk bisnis mi instan yang sangat tahan resesi. Masuk zona beli defensif yang sangat menarik.',
       actionUp: 'Tembus Rp 7.650 menargetkan Rp 8.500 – Rp 9.500.',
       actionDown: 'Area cicil paling aman di Rp 6.500 – Rp 6.850.'
     },
@@ -279,7 +279,7 @@ window.TradeMasterIDX = (function() {
       divYield: '4.5%',
       timeWindow: '15–28 Des 2026 (Defensif Stabil)',
       athProjection: 'Q3 – Q4 2027 (Valuasi PBV < 1x sangat aman)',
-      whyNote: 'Jauh lebih stabil dibanding mayoritas Big Caps lain di Rp 7.050. Cocok untuk tempat parkir dana defensif.',
+      whyNote: 'Jauh lebih stabil dibanding mayoritas Big Caps lain di Rp 7.200. Cocok untuk tempat parkir dana defensif.',
       actionUp: 'Breakout Rp 7.400 menuju Rp 7.900 – Rp 8.300.',
       actionDown: 'Area beli aman di Rp 6.450 – Rp 6.750.'
     },
@@ -296,7 +296,7 @@ window.TradeMasterIDX = (function() {
       divYield: '6.0%',
       timeWindow: '9–22 Des 2026 (Counter-Trend Bounce)',
       athProjection: 'Belum ada sinyal balik ke ATH; fokus pantulan swing saja',
-      whyNote: 'Masih dalam tren turun panjang di Rp 1.650. Hanya ambil pantulan jangka pendek saat oversold di support.',
+      whyNote: 'Masih dalam tren turun panjang di Rp 1.665. Hanya ambil pantulan jangka pendek saat oversold di support.',
       actionUp: 'Konfirmasi pantulan jika tutup di atas Rp 1.800 menuju Rp 2.050 – Rp 2.250.',
       actionDown: 'Support kunci di Rp 1.350 – Rp 1.480.'
     }

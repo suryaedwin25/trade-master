@@ -2,146 +2,146 @@
 
 window.TradeMasterMacro = (function() {
 
-  // 1. DATABASE INDIKATOR MAKROEKONOMI GLOBAL & INDONESIA
+  // 1. DATABASE INDIKATOR MAKROEKONOMI GLOBAL & INDONESIA (Audit Realtime Akhir Nov 2026)
   const macroIndicators = {
     global: [
       {
         id: 'fed_rate',
         name: 'Fed Funds Rate (FFR)',
         category: 'Kebijakan Moneter AS',
-        currentVal: '5.25% - 5.50%',
-        numericVal: 5.375,
-        prevVal: '5.25% - 5.50%',
-        change: '0.00% (Pause / Dovish Pivot Bias)',
+        currentVal: '3.75% - 4.00%',
+        numericVal: 3.875,
+        prevVal: '3.75% - 4.00%',
+        change: '0.00% (Waspada Risiko Kenaikan +25 bps Des)',
         trend: 'neutral', // 'up', 'down', 'neutral'
-        fomcProbCut: '72% Probabilitas Cut 25-50 bps di FOMC Q3/Q4',
-        lastUpdated: '12 Sep 2026',
+        fomcProbCut: 'Pasar memantau FOMC 8–9 Des 2026 (PCE 3.8% YoY)',
+        lastUpdated: '29 Nov 2026',
         btcImpact: {
-          direction: 'Bullish (Transisi Cut)',
-          score: +4,
+          direction: 'Hati-Hati (Menjelang FOMC 9 Des)',
+          score: -1,
           sensitivity: 'Sangat Tinggi (High)',
-          explanation: 'Siklus pemangkasan suku bunga Fed menurunkan imbal hasil instrumen bebas risiko (T-Bills/Obligasi), mendorong likuiditas global mencari aset dengan pertumbuhan dan kelangkaan tinggi seperti Bitcoin (BTC).'
+          explanation: 'Tekanan inflasi AS (PCE 3.8% YoY) memicu spekulasi Fed bersikap hawkish pada rapat FOMC 8–9 Des 2026. Jika Fed menahan suku bunga atau bernada dovish, BTC berpeluang memantul tajam dari zona Time Support.'
         },
         idxImpact: {
-          direction: 'Bullish (Inflow Modal)',
-          score: +4,
+          direction: 'Waspada Yield Differential',
+          score: -1,
           sensitivity: 'Tinggi (High)',
-          explanation: 'Penurunan FFR mempersempit yield gap antara AS dan RI, mengurangi tekanan capital outflow dari pasar saham domestik, dan memicu aliran dana asing (foreign net buy) masuk ke perbankan bluechip BEI.'
+          explanation: 'Ekspektasi suku bunga AS bertahan lebih lama menekan mata uang emerging markets sehingga Bank Indonesia harus menjaga spread imbal hasil tetap menarik.'
         }
       },
       {
         id: 'dxy',
         name: 'US Dollar Index (DXY)',
         category: 'Kekuatan Mata Uang Global',
-        currentVal: '102.85',
-        numericVal: 102.85,
-        prevVal: '104.40',
-        change: '-1.48% (Melemah)',
-        trend: 'down',
-        lastUpdated: 'Live',
+        currentVal: '103.72',
+        numericVal: 103.72,
+        prevVal: '101.88 (Okt)',
+        change: '+1.81% (Menguat di Nov 2026)',
+        trend: 'up',
+        lastUpdated: '29 Nov 2026',
         btcImpact: {
-          direction: 'Bullish (Korelasi Negatif Kuat)',
-          score: +4,
+          direction: 'Tekanan Jangka Pendek (Korelasi Negatif)',
+          score: -2,
           sensitivity: 'Sangat Tinggi (High)',
-          explanation: 'Bitcoin memiliki korelasi terbalik (inversely correlated r ≈ -0.72) dengan DXY. Pelemahan DXY menandakan depresiasi dolar, memicu apresiasi aset berdenominasi USD terutama BTC sebagai store-of-value.'
+          explanation: 'Bitcoin memiliki korelasi terbalik (r ≈ -0.72) dengan DXY. Penguatan DXY ke 103.7 sepanjang November menjadi salah satu pemicu koreksi BTC ke area $58k–$59k.'
         },
         idxImpact: {
-          direction: 'Bullish (Rupiah Menguat)',
-          score: +3,
+          direction: 'Tekanan Kurs Rupiah',
+          score: -2,
           sensitivity: 'Tinggi (High)',
-          explanation: 'Pelemahan DXY mengurangi beban impor energi/bahan baku dan utang valas korporasi emiten BEI, sekaligus memperkuat kurs Rupiah sehingga minat investasi asing pada aset rupiah meningkat pesat.'
+          explanation: 'Penguatan DXY memberi tekanan pada kurs Rupiah di akhir November, mendorong investor asing bersikap selektif pada saham berkapitalisasi besar BEI.'
         }
       },
       {
         id: 'us10y',
         name: 'US 10-Year Treasury Yield',
         category: 'Risk-Free Benchmark Global',
-        currentVal: '3.98%',
-        numericVal: 3.98,
-        prevVal: '4.28%',
-        change: '-0.30% (Yield Turun)',
-        trend: 'down',
-        lastUpdated: 'Live',
+        currentVal: '4.93%',
+        numericVal: 4.93,
+        prevVal: '4.45%',
+        change: '+0.48% (Yield Naik Mendekati 5%)',
+        trend: 'up',
+        lastUpdated: '29 Nov 2026',
         btcImpact: {
-          direction: 'Bullish (Risk Appetite Naik)',
-          score: +3,
+          direction: 'Headwind (Risk Appetite Tertekan)',
+          score: -3,
           sensitivity: 'Tinggi (High)',
-          explanation: 'Yield obligasi AS 10Y adalah "global discount rate". Saat yield US 10Y turun di bawah 4.00%, biaya modal global menurun drastis, memicu re-rating valuasi dan risk appetite institusional ke aset kripto.'
+          explanation: 'Yield obligasi AS 10Y adalah "global discount rate". Saat US10Y menanjak ke ~4.93%, imbal hasil bebas risiko tinggi menyedot likuiditas jangka pendek dari aset kripto.'
         },
         idxImpact: {
-          direction: 'Bullish (Spread SBN Melebar)',
-          score: +4,
+          direction: 'Waspada (Spread SBN Menyempit)',
+          score: -2,
           sensitivity: 'Tinggi (High)',
-          explanation: 'Penurunan yield US 10Y membuat spread imbal hasil obligasi negara Indonesia (INDOGB 10Y) makin menarik bagi dana pensiun global, memperkuat stabilitas pasar modal domestik.'
+          explanation: 'Lonjakan yield US10Y mendekati 5% mendorong kenaikan yield SBN Indonesia (INDOGB 10Y ~7.75%) dan menahan arus masuk asing secara agresif.'
         }
       },
       {
         id: 'us_cpi',
-        name: 'US CPI (Inflasi Tahunan AS)',
+        name: 'US CPI & Core Inflation AS',
         category: 'Inflasi & Daya Beli Global',
-        currentVal: '2.80% YoY',
-        numericVal: 2.80,
-        prevVal: '2.95% YoY',
-        change: '-0.15% (Disinflasi Berlanjut)',
-        trend: 'down',
-        lastUpdated: 'Agustus 2026',
+        currentVal: '+0.35% MoM (Core +0.30%)',
+        numericVal: 3.40,
+        prevVal: '+0.28% MoM',
+        change: 'Panas (PCE 3.8% YoY — di atas target 2.0%)',
+        trend: 'up',
+        lastUpdated: 'Okt 2026 (Rilis Nov)',
         btcImpact: {
-          direction: 'Bullish (Membuka Jalan Pelonggaran)',
-          score: +3,
+          direction: 'Volatil / Tekanan Likuiditas',
+          score: -2,
           sensitivity: 'Sedang-Tinggi (Medium-High)',
-          explanation: 'Inflasi AS yang terus melandai mendekati target 2.0% memberikan lampu hijau bagi bank sentral untuk melonggarkan kebijakan moneter tanpa takut memicu spiral harga baru.'
+          explanation: 'Inflasi AS yang kembali membandel di atas konsensus membatasi ruang pelonggaran moneter The Fed dalam waktu dekat.'
         },
         idxImpact: {
-          direction: 'Bullish (Kestabilan Makro Dunia)',
-          score: +3,
+          direction: 'Netral - Waspada Impor Inflasi',
+          score: -1,
           sensitivity: 'Sedang (Medium)',
-          explanation: 'Disinflasi di AS menurunkan risiko stagflasi global, menstabilkan harga komoditas impor pangan dan membatasi volatilitas pasar finansial negara berkembang.'
+          explanation: 'Inflasi AS yang lengket membuat bank sentral global tetap berhati-hati dan menjaga suku bunga lebih tinggi lebih lama.'
         }
       },
       {
         id: 'global_m2',
         name: 'Global M2 Money Supply (Likuiditas Dunia)',
         category: 'Likuiditas Sistemik',
-        currentVal: '$108.4 Triliun',
-        numericVal: 108.4,
-        prevVal: '$104.8 Triliun',
-        change: '+$3.6 Triliun (+3.43% YoY)',
+        currentVal: '$109.2 Triliun',
+        numericVal: 109.2,
+        prevVal: '$105.6 Triliun',
+        change: '+$3.6 Triliun (+3.4% YoY)',
         trend: 'up',
-        lastUpdated: 'Q3 2026',
+        lastUpdated: 'Q4 2026',
         btcImpact: {
-          direction: 'Super Bullish (Korelasi Historis 85%)',
-          score: +5,
+          direction: 'Bullish Struktural Jangka Menengah',
+          score: +3,
           sensitivity: 'Kritis (Critical Leading Indicator)',
-          explanation: 'Pertumbuhan pasokan uang M2 global oleh Fed, ECB, PBOC, dan BOJ merupakan katalis fundamental terbesar bull run siklus 4 tahunan Bitcoin sepanjang sejarah.'
+          explanation: 'Pertumbuhan pasokan uang M2 global tetap menjadi bantalan struktural jangka menengah bagi siklus pemulihan Bitcoin pasca fase bottom Q4 2026.'
         },
         idxImpact: {
-          direction: 'Bullish (Surplus Likuiditas Pasar)',
-          score: +3,
+          direction: 'Positif Jangka Menengah',
+          score: +2,
           sensitivity: 'Tinggi (High)',
-          explanation: 'Ekspansi likuiditas dunia mengalirkan limpahan likuiditas (excess liquidity) ke bursa saham regional Asia dan emerging markets termasuk Bursa Efek Indonesia.'
+          explanation: 'Likuiditas global jangka menengah mendukung pemulihan valuasi saham diskon di emerging markets termasuk BEI pada 2027.'
         }
       },
       {
         id: 'china_pboc',
-        name: 'Stimulus Ekonomi China (PBOC RRR & Fiskal)',
+        name: 'Stimulus Ekonomi China (PBOC & Fiskal)',
         category: 'Permintaan Bahan Baku Global',
-        currentVal: 'Pelonggaran Moneter Agresif',
+        currentVal: 'Pelonggaran Terarah',
         numericVal: 1,
         prevVal: 'Kebijakan Moderat',
-        change: 'RRR Cut 50 bps + Stimulus Properti',
+        change: 'Dukungan Likuiditas & Konsumsi Domestik',
         trend: 'up',
-        lastUpdated: 'Sep 2026',
+        lastUpdated: 'Nov 2026',
         btcImpact: {
           direction: 'Netral - Agak Bullish',
-          score: +2,
+          score: +1,
           sensitivity: 'Sedang (Medium)',
-          explanation: 'Injeksi likuiditas likuid dari PBOC menyebar melalui pasar OTC Hong Kong dan meningkatkan likuiditas kripto di kawasan Asia Timur.'
+          explanation: 'Injeksi likuiditas PBOC menjaga stabilitas permintaan aset digital di kawasan Asia Timur.'
         },
         idxImpact: {
-          direction: 'Super Bullish untuk Saham Komoditas BEI',
-          score: +5,
+          direction: 'Bullish Selektif Saham Komoditas BEI',
+          score: +3,
           sensitivity: 'Sangat Kritis (Sektor Energi & Logam)',
-          explanation: 'China adalah mitra dagang terbesar RI. Stimulus ekonomi China mendongkrak konsumsi batubara (ADRO, PTBA), nikel (INCO, NCKL), dan tembaga/emas (AMMN, BRMS).'
+          explanation: 'China adalah mitra dagang terbesar RI. Stimulus ekonomi China menopang emiten energi & logam (ADRO, ANTM, AMMN).'
         }
       }
     ],
@@ -151,58 +151,58 @@ window.TradeMasterMacro = (function() {
         id: 'bi_rate',
         name: 'BI-Rate (Bank Indonesia 7-Day RR)',
         category: 'Suku Bunga Acuan Domestik',
-        currentVal: '6.25%',
-        numericVal: 6.25,
-        prevVal: '6.25%',
-        change: '0 bps (Pro-Stability & Pro-Growth)',
-        trend: 'neutral',
-        lastUpdated: 'RDG BI Agustus 2026',
+        currentVal: '6.00%',
+        numericVal: 6.00,
+        prevVal: '5.75%',
+        change: '+25 bps (Naik Preemptive RDG Nov 2026)',
+        trend: 'up',
+        lastUpdated: 'RDG BI 18 Nov 2026',
         btcImpact: {
           direction: 'Netral',
           score: 0,
           sensitivity: 'Rendah (Low)',
-          explanation: 'Kebijakan suku bunga domestik BI tidak memiliki pengaruh langsung terhadap penentuan harga Bitcoin global yang berbasis di pasar USD/global.'
+          explanation: 'Kebijakan suku bunga domestik BI tidak memiliki pengaruh langsung terhadap penentuan harga Bitcoin global berbasis USD.'
         },
         idxImpact: {
-          direction: 'Katalis Kunci Perbankan & Properti',
-          score: +2,
+          direction: 'Jaga Rupiah & Margin Bank Besar',
+          score: +1,
           sensitivity: 'Sangat Tinggi (High)',
-          explanation: 'Suku bunga BI 6.25% menjaga stabilitas Rupiah dan imbal hasil SBN. Jika BI mulai memangkas suku bunga, emiten perbankan (BBCA, BBRI, BMRI) dan properti/otomotif akan mengalami lonjakan ekspansi kredit.'
+          explanation: 'Kenaikan preemptive BI-Rate ke 6.00% menjaga stabilitas Rupiah dan spread SBN menjelang FOMC Desember. Big Banks dengan CASA kuat (BBCA, BBRI, BMRI) tetap tangguh secara fundamental.'
         }
       },
       {
         id: 'usd_idr',
         name: 'Kurs USD/IDR (Rupiah)',
         category: 'Nilai Tukar Mata Uang',
-        currentVal: 'Rp 16.140 / USD',
-        numericVal: 16140,
-        prevVal: 'Rp 16.380 / USD',
-        change: '-Rp 240 (+1.46% Penguatan Rupiah)',
-        trend: 'down', // down means USD drops, Rupiah strengthens
-        lastUpdated: 'Live Spot',
+        currentVal: 'Rp 18.370 / USD',
+        numericVal: 18370,
+        prevVal: 'Rp 17.950 / USD',
+        change: '+Rp 420 (Tekanan Dolar Global Nov)',
+        trend: 'up', // USD strengthens against IDR
+        lastUpdated: '29 Nov 2026',
         btcImpact: {
-          direction: 'Netral - Bullish Transaksi IDR',
+          direction: 'Hedge Nilai Tukar IDR',
           score: +1,
           sensitivity: 'Rendah-Sedang',
-          explanation: 'Fluktuasi kurs hanya mempengaruhi nilai konversi arbitrase BTC/IDR di bursa lokal (Indodax/Tokocrypto). Daya beli riil aset BTC tetap diukur dalam standar USD.'
+          explanation: 'Pelemahan Rupiah mendorong investor lokal melirik BTC & Emas (PAXG) sebagai lindung nilai daya beli terhadap USD.'
         },
         idxImpact: {
-          direction: 'Sangat Bullish untuk IHSG & Bank',
-          score: +4,
+          direction: 'Waspada Outflow Asing Jangka Pendek',
+          score: -2,
           sensitivity: 'Kritis (Korelasi Signifikan Asing)',
-          explanation: 'Rupiah yang menguat di bawah Rp 16.200 mengunci potensi currency gain bagi investor institusi global, memicu foreign net buy masif di saham berkapitalisasi besar (Big Caps).'
+          explanation: 'Rupiah di area Rp 18.350–18.390 membuat investor asing ekstra hati-hati sebelum kembali masuk agresif ke saham Big Caps BEI.'
         }
       },
       {
         id: 'indo_cpi',
         name: 'Inflasi Indonesia (CPI BPS)',
         category: 'Inflasi Domestik',
-        currentVal: '2.12% YoY',
-        numericVal: 2.12,
-        prevVal: '2.13% YoY',
-        change: '-0.01% (Sangat Terkendali di Rentang Sasaran 2.5±1%)',
+        currentVal: '3.23% YoY',
+        numericVal: 3.23,
+        prevVal: '2.95% YoY',
+        change: '+0.22% MoM (Tetap di Rentang Sasaran 2.5±1%)',
         trend: 'neutral',
-        lastUpdated: 'BPS 1 September 2026',
+        lastUpdated: 'BPS Okt 2026 (Rilis Nov)',
         btcImpact: {
           direction: 'Netral',
           score: 0,
@@ -210,22 +210,22 @@ window.TradeMasterMacro = (function() {
           explanation: 'Dampak tidak signifikan terhadap dinamika suplai-permintaan Bitcoin global.'
         },
         idxImpact: {
-          direction: 'Bullish (Konsumsi Domestik Solid)',
-          score: +3,
+          direction: 'Terkendali (Daya Beli Terjaga)',
+          score: +2,
           sensitivity: 'Sedang-Tinggi',
-          explanation: 'Inflasi yang jinak menjaga daya beli masyarakat Indonesia (Purchasing Power), menguntungkan emiten konsumer (ICBP, INDF, AMRT) dan mencegah lonjakan biaya operasional korporasi.'
+          explanation: 'Inflasi masih berada dalam koridor target Bank Indonesia 2.5±1%, menopang stabilitas sektor konsumer defensif (ICBP, INDF).'
         }
       },
       {
         id: 'cadangan_devisa',
         name: 'Cadangan Devisa Bank Indonesia',
         category: 'Ketahanan Eksternal Moneter',
-        currentVal: '$144.5 Miliar',
-        numericVal: 144.5,
-        prevVal: '$140.2 Miliar',
-        change: '+$4.3 Miliar (Ekivalen 6.5 Bulan Impor)',
+        currentVal: '$146.8 Miliar',
+        numericVal: 146.8,
+        prevVal: '$146.3 Miliar (Sep)',
+        change: '+$0.5 Miliar (Ekivalen ~5.3 Bulan Impor)',
         trend: 'up',
-        lastUpdated: 'Agustus 2026',
+        lastUpdated: 'Okt 2026 (Rilis Nov)',
         btcImpact: {
           direction: 'Netral',
           score: 0,
@@ -233,159 +233,160 @@ window.TradeMasterMacro = (function() {
           explanation: 'Indikator ketahanan moneter nasional tanpa transmisi langsung ke kripto.'
         },
         idxImpact: {
-          direction: 'Bullish (Amunisi Penjaga Stabilitas Finansial)',
+          direction: 'Bullish (Bantalan Stabilitas Rupiah)',
           score: +3,
           sensitivity: 'Tinggi (Rating Sovereign)',
-          explanation: 'Cadangan devisa di atas $144B memberikan bantalan aman bagi BI untuk melakukan intervensi pasar valas spot & DNDF, menjauhkan pasar modal dari ancaman krisis likuiditas dolar.'
+          explanation: 'Cadangan devisa $146.8B memberi amunisi kuat bagi BI untuk melakukan stabilisasi Rupiah dan menjaga kepercayaan pasar modal.'
         }
       },
       {
         id: 'yield_spread',
         name: 'Yield Spread (INDOGB 10Y vs US 10Y)',
         category: 'Daya Tarik Carry Trade SBN & Ekuitas',
-        currentVal: '268 bps (6.66% vs 3.98%)',
-        numericVal: 268,
-        prevVal: '235 bps',
-        change: '+33 bps (Daya Tarik Meningkat)',
+        currentVal: '282 bps (7.75% vs 4.93%)',
+        numericVal: 282,
+        prevVal: '265 bps',
+        change: '+17 bps (Spread Dijaga Lebar)',
         trend: 'up',
-        lastUpdated: 'Live',
+        lastUpdated: '29 Nov 2026',
         btcImpact: {
           direction: 'Netral',
           score: 0,
           sensitivity: 'Rendah',
-          explanation: 'Hanya mencerminkan premi risiko obligasi berdaulat Indonesia vs US Treasury.'
+          explanation: 'Mencerminkan premi risiko obligasi berdaulat Indonesia vs US Treasury.'
         },
         idxImpact: {
-          direction: 'Super Bullish (Inflow Surat Utang & Saham)',
-          score: +4,
+          direction: 'Menahan Outflow SBN & Ekuitas',
+          score: +2,
           sensitivity: 'Tinggi (Korelasi Arus Modal Portofolio)',
-          explanation: 'Spread di atas 250 bps memberikan insentif carry trade yang sangat menguntungkan bagi hedge fund dan manajer investasi global untuk menempatkan dana di pasar modal Indonesia.'
+          explanation: 'Spread ~282 bps tetap kompetitif untuk menahan arus keluar modal asing meski US10Y berada di dekat 4.93%.'
         }
       },
       {
         id: 'gdp_growth',
         name: 'Pertumbuhan Ekonomi RI (PDB YoY)',
         category: 'Aktivitas Makro Riil',
-        currentVal: '5.05% YoY',
-        numericVal: 5.05,
-        prevVal: '5.11% YoY',
-        change: 'Stabil di atas 5.0% (Konsumsi & Investasi Kuat)',
-        trend: 'neutral',
-        lastUpdated: 'BPS Q2 2026',
+        currentVal: '5.47% YoY',
+        numericVal: 5.47,
+        prevVal: '5.29% YoY (Q2 2026)',
+        change: '+0.18% (Akselerasi Konsumsi & Investasi)',
+        trend: 'up',
+        lastUpdated: 'BPS Q3 2026',
         btcImpact: {
           direction: 'Netral - Positif Adopsi Ritel',
           score: +1,
           sensitivity: 'Rendah',
-          explanation: 'Pertumbuhan ekonomi yang stabil menumbuhkan kelas menengah Indonesia dengan surplus tabungan untuk investasi alternatif (kripto).'
+          explanation: 'Pertumbuhan ekonomi 5.47% menjaga daya beli kelas menengah dan partisipasi investor ritel domestik.'
         },
         idxImpact: {
-          direction: 'Bullish (Earnings Growth Korporasi)',
-          score: +3,
+          direction: 'Fundamental Kuat (Valuasi Saham Diskon)',
+          score: +4,
           sensitivity: 'Tinggi',
-          explanation: 'PDB >5% menjamin pertumbuhan laba bersih (EPS growth) emiten BEI di kisaran 8-14% per tahun, mendukung penilaian fundamental jangka panjang IHSG.'
+          explanation: 'Ekonomi riil tumbuh 5.47% YoY sementara IHSG di area 5.338 — menciptakan kontras valuasi murah pada Big Banks (PBV historis diskon).'
         }
       }
     ]
   };
 
   // 2. DATABASE ALIRAN DANA (CAPITAL & LIQUIDITY FUND FLOWS)
+  const halving4Days = Math.max(0, Math.floor((Date.now() - new Date('2024-04-20T00:00:00Z').getTime()) / 86400000));
   const fundFlowData = {
     // 2a. BTC FUND FLOWS (Institusi, ETF, Stablecoins, On-Chain)
     btc: {
       etf: {
-        dailyNetFlow: +248.5, // Juta USD (+248.5M)
-        dailyFlowDate: '11 Sep 2026',
-        weeklyNetFlow: +1145.2, // Juta USD
-        totalCumulativeInflow: +18820.0, // Juta USD (Sejak Jan 2024)
-        totalAumUsd: 63.4, // Miliar USD
+        dailyNetFlow: -142.8, // Juta USD (Outflow volatil akhir Nov 2026)
+        dailyFlowDate: '27 Nov 2026',
+        weeklyNetFlow: -385.4, // Juta USD
+        totalCumulativeInflow: +41250.0, // Juta USD (Sejak Jan 2024)
+        totalAumUsd: 88.6, // Miliar USD
         breakdownByIssuer: [
-          { issuer: 'BlackRock (IBIT)', dailyFlow: +184.2, totalBtcHold: 362400, sharePct: 56.4 },
-          { issuer: 'Fidelity (FBTC)', dailyFlow: +68.4, totalBtcHold: 184500, sharePct: 28.7 },
-          { issuer: 'Bitwise (BITB)', dailyFlow: +12.1, totalBtcHold: 41200, sharePct: 6.4 },
-          { issuer: 'ARK 21Shares (ARKB)', dailyFlow: +8.5, totalBtcHold: 48900, sharePct: 7.6 },
-          { issuer: 'Grayscale (GBTC)', dailyFlow: -24.7, totalBtcHold: 219800, sharePct: -3.8 }
+          { issuer: 'BlackRock (IBIT)', dailyFlow: -48.5, totalBtcHold: 542000, sharePct: 58.2 },
+          { issuer: 'Fidelity (FBTC)', dailyFlow: -36.2, totalBtcHold: 198400, sharePct: 21.3 },
+          { issuer: 'Bitwise (BITB)', dailyFlow: -11.4, totalBtcHold: 38900, sharePct: 4.2 },
+          { issuer: 'ARK 21Shares (ARKB)', dailyFlow: -18.7, totalBtcHold: 44100, sharePct: 4.7 },
+          { issuer: 'Grayscale (GBTC)', dailyFlow: -28.0, totalBtcHold: 108200, sharePct: 11.6 }
         ],
-        signal: 'STRONG ACCUMULATION',
-        analysis: 'Aliran dana ETF spot AS kembali mengalami net buy solid dipimpin oleh BlackRock IBIT (+ $184.2M). Aliran keluar dari Grayscale GBTC terus menyusut ke titik terendah. Penyerapan bersih institusi melampaui pasokan cetak harian Bitcoin baru pasca-Halving (450 BTC/hari) hingga 6x lipat.'
+        signal: 'CAUTIOUS OUTFLOW (BOTTOMING)',
+        analysis: 'Arus dana Spot BTC ETF mengalami tekanan outflow jangka pendek di akhir November 2026 seiring sentimen Extreme Fear (F&G ~12) dan penguatan US10Y. Secara historis, outflow ekstrem dekat zona 200W MA sering berimpitan dengan pembentukan dasar siklus.'
       },
       stablecoin: {
-        totalMarketCap: 168.4, // Miliar USD
-        monthlyNetChange: +4.2, // Miliar USD (+4.2B dalam 30 hari)
-        usdtDominance: 71.2, // %
-        usdcDominance: 21.8, // %
-        signal: 'LIQUIDITY EXPANDING',
-        analysis: 'Pasokan stablecoin global (USDT + USDC) bertambah +$4.2 Miliar dalam 30 hari terakhir. Ini adalah indikator leading bahwa modal fiat segar sedang disuntikkan ke ekosistem kripto dan siap dibelanjakan (dry powder liquidity).'
+        totalMarketCap: 218.5, // Miliar USD
+        monthlyNetChange: +2.4, // Miliar USD
+        usdtDominance: 68.4, // %
+        usdcDominance: 23.6, // %
+        signal: 'DRY POWDER STANDBY',
+        analysis: 'Kapitalisasi stablecoin tetap bertahan di atas $218 Miliar — menandakan modal masih terparkir menunggu konfirmasi pembalikan tren (Time Support 9 Des) sebelum kembali masuk ke BTC & altcoin.'
       },
       exchangeReserves: {
-        totalBtcInExchanges: 2185000, // BTC
-        dailyNetOutflow: -4820, // BTC keluar dari bursa (- = akumulasi ke cold storage)
-        monthlyTrend: 'Outflow Bertahap (Supply Shock)',
-        signal: 'SUPPLY SQUEEZE',
-        analysis: 'Cadangan Bitcoin di seluruh bursa terpusat (Binance, Coinbase, Kraken) terus mencetak rekor terendah multi-tahun. Penarikan 4.820 BTC dalam 24 jam terakhir ke cold storage mengurangi likuiditas jual di pasar spot.'
+        totalBtcInExchanges: 2045000, // BTC
+        dailyNetOutflow: -1850, // BTC keluar dari bursa (- = akumulasi ke cold storage)
+        monthlyTrend: 'Akumulasi Cold Storage di Support',
+        signal: 'WHALE COLD STACKING',
+        analysis: 'Cadangan Bitcoin di bursa non-kustodian global (OKX, Coinbase, Kraken) tetap rendah karena whale jangka panjang terus memindahkan BTC di area $55k–$59k ke cold storage.'
       },
       derivatives: {
-        cmeOpenInterestUsd: 11.2, // Miliar USD
-        fundingRate: 0.0094, // % per 8 jam (Normal Positif)
-        longShortRatio: 1.18, // 54.1% Longs
-        signal: 'HEALTHY RISK-ON',
-        analysis: 'Open Interest di bursa teregulasi CME Chicago bertahan di atas $11 Miliar dengan funding rate moderat dan sehat. Tidak terlihat tanda-tanda over-leveraged long squeeze, membuka ruang kenaikan harga berkelanjutan.'
+        cmeOpenInterestUsd: 10.4, // Miliar USD
+        fundingRate: 0.0028, // % per 8 jam (Netral / Dingin)
+        longShortRatio: 0.96, // Seimbang / Ritel Takut
+        signal: 'LEVERAGE RESET (SEHAT)',
+        analysis: 'Open Interest dan funding rate sudah mendingin drastis pasca koreksi November, membersihkan posisi long over-leveraged dan menyiapkan struktur lebih bersih menuju Desember.'
       },
       onChainMultiples: {
-        mvrvZScore: 2.14, // Rentang sehat: < 0.1 Bottom, > 6.0 Peak
-        puellMultiple: 1.28,
-        nupl: 0.54, // "Belief / Optimism"
-        halvingProgressDays: 875, // Hari pasca Halving April 2024
-        cyclePhase: 'Mid-Bull Expansion Phase'
+        mvrvZScore: 0.94, // Zona Nilai / Mendekati MVRV 1.0
+        puellMultiple: 0.78,
+        nupl: 0.24, // "Hope / Fear"
+        halvingProgressDays: halving4Days, // Hari aktual pasca Halving 20 April 2024
+        cyclePhase: 'Cycle 4 Bear Bottom Window (Q4 2026)'
       }
     },
 
     // 2b. SAHAM INDONESIA FUND FLOWS (Foreign Flow BEI, Broker Breakdown, Sektor)
     idx: {
       foreignFlow: {
-        todayNet: +428.6, // Miliar IDR (Net Foreign Buy)
-        todayDate: '11 Sep 2026',
-        weekNet: +2480.0, // Miliar IDR
-        monthToDate: +5820.0, // Miliar IDR
-        yearToDate: +16450.0, // Miliar IDR (+16.45 Triliun)
+        todayNet: +186.4, // Miliar IDR (Rebound selektif 27 Nov 2026)
+        todayDate: '27 Nov 2026',
+        weekNet: +642.0, // Miliar IDR
+        monthToDate: -3420.0, // Miliar IDR (Tekanan outflow Nov)
+        yearToDate: -8150.0, // Miliar IDR
         marketTypeBreakdown: {
-          regularMarket: +382.4, // Miliar IDR (Pasar Reguler)
-          negotiatedMarket: +46.2 // Miliar IDR (Pasar Nego/Tunai)
+          regularMarket: +154.2, // Miliar IDR (Pasar Reguler)
+          negotiatedMarket: +32.2 // Miliar IDR (Pasar Nego/Tunai)
         },
-        signal: 'STRONG FOREIGN INFLOW',
-        analysis: 'Investor institusi asing mencatatkan akumulasi beli bersih (Net Foreign Buy) konsisten selama 4 hari beruntun, didorong oleh penguatan Rupiah dan ekspektasi penurunan suku bunga global. Aliran modal asing terkonsentrasi di sektor perbankan Big 4 dan komoditas nikel/tembaga.'
+        signal: 'SELECTIVE REBOUND INFLOW',
+        analysis: 'Setelah tekanan outflow di awal November, IHSG menguat +3.73% mingguan ke 5.338 (+1.84% pada penutupan 27 Nov 2026). Arus asing mulai kembali selektif membidik Big Banks yang terdiskon dalam (BBCA, BBRI, BMRI) menjelang jendela Window Dressing Desember.'
       },
       participationRate: {
-        foreignVolumePct: 37.8, // %
-        domesticRetailPct: 31.4, // %
+        foreignVolumePct: 35.4, // %
+        domesticRetailPct: 33.8, // %
         domesticInstPct: 30.8, // %
-        trend: 'Dominasi Asing & Institusi Menguat'
+        trend: 'Institusi Domestik & Asing Selektif'
       },
       topForeignStocks: [
-        { symbol: 'BBCA', netBuyMiliar: +214.5, avgForeignPrice: 10250, signal: 'Akumulasi Asing Agresif' },
-        { symbol: 'BMRI', netBuyMiliar: +142.8, avgForeignPrice: 6425, signal: 'Akumulasi Asing Agresif' },
-        { symbol: 'AMMN', netBuyMiliar: +96.4, avgForeignPrice: 11550, signal: 'Inflow Asing Sektor Tembaga' },
-        { symbol: 'BREN', netBuyMiliar: +78.2, avgForeignPrice: 8800, signal: 'Inflow Asing Indeks Global' },
-        { symbol: 'BBRI', netBuyMiliar: -84.6, avgForeignPrice: 4470, signal: 'Net Sell Terbatas (Rotasi ke BMRI)' },
-        { symbol: 'TLKM', netBuyMiliar: -42.1, avgForeignPrice: 2870, signal: 'Distribusi Tipis Asing' }
+        { symbol: 'BBCA', netBuyMiliar: +148.5, avgForeignPrice: 6000, signal: 'Inflow Rebound Big Banks' },
+        { symbol: 'BMRI', netBuyMiliar: +92.4, avgForeignPrice: 4020, signal: 'Akumulasi Diskon -47% ATH' },
+        { symbol: 'ANTM', netBuyMiliar: +64.2, avgForeignPrice: 2720, signal: 'Inflow Komoditas Emas' },
+        { symbol: 'ASII', netBuyMiliar: +41.8, avgForeignPrice: 5750, signal: 'Defensif & Yield Dividen' },
+        { symbol: 'BBRI', netBuyMiliar: -28.5, avgForeignPrice: 3100, signal: 'Konsolidasi Zona Bottom Rp 3.100' },
+        { symbol: 'TLKM', netBuyMiliar: -19.2, avgForeignPrice: 2040, signal: 'Pantauan Support Rp 1.850–2.040' }
       ],
       brokerSummary: {
         topForeignBuyers: [
-          { code: 'ZP', name: 'Maybank Sekuritas (Asing)', netVal: '+Rp 184M', action: 'Beli BBCA, BMRI' },
-          { code: 'AK', name: 'UBS Sekuritas Indonesia', netVal: '+Rp 146M', action: 'Beli BMRI, AMMN' },
-          { code: 'BK', name: 'J.P. Morgan Sekuritas', netVal: '+Rp 118M', action: 'Beli BBCA, BREN' },
-          { code: 'RX', name: 'Macquarie Sekuritas', netVal: '+Rp 82M', action: 'Beli AMMN, BRMS' }
+          { code: 'ZP', name: 'Maybank Sekuritas (Asing)', netVal: '+Rp 112M', action: 'Beli BBCA, BMRI' },
+          { code: 'AK', name: 'UBS Sekuritas Indonesia', netVal: '+Rp 96M', action: 'Beli BMRI, ANTM' },
+          { code: 'BK', name: 'J.P. Morgan Sekuritas', netVal: '+Rp 84M', action: 'Beli BBCA, ASII' },
+          { code: 'RX', name: 'Macquarie Sekuritas', netVal: '+Rp 52M', action: 'Beli ADRO, AMMN' }
         ],
         topDomesticSellers: [
-          { code: 'YP', name: 'Mirae Asset Sekuritas (Ritel)', netVal: '-Rp 162M', action: 'Ambil Profit di Big Banks' },
-          { code: 'PD', name: 'Indo Premier Sekuritas (Ritel)', netVal: '-Rp 105M', action: 'Distribusi Saham Lapis 2' },
-          { code: 'CC', name: 'Mandiri Sekuritas (Campuran)', netVal: '+Rp 45M', action: 'Net Beli Selektif SBN/Saham' }
+          { code: 'YP', name: 'Mirae Asset Sekuritas (Ritel)', netVal: '-Rp 94M', action: 'Trading Swing Big Banks' },
+          { code: 'PD', name: 'Indo Premier Sekuritas (Ritel)', netVal: '-Rp 68M', action: 'Take Profit Rebound Mingguan' },
+          { code: 'CC', name: 'Mandiri Sekuritas (Campuran)', netVal: '+Rp 55M', action: 'Akumulasi Selektif Bluechip' }
         ]
       },
       bankingLiquidity: {
-        dpkGrowthYoY: 7.8, // % Pertumbuhan Dana Pihak Ketiga
-        creditGrowthYoY: 11.4, // % Pertumbuhan Kredit Sektor Riil
-        ldrRatio: 86.2, // Loan-to-Deposit Ratio (Rentang Sehat 80-92%)
-        signal: 'SOLID EXPANSION'
+        dpkGrowthYoY: 7.4, // % Pertumbuhan Dana Pihak Ketiga
+        creditGrowthYoY: 10.8, // % Pertumbuhan Kredit Sektor Riil
+        ldrRatio: 86.8, // Loan-to-Deposit Ratio (Rentang Sehat 80-92%)
+        signal: 'SOLID & RESILIEN'
       }
     }
   };
@@ -393,147 +394,147 @@ window.TradeMasterMacro = (function() {
   // 3. MATRIKS TRANSMISI DAMPAK MAKRO KE SEKTOR BEI & BTC
   const transmissionMatrix = [
     {
-      macroFactor: 'Penurunan Fed Funds Rate (Dovish Pivot)',
-      transmissionMechanism: 'Menurunkan imbal hasil obligasi AS -> Biaya modal turun -> Likuiditas global melimpah -> Capital flight kembali ke pasar berisiko (Risk-On).',
+      macroFactor: 'Sinyal Dovish / Hold Fed Funds Rate (3.75%–4.00%)',
+      transmissionMechanism: 'Menahan kenaikan imbal hasil obligasi AS -> Biaya modal mereda -> Likuiditas global kembali ke pasar berisiko (Risk-On).',
       btcEffect: {
-        impact: 'SUPER BULLISH',
-        score: +5,
-        details: 'Lonjakan permintaan institusi & ETF, peningkatan valuasi Bitcoin sebagai aset langka anti-inflasi.'
+        impact: 'BULLISH CATALYST',
+        score: +4,
+        details: 'Memicu pantulan tajam Bitcoin dari zona Time Support ($55k–$59k) dan membalikkan arus ETF menjadi net inflow.'
       },
       idxEffect: {
-        impact: 'BULLISH',
+        impact: 'BULLISH REBOUND',
         score: +4,
-        details: 'Foreign inflow masif ke Big Banks (BBCA, BBRI, BMRI, BBNI), IHSG terdorong menuju rekor tertinggi baru.'
+        details: 'Meringankan tekanan Rupiah dan memicu Window Dressing pada Big Banks diskon (BBCA, BBRI, BMRI, BBNI).'
       },
-      bestSectorsIDX: ['Perbankan Big 4', 'Properti (BSDE, CTRA)', 'Teknologi (GOTO)']
+      bestSectorsIDX: ['Perbankan Big 4', 'Konsumer Defensif (ICBP, INDF)', 'Telko (TLKM)']
     },
     {
-      macroFactor: 'Pelemahan DXY (Dolar AS Turun di bawah 103)',
-      transmissionMechanism: 'Depresiasi mata uang USD -> Penguatan nilai tukar mata uang lokal (Rupiah terapresiasi) -> Margin keuntungan importir meningkat.',
+      macroFactor: 'Pelemahan DXY (Dolar AS Turun di bawah 102.5)',
+      transmissionMechanism: 'Depresiasi mata uang USD -> Penguatan Rupiah -> Ruang pemulihan aset berdenominasi USD & Emerging Markets.',
       btcEffect: {
         impact: 'BULLISH',
         score: +4,
-        details: 'Aset berdenominasi USD (BTC/USDT) mengalami ekspansi harga signifikan karena pelemahan denominator.'
+        details: 'Aset berdenominasi USD (BTC/USDT) mengalami ekspansi harga signifikan saat DXY melemah.'
       },
       idxEffect: {
         impact: 'BULLISH',
         score: +4,
-        details: 'Keuntungan valas bagi emiten berutang valas, memicu rasa aman bagi investor institusional global di BEI.'
+        details: 'Mengurangi tekanan jual asing di BEI dan mendukung penguatan indeks dari area 5.338.'
       },
-      bestSectorsIDX: ['Perbankan', 'Konsumer Ritel (ICBP, UNVR)', 'Telekomunikasi (TLKM)']
+      bestSectorsIDX: ['Perbankan', 'Konsumer (ICBP, INDF)', 'Telekomunikasi (TLKM)']
     },
     {
       macroFactor: 'Stimulus Moneter & Fiskal China (PBOC)',
-      transmissionMechanism: 'Injeksi likuiditas PBOC mendongkrak aktivitas industri manufaktur dan konstruksi China -> Permintaan komoditas dunia melonjak pesat.',
+      transmissionMechanism: 'Injeksi likuiditas PBOC menopang aktivitas industri China -> Permintaan komoditas energi & logam terjaga.',
       btcEffect: {
         impact: 'AGAK BULLISH',
         score: +2,
-        details: 'Peningkatan likuiditas regional di Asia, volume perdagangan OTC Hong Kong meningkat.'
+        details: 'Peningkatan likuiditas regional di Asia membantu menstabilkan sentimen kripto.'
       },
       idxEffect: {
-        impact: 'SUPER BULLISH',
-        score: +5,
-        details: 'Harga batubara, nikel, dan tembaga dunia terangkat naik, mendongkrak pendapatan emiten tambang RI.'
+        impact: 'BULLISH KOMODITAS',
+        score: +4,
+        details: 'Menopang harga batubara, tembaga, dan emas yang menguntungkan emiten tambang RI.'
       },
-      bestSectorsIDX: ['Batubara & Energi (ADRO, PTBA)', 'Nikel & Tembaga (AMMN, INCO, BRMS)']
+      bestSectorsIDX: ['Energi (ADRO)', 'Emas & Logam (ANTM, AMMN)']
     },
     {
-      macroFactor: 'Pelemahan Rupiah Terhadap USD (USD/IDR > Rp 16.300)',
-      transmissionMechanism: 'Dolar AS menguat tajam -> Tekanan depresiasi Rupiah -> Beban impor & inflasi imported naik -> Potensi kenaikan suku bunga BI.',
+      macroFactor: 'Pelemahan Rupiah Terhadap USD (USD/IDR > Rp 18.200)',
+      transmissionMechanism: 'Dolar AS menguat -> Tekanan depresiasi Rupiah -> BI menaikkan BI-Rate ke 6.00% untuk menjaga stabilitas.',
       btcEffect: {
         impact: 'HEDGE VALUE',
         score: +2,
-        details: 'Nilai tukar BTC/IDR di bursa lokal melonjak otomatis sebagai instrumen lindung nilai (hedge) terhadap depresiasi Rupiah.'
+        details: 'Nilai tukar BTC/IDR dan PAXG/IDR di pasar lokal menjadi lindung nilai terhadap pelemahan Rupiah.'
       },
       idxEffect: {
         impact: 'BEARISH (Kecuali Komoditas)',
         score: -3,
-        details: 'Capital outflow asing dari pasar obligasi dan saham domestik, membebani saham perbankan dan emiten utang valas tinggi.'
+        details: 'Menahan arus dana asing di saham perbankan jangka pendek hingga kurs kembali stabil.'
       },
-      bestSectorsIDX: ['Eksportir Komoditas Murni (BUMI, ADRO)', 'Emas (ANTM, BRMS, MDKA)']
+      bestSectorsIDX: ['Eksportir Komoditas (ADRO)', 'Emas (ANTM)']
     },
     {
-      macroFactor: 'Lonjakan Imbal Hasil US 10Y Treasury (> 4.30%)',
-      transmissionMechanism: 'Bunga bebas risiko AS tinggi -> Investor global menarik dana dari saham & kripto ke US T-Bills -> Pengetatan kondisi likuiditas.',
+      macroFactor: 'Lonjakan Imbal Hasil US 10Y Treasury (> 4.85%)',
+      transmissionMechanism: 'Bunga bebas risiko AS tinggi -> Investor global defensif di cash/obligasi -> Tekanan pada aset berisiko.',
       btcEffect: {
-        impact: 'BEARISH',
+        impact: 'BEARISH HEADWIND',
         score: -4,
-        details: 'Kompresi rasio valuasi aset digital, perlambatan inflow ke Spot Bitcoin ETF.'
+        details: 'Menahan reli kripto dan memicu volatilitas ETF hingga yield US10Y kembali melandai.'
       },
       idxEffect: {
         impact: 'BEARISH',
-        score: -4,
-        details: 'Penyempitan yield spread memicu penjualan bersih (net sell) investor asing di Surat Berharga Negara dan saham BEI.'
+        score: -3,
+        details: 'Mendorong kehati-hatian asing pada SBN & ekuitas BEI, menuntut selektivitas tinggi.'
       },
-      bestSectorsIDX: ['Saham Defensif Dividen Tinggi (BBCA, ASII)', 'Instrumen Pasar Uang Kas RDN']
+      bestSectorsIDX: ['Saham Defensif Dividen Tinggi (ADRO, INDF, ASII)', 'Kas RDN Siaga']
     }
   ];
 
-  // 4. KALENDER RILIS DATA MAKRO UTAMA (ECONOMIC CALENDAR 2026)
+  // 4. KALENDER RILIS DATA MAKRO UTAMA (ECONOMIC CALENDAR DES 2026)
   const economicCalendar = [
     {
-      date: '17-18 Sep 2026',
-      time: '01:00 WIB',
-      event: 'Keputusan Suku Bunga FOMC Fed & Dot Plot',
+      date: '04 Des 2026',
+      time: '20:30 WIB',
+      event: 'US Non-Farm Payrolls (NFP) & Unemployment Rate',
       country: 'USA',
       impactLevel: 'HIGH',
-      forecast: '5.25% (Potensi Cut 25 bps)',
-      previous: '5.50%',
-      targetMarket: 'BTC & Saham BEI',
-      bias: 'Bullish jika ada sinyal cut berkelanjutan'
+      forecast: 'Tenaga Kerja Moderat',
+      previous: 'Data Okt 2026',
+      targetMarket: 'BTC & Global FX',
+      bias: 'Data lebih dingin = meredakan kekhawatiran rate hike FOMC'
     },
     {
-      date: '19 Sep 2026',
+      date: '07 Des 2026',
+      time: '10:00 WIB',
+      event: 'Rilis Cadangan Devisa RI Bulan November 2026',
+      country: 'IDN',
+      impactLevel: 'MEDIUM',
+      forecast: '~$146.5 – $147.2 Miliar',
+      previous: '$146.8 Miliar',
+      targetMarket: 'Stabilitas Rupiah & SBN',
+      bias: 'Cadangan devisa tebal menopang stabilitas IHSG & Big Banks'
+    },
+    {
+      date: '09–10 Des 2026',
+      time: '02:00 WIB',
+      event: 'Keputusan Suku Bunga FOMC The Fed & Dot Plot (Berimpitan New Moon 9 Des)',
+      country: 'USA',
+      impactLevel: 'HIGH',
+      forecast: '3.75%–4.00% vs Potensi +25 bps (4.00%–4.25%)',
+      previous: '3.75%–4.00%',
+      targetMarket: 'BTC, Gold & Saham BEI',
+      bias: 'Pemicu volatilitas terbesar Desember — penentu arah Time Support 9 Des!'
+    },
+    {
+      date: '11 Des 2026',
+      time: '20:30 WIB',
+      event: 'US Consumer Price Index (CPI) Bulan November 2026',
+      country: 'USA',
+      impactLevel: 'HIGH',
+      forecast: 'Pantau Koreksi Inflasi Inti',
+      previous: '+0.35% MoM',
+      targetMarket: 'BTC & Seluruh Aset Risiko',
+      bias: 'Inflasi lebih rendah dari ekspektasi = katalis reli relief akhir tahun'
+    },
+    {
+      date: '16–17 Des 2026',
       time: '14:30 WIB',
       event: 'Rapat Dewan Gubernur (RDG) Bank Indonesia',
       country: 'IDN',
       impactLevel: 'HIGH',
-      forecast: '6.25% (Hold / Sinyal Dovish)',
-      previous: '6.25%',
+      forecast: '6.00% (Hold Pasca Kenaikan Nov)',
+      previous: '6.00%',
       targetMarket: 'Saham BEI & Kurs Rupiah',
-      bias: 'Katalis penggerak indeks perbankan'
-    },
-    {
-      date: '02 Okt 2026',
-      time: '19:30 WIB',
-      event: 'US Non-Farm Payrolls (NFP) & Unemployment Rate',
-      country: 'USA',
-      impactLevel: 'HIGH',
-      forecast: '165K (Pengangguran 4.2%)',
-      previous: '142K',
-      targetMarket: 'BTC & Global FX',
-      bias: 'Pasar tenaga kerja moderat = mendukung rate cut'
-    },
-    {
-      date: '07 Okt 2026',
-      time: '10:00 WIB',
-      event: 'Rilis Cadangan Devisa RI Bulan September',
-      country: 'IDN',
-      impactLevel: 'MEDIUM',
-      forecast: '$145.2 Miliar',
-      previous: '$144.5 Miliar',
-      targetMarket: 'Stabilitas Rupiah & SBN',
-      bias: 'Peningkatan cadangan devisa menstabilkan IHSG'
-    },
-    {
-      date: '10 Okt 2026',
-      time: '19:30 WIB',
-      event: 'US Consumer Price Index (CPI YoY)',
-      country: 'USA',
-      impactLevel: 'HIGH',
-      forecast: '2.7% YoY',
-      previous: '2.8% YoY',
-      targetMarket: 'BTC & Seluruh Aset Risiko',
-      bias: 'Penurunan inflasi mempercepat pelonggaran likuiditas'
+      bias: 'Stabilitas suku bunga menopang saham Big Banks menuju Window Dressing'
     }
   ];
 
   // 5. METODE HITUNG REZIM MAKRO (MACRO REGIME CLASSIFIER)
   function evaluateMacroRegime() {
     let liquidityScore = 0;
-    
-    if (macroIndicators.global.find(i => i.id === 'dxy').numericVal < 103.5) liquidityScore += 2;
-    if (macroIndicators.global.find(i => i.id === 'us10y').numericVal < 4.10) liquidityScore += 2;
+
+    if (macroIndicators.global.find(i => i.id === 'dxy').numericVal < 103.0) liquidityScore += 2;
+    if (macroIndicators.global.find(i => i.id === 'us10y').numericVal < 4.50) liquidityScore += 2;
     if (macroIndicators.global.find(i => i.id === 'global_m2').numericVal > 105) liquidityScore += 2;
     if (fundFlowData.btc.etf.dailyNetFlow > 0) liquidityScore += 2;
     if (fundFlowData.idx.foreignFlow.todayNet > 0) liquidityScore += 2;
@@ -543,13 +544,13 @@ window.TradeMasterMacro = (function() {
       code: 'GOLDILOCKS_EXPANSION',
       badgeClass: 'badge-success',
       score: liquidityScore,
-      summary: 'Rezim Makro saat ini berada dalam fase <b>Pelonggaran Likuiditas & Pertumbuhan Stabil (Goldilocks Expansion)</b>. Pelemahan DXY, tren penurunan imbal hasil US 10-Year, serta masifnya inflow modal institusi asing ke ETF Bitcoin dan Saham Indonesia menciptakan lingkungan optimal bagi apresiasi aset berisiko.',
-      btcOutlook: 'BULLISH ACCUMULATION (Target Uji All-Time High)',
-      idxOutlook: 'BULLISH EXPANSION (IHSG Menuju 7.400+ Ditopang Foreign Net Buy)',
+      summary: 'Rezim Makro berada dalam fase <b>Pelonggaran Likuiditas</b>. Pelemahan DXY, turunnya imbal hasil US10Y, serta inflow institusi ke ETF Bitcoin dan Saham BEI mendukung tren naik berkelanjutan.',
+      btcOutlook: 'BULLISH ACCUMULATION (Menuju Target Reli Siklus)',
+      idxOutlook: 'BULLISH EXPANSION (IHSG Ditopang Foreign Net Buy)',
       recommendedAllocation: {
         crypto: '35% (Prioritas BTC & Bluechip Layer-1)',
-        idxStocks: '45% (Prioritas Big 4 Bank & Komoditas Logam)',
-        cashOrBonds: '20% (Likuiditas & SBN Yield Prima)'
+        idxStocks: '45% (Prioritas Big 4 Bank & Komoditas)',
+        cashOrBonds: '20% (Likuiditas & SBN)'
       }
     };
 
@@ -557,25 +558,25 @@ window.TradeMasterMacro = (function() {
       regime.name = 'DEFENSIVE TIGHTENING / RISK-OFF';
       regime.code = 'RISK_OFF';
       regime.badgeClass = 'badge-danger';
-      regime.summary = 'Kondisi makro global dalam tekanan likuiditas ketat. Dolar AS menguat dan imbal hasil obligasi tinggi menekan selera risiko.';
-      regime.btcOutlook = 'DEFENSIVE / RANGE-BOUND';
-      regime.idxOutlook = 'KONSOLIDASI DENGAN TEKANAN JUAL ASING';
+      regime.summary = 'Kondisi makro global berada dalam tekanan likuiditas ketat (DXY ~103.7, US10Y ~4.93%, dan outflow ETF akhir Nov). Fokus pada strategi kontrarian di zona Time Support 9 Des dengan manajemen kas disiplin.';
+      regime.btcOutlook = 'BOTTOMING DEFENSIF (Zona Beli $55.1k–$57.3k · Waspada FOMC 9–10 Des)';
+      regime.idxOutlook = 'KONSOLIDASI SELEKTIF (IHSG 5.338 — Akumulasi Bertahap Big Banks Diskon)';
       regime.recommendedAllocation = {
-        crypto: '15%',
-        idxStocks: '30%',
-        cashOrBonds: '55%'
+        crypto: '20% (Cicil Bertahap BTC & Gold/PAXG)',
+        idxStocks: '35% (Selektif Big Banks Diskon & Dividen)',
+        cashOrBonds: '45% (Kas Siaga / SBN)'
       };
     } else if (liquidityScore <= 7) {
-      regime.name = 'BALANCED ACCUMULATION / TRANSITION';
+      regime.name = 'TRANSISI BOTTOMING / AKUMULASI SELEKTIF';
       regime.code = 'BALANCED';
       regime.badgeClass = 'badge-warning';
-      regime.summary = 'Kondisi makro dalam fase transisi netral. Peluang akumulasi bertahap di level support kunci.';
-      regime.btcOutlook = 'MODERATE BULLISH (DCA Terjadwal)';
-      regime.idxOutlook = 'SELEKTIF ROTASI SEKTORAL';
+      regime.summary = 'Makro global masih ketat (US10Y ~4.93%, DXY ~103.7), namun M2 global positif dan arus rebound selektif mulai masuk ke BEI (IHSG 5.338). Cocok untuk cicil beli bertahap di area diskon tanpa FOMO.';
+      regime.btcOutlook = 'AKUMULASI BERTAHAP (Zona Support $55.1k–$57.3k Menjelang FOMC 9–10 Des)';
+      regime.idxOutlook = 'SELEKTIF WINDOW DRESSING (IHSG 5.100–5.800 · Fokus Big Banks & Emas)';
       regime.recommendedAllocation = {
-        crypto: '25%',
-        idxStocks: '40%',
-        cashOrBonds: '35%'
+        crypto: '25% (BTC, PAXG, & Aset Fundamental Kuat)',
+        idxStocks: '40% (Big Banks Diskon & Komoditas)',
+        cashOrBonds: '35% (Kas Siaga Tunggu Konfirmasi FOMC)'
       };
     }
 
@@ -622,11 +623,11 @@ window.TradeMasterMacro = (function() {
     if (scenarioConfig.idrTrend === 'strong') {
       idxScore += 3;
       btcScore += 1;
-      reasoning.push('Rupiah menguat (< Rp 16.000): Mengunci keuntungan nilai tukar investor asing di BEI, menopang valuasi saham perbankan.');
+      reasoning.push('Rupiah menguat (< Rp 18.000): Mengunci keuntungan nilai tukar investor asing di BEI, menopang valuasi saham perbankan.');
     } else {
       idxScore -= 3;
       btcScore += 1; // BTC hedge
-      reasoning.push('Rupiah melemah (> Rp 16.400): Menekan sentimen IHSG, namun mendorong minat masyarakat memegang BTC sebagai lindung nilai nilai tukar.');
+      reasoning.push('Rupiah melemah (> Rp 18.500): Menekan sentimen IHSG, namun mendorong minat masyarakat memegang BTC & Gold sebagai lindung nilai nilai tukar.');
     }
 
     // ETF Spot Inflow
