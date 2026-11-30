@@ -1,12 +1,12 @@
 /* TradeMaster PWA Service Worker (Instant Versioned Shell + Network-First Fresh Data) */
-const CACHE_NAME = 'trademaster-pwa-v10.18';
+const CACHE_NAME = 'trademaster-pwa-v10.19';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './src/styles/main.css?v=10.18',
-  './src/js/api.js?v=10.18',
-  './src/js/macro-news.js?v=10.18',
+  './src/styles/main.css?v=10.19',
+  './src/js/api.js?v=10.19',
+  './src/js/macro-news.js?v=10.19',
   './assets/icon-192.png',
   './assets/icon-512.png'
 ];
@@ -50,7 +50,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  const isVersionedAsset = url.includes('?v=10.18') || url.includes('/assets/icon-');
+  const isVersionedAsset = url.includes('?v=10.19') || url.includes('/assets/icon-');
   if (isVersionedAsset) {
     event.respondWith(
       caches.match(event.request).then((cached) => {

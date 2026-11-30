@@ -17,6 +17,8 @@ window.TradeMasterWarRoom = (function() {
   const STORAGE_MIGRATE_V1013 = 'trademaster_migrated_v10_13';
   const STORAGE_MIGRATE_V1016 = 'trademaster_migrated_v10_16';
   const STORAGE_MIGRATE_V1017 = 'trademaster_migrated_v10_17b';
+  const STORAGE_MIGRATE_V1019 = 'trademaster_migrated_v10_19';
+  const STORAGE_MIGRATE_V1019 = 'trademaster_migrated_v10_19';
   const STORAGE_OFFICE_COMMS_KEY = 'trademaster_office_comms_v1';
   const STORAGE_EXPLORED_IDEAS_KEY = 'trademaster_explored_ideas_v1';
   let shiftConfig = { enabled: true, startHour: 8, endHour: 21, intervalMin: 60, lastAutoThinkAt: 0, usedIdeaTitles: [] };
@@ -27,7 +29,7 @@ window.TradeMasterWarRoom = (function() {
   let officeComms = [];
   let exploredIdeas = [];
   let showIdeasStrip = true;
-  const TM_APP_VERSION = 'v10.18';
+  const TM_APP_VERSION = 'v10.19';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let lastGeminiError = '';
 
@@ -158,7 +160,7 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '7/7 Modul Aktif',
-    pwaVersion: 'v10.18 (Android <0.5s Lazy-Load · Portfolio PnL · Telegram Queue)',
+    pwaVersion: 'v10.19 (SW Auto-Activate Tanpa Hard-Refresh · Android <0.5s)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -170,7 +172,7 @@ window.TradeMasterWarRoom = (function() {
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
     modules: { ok: true, label: '7/7 Modul Lazy-Load + Portfolio & TG Queue', detail: 'Chart & Tabel Lazy · Portfolio Crypto+BEI · Proteksi 429' },
-    cache: { ok: true, label: 'PWA v10.18 Aktif', detail: 'Stack 100% Non-Binance · Mobile Zero-Scroll' }
+    cache: { ok: true, label: 'PWA v10.19 Auto-Update Aktif', detail: 'SW Auto-Activate Tanpa Hard-Refresh · Non-Binance' }
   };
 
   // ==================== VIRTUAL OFFICE HQ FLOORPLAN SIMULATION STATE (840x410) ====================

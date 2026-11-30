@@ -16,7 +16,10 @@ window.TradeMasterContrarian = (function () {
   let tableObserver = null;
 
   const JOURNAL_STORAGE_KEY = 'trademaster_trading_journal_v1';
+  const PRECHECK_DRAFT_KEY = 'trademaster_precheck_draft_v1';
   let journalFilter = 'ALL';
+  let confluenceState = { trend: false, prz: false, time: false, rrr: true };
+  let rrrAutoValid = true;
 
   let calcState = {
     symbol: 'BTC',
@@ -354,6 +357,9 @@ window.TradeMasterContrarian = (function () {
     const priceRiskDist = dir === 'LONG' ? (entry - sl) : (sl - entry);
 
     if (entry <= 0 || sl <= 0 || priceRiskDist <= 0) {
+      rrrAutoValid = false;
+      confluenceState.rrr = false;
+      renderConfluenceUI();
       if (errBox) {
         errBox.style.display = 'block';
         errBox.innerHTML = dir === 'LONG'
@@ -364,6 +370,9 @@ window.TradeMasterContrarian = (function () {
     }
 
     if (errBox) errBox.style.display = 'none';
+    rrrAutoValid = rrr >= 3;
+    confluenceState.rrr = rrrAutoValid;
+    renderConfluenceUI();
 
     const slDistPct = (priceRiskDist / entry) * 100;
     const units = riskUsd / priceRiskDist;
@@ -546,6 +555,17 @@ window.TradeMasterContrarian = (function () {
         ? `Risiko: -$${Number(item.riskUsd || 0).toFixed(0)} · Target: +$${Number((item.riskUsd || 0) * (item.rrr || 10)).toFixed(0)}`
         : `${item.pnlUsd >= 0 ? '+' : '-'}$${Math.abs(Number(item.pnlUsd || 0)).toLocaleString('en-US', { maximumFractionDigits: 2 })} (${item.rMultiple >= 0 ? '+' : ''}${Number(item.rMultiple || 0).toFixed(1)}R)`;
 
+      const cfScore = item.confluence && typeof item.confluence.score === 'number' ? item.confluence.score : null;
+      const cfBadge = cfScore !== null
+        ? `<span class="tj-confluence-pill ${cfScore >= 4 ? 'full' : 'partial'}">${cfScore >= 4 ? '✅' : '⚠️'} ${cfScore}/4 Konfluensi</span>`
+        : '';
+      const scenarioHtml = (item.scenarioPlan || item.scenarioInvalidation)
+        ? `<div class="tj-scenario-box">
+            ${item.scenarioPlan ? `<div><b>📝 Skenario:</b> ${escapeHtml(item.scenarioPlan)}</div>` : ''}
+            ${item.scenarioInvalidation ? `<div style="color:#b91c1c;"><b>🚫 Batal jika:</b> ${escapeHtml(item.scenarioInvalidation)}</div>` : ''}
+          </div>`
+        : '';
+
       return `
         <div class="tj-entry-row">
           <div style="flex:1;min-width:190px;">
@@ -553,6 +573,7 @@ window.TradeMasterContrarian = (function () {
               <span style="font-weight:900;font-size:0.86rem;color:#0f172a;">${escapeHtml(item.symbol)}/USDT</span>
               <span class="tm-badge ${item.direction === 'LONG' ? 'tm-badge-bull' : 'tm-badge-bear'}" style="font-size:0.64rem;padding:2px 7px;">${escapeHtml(item.direction)}</span>
               <span class="tm-badge ${badgeCls}" style="font-size:0.64rem;padding:2px 7px;">${badgeTxt}</span>
+              ${cfBadge}
               <span style="font-size:0.68rem;color:#94a3b8;font-weight:600;">${escapeHtml(item.createdAt || '')}</span>
             </div>
             <div style="font-size:0.75rem;color:#334155;font-family:monospace;font-weight:700;">
@@ -561,6 +582,7 @@ window.TradeMasterContrarian = (function () {
             <div style="font-size:0.73rem;margin-top:3px;font-weight:700;color:${isWin ? '#047857' : isLoss ? '#dc2626' : '#475569'};">
               ${pnlTxt}${item.note ? ` · <span style="font-weight:500;color:#64748b;">${escapeHtml(item.note)}</span>` : ''}
             </div>
+            ${scenarioHtml}
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
             ${isOpen ? `
@@ -577,6 +599,168 @@ window.TradeMasterContrarian = (function () {
     }).join('');
   }
 
+  function getConfluenceScore() {
+    return ['trend', 'prz', 'time', 'rrr'].filter(k => Boolean(confluenceState[k])).length;
+  }
+
+  function loadPrecheckDraft() {
+    try {
+      const raw = localStorage.getItem(PRECHECK_DRAFT_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (d && typeof d === 'object') {
+        if (d.checks && typeof d.checks === 'object') {
+          confluenceState.trend = Boolean(d.checks.trend);
+          confluenceState.prz = Boolean(d.checks.prz);
+          confluenceState.time = Boolean(d.checks.time);
+        }
+        const planEl = document.getElementById('tj-scenario-plan');
+        const invEl = document.getElementById('tj-scenario-invalidation');
+        const noteEl = document.getElementById('tj-quick-note');
+        if (planEl && typeof d.plan === 'string' && !planEl.value) planEl.value = d.plan;
+        if (invEl && typeof d.invalidation === 'string' && !invEl.value) invEl.value = d.invalidation;
+        if (noteEl && typeof d.note === 'string' && !noteEl.value) noteEl.value = d.note;
+      }
+    } catch (e) {}
+  }
+
+  function savePrecheckDraft() {
+    try {
+      const planEl = document.getElementById('tj-scenario-plan');
+      const invEl = document.getElementById('tj-scenario-invalidation');
+      const noteEl = document.getElementById('tj-quick-note');
+      localStorage.setItem(PRECHECK_DRAFT_KEY, JSON.stringify({
+        checks: { trend: confluenceState.trend, prz: confluenceState.prz, time: confluenceState.time },
+        plan: planEl ? planEl.value : '',
+        invalidation: invEl ? invEl.value : '',
+        note: noteEl ? noteEl.value : ''
+      }));
+    } catch (e) {}
+  }
+
+  function renderConfluenceUI() {
+    const keys = ['trend', 'prz', 'time', 'rrr'];
+    const labels = {
+      trend: 'Tren & Struktur',
+      prz: 'Zona PRZ',
+      time: 'Time Support',
+      rrr: 'RRR ≥ 1:3'
+    };
+
+    keys.forEach(k => {
+      const checked = Boolean(confluenceState[k]);
+      const btn = document.querySelector(`.cf-check-item[data-cf="${k}"]`);
+      const box = document.getElementById(`cf-box-${k}`);
+      if (btn) {
+        btn.classList.toggle('checked', checked);
+        btn.setAttribute('aria-pressed', checked ? 'true' : 'false');
+      }
+      if (box) box.textContent = checked ? '☑' : '☐';
+    });
+
+    const rrrChip = document.getElementById('cf-rrr-live-chip');
+    const rrrVal = Number(calcState.rrrTarget) || 10;
+    if (rrrChip) {
+      rrrChip.textContent = rrrAutoValid ? `1:${rrrVal} ✅` : `1:${rrrVal} ⚠️`;
+      rrrChip.classList.toggle('warn', !rrrAutoValid);
+    }
+
+    const score = getConfluenceScore();
+    const missing = keys.filter(k => !confluenceState[k]).map(k => labels[k]);
+
+    const badge = document.getElementById('cf-score-badge');
+    if (badge) {
+      badge.classList.remove('is-ready', 'is-wait', 'is-fomo');
+      if (score >= 4) {
+        badge.classList.add('is-ready');
+        badge.textContent = '🟢 4/4 SIAP EKSEKUSI';
+      } else if (score >= 2) {
+        badge.classList.add('is-wait');
+        badge.textContent = `🟡 ${score}/4 PANTAU KETAT`;
+      } else {
+        badge.classList.add('is-fomo');
+        badge.textContent = `🔴 ${score}/4 RAWAN FOMO`;
+      }
+    }
+
+    const hint = document.getElementById('cf-status-hint');
+    if (hint) {
+      hint.classList.toggle('ready', score >= 4);
+      if (score >= 4) {
+        hint.innerHTML = '✅ <b>4/4 Konfluensi Terpenuhi!</b> Setup lolos filter anti-FOMO. Pastikan SL ketat terpasang sebelum eksekusi.';
+      } else {
+        hint.innerHTML = `⏳ Kurang <b>${4 - score} syarat</b> (${missing.join(', ')}). Tahan FOMO sampai konfluensi lengkap.`;
+      }
+    }
+
+    const logBtn = document.getElementById('cf-log-btn');
+    if (logBtn) {
+      logBtn.classList.toggle('ready', score >= 4);
+      logBtn.textContent = score >= 4 ? '📒 Eksekusi & Catat (4/4 ✅)' : `📒 Catat ke Journal (${score}/4)`;
+    }
+  }
+
+  function toggleConfluence(key) {
+    if (!Object.prototype.hasOwnProperty.call(confluenceState, key)) return;
+    if (key === 'rrr' && !rrrAutoValid) {
+      alert('Atur Harga Entry, Stop Loss yang valid, dan Target RRR minimal 1:3 di kalkulator terlebih dahulu.');
+      return;
+    }
+    confluenceState[key] = !confluenceState[key];
+    savePrecheckDraft();
+    renderConfluenceUI();
+  }
+
+  function applyScenarioTemplate(templateKey) {
+    calculateRRR();
+    const sym = (calcState.symbol || 'BTC').toUpperCase();
+    const dir = (calcState.direction || 'LONG').toUpperCase();
+    const entry = Number(calcState.entry) || 0;
+    const sl = Number(calcState.stopLoss) || 0;
+    const rrr = Number(calcState.rrrTarget) || 10;
+    const riskPct = Number(calcState.riskPercent) || 1;
+    const dist = dir === 'LONG' ? (entry - sl) : (sl - entry);
+    const tp = dist > 0 ? (dir === 'LONG' ? entry + (dist * rrr) : Math.max(0, entry - (dist * rrr))) : entry;
+    const entryStr = `$${formatPrice(entry)}`;
+    const slStr = `$${formatPrice(sl)}`;
+    const tpStr = `$${formatPrice(tp)}`;
+    const dirTxt = dir === 'LONG' ? 'pantulan naik (LONG)' : 'penolakan turun (SHORT)';
+
+    let plan = '';
+    let invalidation = '';
+    if (templateKey === 'sweep') {
+      plan = `Antri ${dir} ${sym} setelah stop-hunt / liquidity sweep di ${entryStr}, hold target TP ${tpStr} (1:${rrr}).`;
+      invalidation = `Setup batal & wajib Cut Loss jika candle 4H tutup melewati ${slStr}.`;
+    } else if (templateKey === 'dca') {
+      plan = `Cicil bertahap di zona PRZ ${entryStr} (total risiko tetap ${riskPct}% modal), target swing ${tpStr}.`;
+      invalidation = `Hentikan cicilan & cut loss penuh jika harga jebol ${slStr} (no average down).`;
+    } else {
+      plan = `Tunggu konfirmasi ${dirTxt} ${sym} di PRZ ${entryStr} dekat Time Support Astronacci → TP ${tpStr} (1:${rrr}).`;
+      invalidation = `Batal total jika harga tutup di luar SL ketat ${slStr}; tunggu jaring berikutnya.`;
+    }
+
+    const planEl = document.getElementById('tj-scenario-plan');
+    const invEl = document.getElementById('tj-scenario-invalidation');
+    if (planEl) planEl.value = plan;
+    if (invEl) invEl.value = invalidation;
+    savePrecheckDraft();
+  }
+
+  function resetConfluenceForm() {
+    confluenceState.trend = false;
+    confluenceState.prz = false;
+    confluenceState.time = false;
+    confluenceState.rrr = rrrAutoValid;
+    const planEl = document.getElementById('tj-scenario-plan');
+    const invEl = document.getElementById('tj-scenario-invalidation');
+    const noteEl = document.getElementById('tj-quick-note');
+    if (planEl) planEl.value = '';
+    if (invEl) invEl.value = '';
+    if (noteEl) noteEl.value = '';
+    try { localStorage.removeItem(PRECHECK_DRAFT_KEY); } catch (e) {}
+    renderConfluenceUI();
+  }
+
   function logCurrentToJournal() {
     calculateRRR();
     const dir = calcState.direction || 'LONG';
@@ -590,9 +774,20 @@ window.TradeMasterContrarian = (function () {
       alert('Pastikan Harga Entry & Stop Loss pada Kalkulator RRR sudah valid sebelum mencatat ke Journal.');
       return;
     }
+
+    const score = getConfluenceScore();
+    if (score < 4) {
+      const ok = confirm(`⚠️ Baru ${score}/4 syarat konfluensi terpenuhi. Setup ini masih berisiko FOMO.\n\nTetap catat ke Trading Journal?`);
+      if (!ok) return;
+    }
+
     const tp = dir === 'LONG' ? entry + (dist * rrr) : Math.max(0, entry - (dist * rrr));
     const riskUsd = capital * (riskPct / 100);
+    const planEl = document.getElementById('tj-scenario-plan');
+    const invEl = document.getElementById('tj-scenario-invalidation');
     const noteEl = document.getElementById('tj-quick-note');
+    const scenarioPlan = planEl ? planEl.value.trim() : '';
+    const scenarioInvalidation = invEl ? invEl.value.trim() : '';
     const note = noteEl ? noteEl.value.trim() : '';
 
     const entries = loadJournal();
@@ -608,14 +803,79 @@ window.TradeMasterContrarian = (function () {
       status: 'OPEN',
       pnlUsd: 0,
       rMultiple: 0,
-      note: note || `Setup PRZ 1:${rrr} (Arist MD + Astronacci)`,
+      confluence: {
+        trend: Boolean(confluenceState.trend),
+        prz: Boolean(confluenceState.prz),
+        time: Boolean(confluenceState.time),
+        rrr: Boolean(confluenceState.rrr),
+        score
+      },
+      scenarioPlan,
+      scenarioInvalidation,
+      note: note || (scenarioPlan ? '' : `Setup PRZ 1:${rrr} (Arist MD + Astronacci)`),
       createdAt: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }) + ' ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
     });
     saveJournal(entries);
-    if (noteEl) noteEl.value = '';
+    resetConfluenceForm();
     renderJournal();
     const jEl = document.getElementById('contrarian-trading-journal');
     if (jEl) jEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  async function sendPlanToTelegram() {
+    calculateRRR();
+    const dir = calcState.direction || 'LONG';
+    const entry = Number(calcState.entry) || 0;
+    const sl = Number(calcState.stopLoss) || 0;
+    const rrr = Number(calcState.rrrTarget) || 10;
+    const capital = Number(calcState.capital) || 10000;
+    const riskPct = Number(calcState.riskPercent) || 1;
+    const dist = dir === 'LONG' ? (entry - sl) : (sl - entry);
+    if (entry <= 0 || sl <= 0 || dist <= 0) {
+      alert('Pastikan Harga Entry & Stop Loss valid sebelum mengirim rencana order ke Telegram.');
+      return;
+    }
+
+    let cfg = null;
+    try {
+      const raw = localStorage.getItem('trademaster_telegram_config');
+      cfg = raw ? JSON.parse(raw) : null;
+    } catch (e) {}
+    if (!cfg || !cfg.botToken || !cfg.chatId) {
+      alert('Bot Telegram belum dikonfigurasi. Silakan setup di menu Telegram Alerts terlebih dahulu.');
+      if (typeof window.navigateTo === 'function') window.navigateTo('telegram');
+      return;
+    }
+
+    const tp = dir === 'LONG' ? entry + (dist * rrr) : Math.max(0, entry - (dist * rrr));
+    const riskUsd = capital * (riskPct / 100);
+    const score = getConfluenceScore();
+    const plan = document.getElementById('tj-scenario-plan')?.value.trim() || '-';
+    const inv = document.getElementById('tj-scenario-invalidation')?.value.trim() || '-';
+    const ck = (v) => (v ? '✅' : '⬜');
+
+    const msg = `🛡️ <b>RENCANA ORDER &amp; CHECKLIST KONFLUENSI (${score}/4)</b>\n` +
+      `----------------------------------------\n` +
+      `💎 <b>Aset:</b> ${(calcState.symbol || 'BTC').toUpperCase()}/USDT (${dir})\n` +
+      `🎯 <b>Entry PRZ:</b> $${formatPrice(entry)}\n` +
+      `🛑 <b>SL Ketat:</b> $${formatPrice(sl)} (Risk: -$${riskUsd.toFixed(0)} / ${riskPct}%)\n` +
+      `🏆 <b>Target TP (1:${rrr}):</b> $${formatPrice(tp)}\n\n` +
+      `<b>Checklist Anti-FOMO:</b>\n` +
+      `${ck(confluenceState.trend)} 1. Tren &amp; Struktur Valid\n` +
+      `${ck(confluenceState.prz)} 2. Zona PRZ &amp; Likuiditas\n` +
+      `${ck(confluenceState.time)} 3. Time Support Astronacci\n` +
+      `${ck(confluenceState.rrr)} 4. RRR &amp; Risiko Disiplin (1:${rrr})\n\n` +
+      `📝 <b>Skenario:</b> ${escapeHtml(plan)}\n` +
+      `🚫 <b>Batal jika:</b> ${escapeHtml(inv)}`;
+
+    try {
+      const res = await window.TradeMasterAPI.sendTelegramMessage(cfg.botToken, cfg.chatId, msg);
+      if (res && res.success) {
+        alert(`🎉 Rencana Order & Checklist Konfluensi ${calcState.symbol} (${score}/4) terkirim ke Telegram!`);
+      }
+    } catch (err) {
+      alert(`Gagal mengirim ke Telegram: ${err.message}`);
+    }
   }
 
   function closeJournalTrade(id, outcome) {
@@ -657,9 +917,13 @@ window.TradeMasterContrarian = (function () {
       return;
     }
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const headers = ['ID', 'Tanggal', 'Aset', 'Arah', 'Entry', 'StopLoss', 'TakeProfit', 'TargetRRR', 'RiskUSD', 'Status', 'PnL_USD', 'R_Multiple', 'Catatan'];
+    const headers = ['ID', 'Tanggal', 'Aset', 'Arah', 'Entry', 'StopLoss', 'TakeProfit', 'TargetRRR', 'RiskUSD', 'Status', 'PnL_USD', 'R_Multiple', 'Konfluensi', 'Skenario_Utama', 'Batas_Batal', 'Catatan'];
     const rows = entries.map(e => [
-      e.id, e.createdAt, e.symbol, e.direction, e.entry, e.sl, e.tp, e.rrr, e.riskUsd, e.status, e.pnlUsd, e.rMultiple, e.note || ''
+      e.id, e.createdAt, e.symbol, e.direction, e.entry, e.sl, e.tp, e.rrr, e.riskUsd, e.status, e.pnlUsd, e.rMultiple,
+      e.confluence && typeof e.confluence.score === 'number' ? `${e.confluence.score}/4` : '-',
+      e.scenarioPlan || '',
+      e.scenarioInvalidation || '',
+      e.note || ''
     ].map(esc).join(','));
     const csv = [headers.join(','), ...rows].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -694,6 +958,8 @@ window.TradeMasterContrarian = (function () {
   }
 
   async function refresh() {
+    loadPrecheckDraft();
+    renderConfluenceUI();
     renderJournal();
     let tickers = [];
     try {
@@ -730,6 +996,11 @@ window.TradeMasterContrarian = (function () {
     loadToCalculator,
     setRRRPreset,
     calculateRRR,
+    toggleConfluence,
+    applyScenarioTemplate,
+    savePrecheckDraft,
+    resetConfluenceForm,
+    sendPlanToTelegram,
     sendSetupToTelegram,
     createPriceAlertFromSetup,
     logCurrentToJournal,

@@ -25,7 +25,7 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=10.18">
+  <link rel="stylesheet" href="src/styles/main.css?v=10.19">
 </head>
 <body>
   <div class="app-container">
@@ -1558,12 +1558,77 @@
                   </div>
                   <span style="font-size: 1.4rem;">🛡️</span>
                 </div>
+              </div>
+            </div>
 
-                <!-- Quick Log to Trading Journal & Price Alert -->
-                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                  <input type="text" id="tj-quick-note" placeholder="Catatan setup (opsional, misal: Time Support 9 Des)" style="flex: 1 1 170px; padding: 8px 10px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; font-size: 0.75rem; color: var(--text-main);">
-                  <button type="button" onclick="TradeMasterContrarian.logCurrentToJournal()" style="padding: 8px 12px; border-radius: 8px; border: none; background: #4f46e5; color: #ffffff; font-size: 0.75rem; font-weight: 800; cursor: pointer;">📒 Catat ke Journal</button>
-                  <button type="button" onclick="TradeMasterContrarian.createAlertFromCalculator()" style="padding: 8px 11px; border-radius: 8px; border: 1px solid #10b981; background: #ecfdf5; color: #047857; font-size: 0.75rem; font-weight: 800; cursor: pointer;">🔔 Pasang Alert</button>
+            <!-- Pre-Order Gate: Checklist Konfluensi 4-Syarat & Catatan Skenario (Anti-FOMO) -->
+            <div id="cf-precheck-card" class="cf-precheck-wrap">
+              <div class="cf-header">
+                <div>
+                  <h4 class="cf-title">🛡️ Checklist Konfluensi 4-Syarat &amp; Catatan Skenario (Anti-FOMO)</h4>
+                  <p class="cf-subtitle">Wajib centang 4 konfluensi + tulis batas batal sebelum eksekusi order atau catat ke Journal.</p>
+                </div>
+                <span id="cf-score-badge" class="cf-score-pill is-fomo">🔴 1/4 RAWAN FOMO</span>
+              </div>
+
+              <div class="cf-checklist-grid">
+                <button type="button" class="cf-check-item" data-cf="trend" onclick="TradeMasterContrarian.toggleConfluence('trend')" aria-pressed="false">
+                  <span class="cf-check-box" id="cf-box-trend">☐</span>
+                  <span class="cf-check-text">
+                    <strong>1. Tren &amp; Struktur Valid</strong>
+                    <small>Arah selaras tren utama / konfirmasi divergensi HTF</small>
+                  </span>
+                </button>
+                <button type="button" class="cf-check-item" data-cf="prz" onclick="TradeMasterContrarian.toggleConfluence('prz')" aria-pressed="false">
+                  <span class="cf-check-box" id="cf-box-prz">☐</span>
+                  <span class="cf-check-text">
+                    <strong>2. Zona PRZ &amp; Likuiditas</strong>
+                    <small>Harga masuk area PRZ Harmonic / Fib (bukan kejar tengah)</small>
+                  </span>
+                </button>
+                <button type="button" class="cf-check-item" data-cf="time" onclick="TradeMasterContrarian.toggleConfluence('time')" aria-pressed="false">
+                  <span class="cf-check-box" id="cf-box-time">☐</span>
+                  <span class="cf-check-text">
+                    <strong>3. Time Support Astronacci</strong>
+                    <small>Dekat jendela tanggal reversal / aspek Ephemeris aktif</small>
+                  </span>
+                </button>
+                <button type="button" class="cf-check-item" data-cf="rrr" onclick="TradeMasterContrarian.toggleConfluence('rrr')" aria-pressed="false">
+                  <span class="cf-check-box" id="cf-box-rrr">☐</span>
+                  <span class="cf-check-text">
+                    <strong>4. RRR &amp; Risiko Disiplin <span id="cf-rrr-live-chip" class="cf-rrr-chip">1:10</span></strong>
+                    <small>SL ketat terpasang &amp; rasio RRR minimal ≥ 1:3</small>
+                  </span>
+                </button>
+              </div>
+
+              <div id="cf-status-hint" class="cf-status-hint">⏳ Lengkapi 4 syarat konfluensi di atas agar terhindar dari entry FOMO.</div>
+
+              <div class="cf-template-row">
+                <span class="cf-template-label">Template Cepat:</span>
+                <button type="button" class="cf-template-btn" onclick="TradeMasterContrarian.applyScenarioTemplate('prz')">🎯 Pantulan PRZ + Time</button>
+                <button type="button" class="cf-template-btn" onclick="TradeMasterContrarian.applyScenarioTemplate('sweep')">📉 Stop Hunt / Sweep</button>
+                <button type="button" class="cf-template-btn" onclick="TradeMasterContrarian.applyScenarioTemplate('dca')">🛡️ Cicil PRZ Bertahap</button>
+                <button type="button" class="cf-template-btn subtle" onclick="TradeMasterContrarian.resetConfluenceForm()">↺ Reset</button>
+              </div>
+
+              <div class="cf-scenario-grid">
+                <div>
+                  <label for="tj-scenario-plan" class="cf-field-label">📝 Skenario Utama (Trigger Entry &amp; Target)</label>
+                  <input type="text" id="tj-scenario-plan" class="cf-input" placeholder="Misal: Tunggu pantul di PRZ saat Time Support 9 Des, hold ke TP..." oninput="TradeMasterContrarian.savePrecheckDraft()">
+                </div>
+                <div>
+                  <label for="tj-scenario-invalidation" class="cf-field-label danger">🚫 Skenario Batal / Invalidasi (Wajib Cut)</label>
+                  <input type="text" id="tj-scenario-invalidation" class="cf-input danger" placeholder="Misal: Batal jika candle 4H tutup melewati SL (no average down)" oninput="TradeMasterContrarian.savePrecheckDraft()">
+                </div>
+              </div>
+
+              <div class="cf-action-bar">
+                <input type="text" id="tj-quick-note" class="cf-input" style="flex: 1 1 200px;" placeholder="Catatan tambahan (opsional, misal: Funding negatif)" oninput="TradeMasterContrarian.savePrecheckDraft()">
+                <div class="cf-btn-group">
+                  <button type="button" id="cf-log-btn" onclick="TradeMasterContrarian.logCurrentToJournal()" class="cf-btn-primary">📒 Catat ke Journal</button>
+                  <button type="button" onclick="TradeMasterContrarian.createAlertFromCalculator()" class="cf-btn-emerald">🔔 Pasang Alert</button>
+                  <button type="button" onclick="TradeMasterContrarian.sendPlanToTelegram()" class="cf-btn-sky">✈️ Kirim Plan TG</button>
                 </div>
               </div>
             </div>
@@ -2583,13 +2648,13 @@
   </nav>
 
   <!-- Critical Boot Scripts Only (Non-Blocking defer; heavy charts & modules lazy-loaded on tab visit) -->
-  <script src="src/js/api.js?v=10.18" defer></script>
-  <script src="src/js/macro-news.js?v=10.18" defer></script>
+  <script src="src/js/api.js?v=10.19" defer></script>
+  <script src="src/js/macro-news.js?v=10.19" defer></script>
 
   <!-- Self-Contained Inline Telegram Controller, Lazy Module Loader & Bulletproof Navigator -->
   <script>
     (function() {
-      const TM_CACHE_VERSION = '10.18';
+      const TM_CACHE_VERSION = '10.19';
       const TM_BOOT_T0 = performance.now();
       window.__tmBootMetrics = {
         version: 'v' + TM_CACHE_VERSION,
@@ -3897,6 +3962,7 @@
             shift: localStorage.getItem('trademaster_ai_shift_v1') || '',
             idxPrices: localStorage.getItem('trademaster_idx_custom_prices') || '',
             journal: localStorage.getItem('trademaster_trading_journal_v1') || '',
+            preorderPlan: localStorage.getItem('trademaster_precheck_draft_v1') || '',
             portfolio: localStorage.getItem('trademaster_personal_portfolio_v1') || '',
             portfolioFx: localStorage.getItem('trademaster_portfolio_usdidr_v1') || ''
           };
@@ -3928,7 +3994,7 @@
             throw new Error('Format harus diawali TM-SYNC: atau file JSON TradeMaster');
           }
 
-          const knownKeys = ['tg', 'gemKey', 'gemMod', 'ghPat', 'alerts', 'autoCore4', 'core4Calib', 'whales', 'autoTg', 'shift', 'idxPrices', 'journal', 'portfolio', 'portfolioFx'];
+          const knownKeys = ['tg', 'gemKey', 'gemMod', 'ghPat', 'alerts', 'autoCore4', 'core4Calib', 'whales', 'autoTg', 'shift', 'idxPrices', 'journal', 'preorderPlan', 'portfolio', 'portfolioFx'];
           if (!payload || typeof payload !== 'object' || !knownKeys.some(k => k in payload)) {
             throw new Error('Isi kode/file pengaturan TradeMaster tidak valid');
           }
@@ -3945,6 +4011,7 @@
           if (payload.shift) localStorage.setItem('trademaster_ai_shift_v1', payload.shift);
           if (payload.idxPrices) localStorage.setItem('trademaster_idx_custom_prices', payload.idxPrices);
           if (payload.journal) localStorage.setItem('trademaster_trading_journal_v1', payload.journal);
+          if (payload.preorderPlan) localStorage.setItem('trademaster_preorder_plan_v1', payload.preorderPlan);
           if (payload.portfolio) localStorage.setItem('trademaster_personal_portfolio_v1', payload.portfolio);
           if (payload.portfolioFx) localStorage.setItem('trademaster_portfolio_usdidr_v1', payload.portfolioFx);
 
@@ -4283,13 +4350,91 @@
           });
         }
 
-        // Register PWA Service Worker for Android App Installability
-        if ('serviceWorker' in navigator) {
-          navigator.serviceWorker.register('./sw.js').catch((err) => {
-            console.warn('SW registration skipped:', err);
-          });
-        }
+        // Register PWA Service Worker with Instant Auto-Update (No Hard-Refresh Needed)
+        initServiceWorkerAutoUpdate();
       });
+
+      function initServiceWorkerAutoUpdate() {
+        if (!('serviceWorker' in navigator)) return;
+
+        const SW_RELOAD_TS_KEY = 'tm_sw_last_reload_at';
+        let hasActiveController = Boolean(navigator.serviceWorker.controller);
+        let isReloadingForSw = false;
+        let lastUpdateCheckAt = 0;
+
+        function triggerSeamlessSwReload(newVersion) {
+          if (isReloadingForSw) return;
+          try {
+            const lastTs = Number(sessionStorage.getItem(SW_RELOAD_TS_KEY) || '0');
+            if (Date.now() - lastTs < 10000) {
+              showToast(`✨ Versi baru${newVersion ? ' v' + newVersion : ''} sudah aktif.`);
+              return;
+            }
+            sessionStorage.setItem(SW_RELOAD_TS_KEY, String(Date.now()));
+          } catch (e) {}
+          isReloadingForSw = true;
+          showToast(`🚀 Update TradeMaster${newVersion ? ' v' + newVersion : ''} aktif! Memuat tampilan terbaru...`);
+          setTimeout(() => {
+            window.location.reload();
+          }, 220);
+        }
+
+        function activateWaitingWorker(worker) {
+          if (!worker) return;
+          try {
+            worker.postMessage({ type: 'SKIP_WAITING' });
+          } catch (e) {}
+        }
+
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!hasActiveController) {
+            hasActiveController = true;
+            return;
+          }
+          triggerSeamlessSwReload();
+        });
+
+        navigator.serviceWorker.addEventListener('message', (event) => {
+          const data = event.data || {};
+          if (data.type === 'SW_ACTIVATED' && data.version) {
+            window.__tmActiveSwVersion = data.version;
+            if (data.version !== TM_CACHE_VERSION) {
+              triggerSeamlessSwReload(data.version);
+            }
+          }
+        });
+
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+          if (reg.waiting) {
+            activateWaitingWorker(reg.waiting);
+          }
+
+          reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                activateWaitingWorker(newWorker);
+              }
+            });
+          });
+
+          const checkSwUpdate = (force) => {
+            const now = Date.now();
+            if (!force && now - lastUpdateCheckAt < 20000) return;
+            lastUpdateCheckAt = now;
+            reg.update().catch(() => {});
+          };
+
+          checkSwUpdate(true);
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') checkSwUpdate(false);
+          });
+          window.addEventListener('online', () => checkSwUpdate(true));
+        }).catch((err) => {
+          console.warn('SW registration skipped:', err);
+        });
+      }
 
       // Native Android PWA Install Prompt Handler
       let deferredInstallPrompt = null;
