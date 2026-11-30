@@ -775,20 +775,24 @@ window.TradeMasterContrarian = (function () {
       return;
     }
 
-    const score = getConfluenceScore();
-    if (score < 4) {
-      const ok = confirm(`⚠️ Baru ${score}/4 syarat konfluensi terpenuhi. Setup ini masih berisiko FOMO.\n\nTetap catat ke Trading Journal?`);
-      if (!ok) return;
-    }
-
-    const tp = dir === 'LONG' ? entry + (dist * rrr) : Math.max(0, entry - (dist * rrr));
-    const riskUsd = capital * (riskPct / 100);
     const planEl = document.getElementById('tj-scenario-plan');
     const invEl = document.getElementById('tj-scenario-invalidation');
     const noteEl = document.getElementById('tj-quick-note');
     const scenarioPlan = planEl ? planEl.value.trim() : '';
     const scenarioInvalidation = invEl ? invEl.value.trim() : '';
     const note = noteEl ? noteEl.value.trim() : '';
+
+    const score = getConfluenceScore();
+    if (score < 4 || !scenarioInvalidation) {
+      const reasons = [];
+      if (score < 4) reasons.push(`• Baru ${score}/4 syarat konfluensi terpenuhi (berisiko FOMO).`);
+      if (!scenarioInvalidation) reasons.push('• Skenario Batal / Invalidasi (batas cut loss) belum ditulis.');
+      const ok = confirm(`⚠️ Anti-FOMO Guard:\n${reasons.join('\n')}\n\nTetap catat order ini ke Trading Journal?`);
+      if (!ok) return;
+    }
+
+    const tp = dir === 'LONG' ? entry + (dist * rrr) : Math.max(0, entry - (dist * rrr));
+    const riskUsd = capital * (riskPct / 100);
 
     const entries = loadJournal();
     entries.unshift({

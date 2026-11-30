@@ -18,7 +18,6 @@ window.TradeMasterWarRoom = (function() {
   const STORAGE_MIGRATE_V1016 = 'trademaster_migrated_v10_16';
   const STORAGE_MIGRATE_V1017 = 'trademaster_migrated_v10_17b';
   const STORAGE_MIGRATE_V1019 = 'trademaster_migrated_v10_19';
-  const STORAGE_MIGRATE_V1019 = 'trademaster_migrated_v10_19';
   const STORAGE_OFFICE_COMMS_KEY = 'trademaster_office_comms_v1';
   const STORAGE_EXPLORED_IDEAS_KEY = 'trademaster_explored_ideas_v1';
   let shiftConfig = { enabled: true, startHour: 8, endHour: 21, intervalMin: 60, lastAutoThinkAt: 0, usedIdeaTitles: [] };
@@ -29,7 +28,7 @@ window.TradeMasterWarRoom = (function() {
   let officeComms = [];
   let exploredIdeas = [];
   let showIdeasStrip = true;
-  const TM_APP_VERSION = 'v10.19';
+  const TM_APP_VERSION = 'v10.20';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let lastGeminiError = '';
 
@@ -160,7 +159,7 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '7/7 Modul Aktif',
-    pwaVersion: 'v10.19 (SW Auto-Activate Tanpa Hard-Refresh · Android <0.5s)',
+    pwaVersion: 'v10.20 (Checklist Konfluensi 4-Syarat · SW Auto-Activate · Android <0.5s)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -171,8 +170,8 @@ window.TradeMasterWarRoom = (function() {
     sentiment: { ok: false, label: 'Mengecek Sentimen...', detail: 'Fear & Greed + BTC Dominance' },
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
-    modules: { ok: true, label: '7/7 Modul Lazy-Load + Portfolio & TG Queue', detail: 'Chart & Tabel Lazy · Portfolio Crypto+BEI · Proteksi 429' },
-    cache: { ok: true, label: 'PWA v10.19 Auto-Update Aktif', detail: 'SW Auto-Activate Tanpa Hard-Refresh · Non-Binance' }
+    modules: { ok: true, label: '7/7 Modul + Checklist Anti-FOMO & Portfolio', detail: 'Checklist 4-Syarat + Skenario · Portfolio Crypto+BEI · Proteksi 429' },
+    cache: { ok: true, label: 'PWA v10.20 Auto-Update Aktif', detail: 'SW Auto-Activate Tanpa Hard-Refresh · Non-Binance' }
   };
 
   // ==================== VIRTUAL OFFICE HQ FLOORPLAN SIMULATION STATE (840x410) ====================
@@ -495,6 +494,30 @@ window.TradeMasterWarRoom = (function() {
       }
     } catch (e) {}
 
+    // One-time v10.19 backlog sync (Pre-Order Confluence Checklist & Scenario Notes + SW Auto-Activate)
+    try {
+      if (localStorage.getItem(STORAGE_MIGRATE_V1019) !== 'done') {
+        let changed19 = false;
+        tasks.forEach(t => {
+          if (!t) return;
+          const q = String(t.title || '').toLowerCase();
+          if (t.status !== 'DONE' && (q.includes('catatan skenario') || q.includes('checklist konfluensi') || q.includes('service worker') || q.includes('hard-refresh'))) {
+            t.status = 'DONE';
+            t.isExecuting = false;
+            t.completedAt = '30 Nov 2026';
+            if (q.includes('service worker') || q.includes('hard-refresh')) {
+              t.result = 'Selesai di v10.19: Service Worker sw.js auto-activate tanpa hard-refresh (SKIP_WAITING + controllerchange reload seamless).';
+            } else {
+              t.result = 'Selesai di v10.19: Checklist Konfluensi 4-Syarat (Tren, PRZ, Time Support, RRR) + Catatan Skenario & Batas Batal aktif di Crypto Analysis sebelum eksekusi order / catat ke Trading Journal.';
+            }
+            changed19 = true;
+          }
+        });
+        localStorage.setItem(STORAGE_MIGRATE_V1019, 'done');
+        if (changed19) saveState();
+      }
+    } catch (e) {}
+
     ensureSeedChats();
   }
 
@@ -529,7 +552,9 @@ window.TradeMasterWarRoom = (function() {
       targetFiles.push('src/js/warroom.js');
     }
     if (q.includes('news') || q.includes('berita') || q.includes('makro') || q.includes('market hub')) targetFiles.push('src/js/macro-news.js');
-    if (q.includes('combo') || q.includes('arist') || q.includes('contrarian')) targetFiles.push('src/js/contrarian.js');
+    if (q.includes('combo') || q.includes('arist') || q.includes('contrarian') || q.includes('skenario') || q.includes('checklist') || q.includes('konfluensi') || q.includes('journal') || q.includes('rrr') || q.includes('order')) {
+      targetFiles.push('src/js/contrarian.js', 'index.html', 'src/styles/main.css');
+    }
     if (q.includes('cycle') || q.includes('halving') || q.includes('4-year')) targetFiles.push('src/js/cycle.js');
     if (q.includes('whale') || q.includes('long') || q.includes('short')) targetFiles.push('src/js/whale-radar.js');
     if (q.includes('ihsg') || q.includes('saham') || q.includes('bei') || q.includes('bbri') || q.includes('bbca')) targetFiles.push('src/js/idx-astronacci.js');
@@ -1026,7 +1051,7 @@ window.TradeMasterWarRoom = (function() {
         { title: 'Tambahkan mode Ringkasan Pagi 1-Layar (Morning Briefing Card) di halaman utama', reason: 'Memungkinkan user melihat bias BTC, HYPE, TAO, Gold, dan IHSG dalam 5 detik di HP.' },
         { title: 'Tambahkan indikator perbandingan kinerja 7 hari antar 4 aset inti (Relative Strength)', reason: 'Memudahkan melihat aset mana yang paling kuat memimpin tren minggu ini.' },
         { title: 'Sempurnakan kartu Whale Radar dengan filter khusus koin watchlist (BTC/HYPE/TAO)', reason: 'Supaya sinyal paus yang tampil langsung bisa dieksekusi untuk koin yang dipantau user.' },
-        { title: 'Tambahkan fitur Catatan Skenario & Checklist Konfluensi sebelum eksekusi order', reason: 'Mengurangi FOMO dengan checklist 4 syarat wajib (Tren, PRZ, Time Support, RRR).' },
+        { title: 'Tambahkan simulasi Stress-Test Risiko Beruntun (5–10x SL) pada Kalkulator RRR', reason: 'Mengukur dampak drawdown berturut-turut terhadap modal sebelum menaikkan ukuran posisi.' },
         { title: 'Tambahkan riwayat notifikasi Telegram & log Price Alert yang sudah terpicu', reason: 'Agar user bisa melacak alert mana yang berhasil mengenai target harga.' }
       ],
       engineer: [
