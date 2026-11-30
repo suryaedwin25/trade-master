@@ -25,7 +25,7 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=10.20">
+  <link rel="stylesheet" href="src/styles/main.css?v=10.21">
 </head>
 <body>
   <div class="app-container">
@@ -2648,13 +2648,13 @@
   </nav>
 
   <!-- Critical Boot Scripts Only (Non-Blocking defer; heavy charts & modules lazy-loaded on tab visit) -->
-  <script src="src/js/api.js?v=10.20" defer></script>
-  <script src="src/js/macro-news.js?v=10.20" defer></script>
+  <script src="src/js/api.js?v=10.21" defer></script>
+  <script src="src/js/macro-news.js?v=10.21" defer></script>
 
   <!-- Self-Contained Inline Telegram Controller, Lazy Module Loader & Bulletproof Navigator -->
   <script>
     (function() {
-      const TM_CACHE_VERSION = '10.20';
+      const TM_CACHE_VERSION = '10.21';
       const TM_BOOT_T0 = performance.now();
       window.__tmBootMetrics = {
         version: 'v' + TM_CACHE_VERSION,
@@ -4123,7 +4123,7 @@
         exportSyncFile(msgId = 'tm-sync-status-msg') {
           const fileObj = {
             app: 'TradeMaster',
-            version: 'v10.13',
+            version: 'v' + TM_CACHE_VERSION,
             exportedAt: new Date().toISOString(),
             syncCode: this.exportSyncCode(),
             payload: this.buildSyncPayload()
@@ -4355,28 +4355,54 @@
       });
 
       function initServiceWorkerAutoUpdate() {
+        window.__tmSwState = {
+          pageVersion: TM_CACHE_VERSION,
+          swVersion: null,
+          status: ('serviceWorker' in navigator) ? 'checking' : 'unsupported',
+          lastCheckedAt: Date.now()
+        };
+
         if (!('serviceWorker' in navigator)) return;
 
-        const SW_RELOAD_TS_KEY = 'tm_sw_last_reload_at';
+        const SW_RELOAD_META_KEY = 'tm_sw_reload_meta_v1';
         let hasActiveController = Boolean(navigator.serviceWorker.controller);
         let isReloadingForSw = false;
         let lastUpdateCheckAt = 0;
+        let swRegistration = null;
+        let pendingControllerReloadTimer = null;
+
+        function emitSwStatus(extra = {}) {
+          window.__tmSwState = {
+            ...window.__tmSwState,
+            ...extra,
+            pageVersion: TM_CACHE_VERSION
+          };
+          try {
+            window.dispatchEvent(new CustomEvent('trademaster:sw-status', { detail: window.__tmSwState }));
+          } catch (e) {}
+        }
 
         function triggerSeamlessSwReload(newVersion) {
           if (isReloadingForSw) return;
+          const targetVer = String(newVersion || '');
           try {
-            const lastTs = Number(sessionStorage.getItem(SW_RELOAD_TS_KEY) || '0');
-            if (Date.now() - lastTs < 10000) {
-              showToast(`✨ Versi baru${newVersion ? ' v' + newVersion : ''} sudah aktif.`);
-              return;
+            const rawMeta = sessionStorage.getItem(SW_RELOAD_META_KEY);
+            if (rawMeta) {
+              const meta = JSON.parse(rawMeta);
+              if (meta && meta.version === targetVer && Date.now() - Number(meta.at || 0) < 15000) {
+                emitSwStatus({ status: 'synced', swVersion: targetVer || window.__tmSwState.swVersion });
+                showToast(`✨ Versi baru${targetVer ? ' v' + targetVer : ''} sudah aktif.`);
+                return;
+              }
             }
-            sessionStorage.setItem(SW_RELOAD_TS_KEY, String(Date.now()));
+            sessionStorage.setItem(SW_RELOAD_META_KEY, JSON.stringify({ version: targetVer, at: Date.now() }));
           } catch (e) {}
           isReloadingForSw = true;
-          showToast(`🚀 Update TradeMaster${newVersion ? ' v' + newVersion : ''} aktif! Memuat tampilan terbaru...`);
+          emitSwStatus({ status: 'reloading', swVersion: targetVer || window.__tmSwState.swVersion });
+          showToast(`🚀 Update TradeMaster${targetVer ? ' v' + targetVer : ''} aktif! Memuat tampilan terbaru...`);
           setTimeout(() => {
             window.location.reload();
-          }, 220);
+          }, 180);
         }
 
         function activateWaitingWorker(worker) {
@@ -4386,52 +4412,127 @@
           } catch (e) {}
         }
 
+        function watchInstallingWorker(worker) {
+          if (!worker || worker.__tmWatched) return;
+          worker.__tmWatched = true;
+          worker.addEventListener('statechange', () => {
+            if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+              activateWaitingWorker(worker);
+            }
+          });
+        }
+
+        function queryControllerVersion(worker) {
+          const target = worker || navigator.serviceWorker.controller || (swRegistration && swRegistration.active);
+          if (!target) return;
+          try {
+            target.postMessage({ type: 'GET_SW_VERSION' });
+          } catch (e) {}
+        }
+
+        function handleSwVersionPayload(data) {
+          if (!data || !data.version) return;
+          window.__tmActiveSwVersion = data.version;
+          const isSynced = data.version === TM_CACHE_VERSION;
+          emitSwStatus({
+            swVersion: data.version,
+            status: isSynced ? 'synced' : 'updating'
+          });
+          if (pendingControllerReloadTimer) {
+            clearTimeout(pendingControllerReloadTimer);
+            pendingControllerReloadTimer = null;
+          }
+          if (!isSynced) {
+            triggerSeamlessSwReload(data.version);
+          }
+        }
+
         navigator.serviceWorker.addEventListener('controllerchange', () => {
           if (!hasActiveController) {
             hasActiveController = true;
+            queryControllerVersion();
             return;
           }
-          triggerSeamlessSwReload();
+          queryControllerVersion();
+          if (pendingControllerReloadTimer) clearTimeout(pendingControllerReloadTimer);
+          pendingControllerReloadTimer = setTimeout(() => {
+            if (!window.__tmActiveSwVersion || window.__tmActiveSwVersion !== TM_CACHE_VERSION) {
+              triggerSeamlessSwReload(window.__tmActiveSwVersion || '');
+            }
+          }, 260);
         });
 
         navigator.serviceWorker.addEventListener('message', (event) => {
           const data = event.data || {};
-          if (data.type === 'SW_ACTIVATED' && data.version) {
-            window.__tmActiveSwVersion = data.version;
-            if (data.version !== TM_CACHE_VERSION) {
-              triggerSeamlessSwReload(data.version);
-            }
+          if (data.type === 'SW_ACTIVATED' || data.type === 'SW_VERSION') {
+            handleSwVersionPayload(data);
           }
         });
 
-        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
-          if (reg.waiting) {
-            activateWaitingWorker(reg.waiting);
+        const checkSwUpdate = async (force = false, manual = false) => {
+          const now = Date.now();
+          if (!force && !manual && now - lastUpdateCheckAt < 15000) return false;
+          lastUpdateCheckAt = now;
+          emitSwStatus({ lastCheckedAt: now, status: 'checking' });
+          queryControllerVersion();
+          if (!swRegistration) return false;
+          try {
+            await swRegistration.update();
+            if (swRegistration.waiting) {
+              activateWaitingWorker(swRegistration.waiting);
+              return true;
+            }
+            if (swRegistration.installing) {
+              watchInstallingWorker(swRegistration.installing);
+              return true;
+            }
+            if (manual) {
+              showToast(`✨ TradeMaster <b>v${TM_CACHE_VERSION}</b> sudah versi terbaru!`);
+            }
+            return false;
+          } catch (e) {
+            if (manual) {
+              showToast('⚠️ Gagal mengecek update SW (cek koneksi internet).');
+            }
+            return false;
           }
+        };
+
+        window.checkTradeMasterUpdate = (manual = true) => checkSwUpdate(true, manual);
+
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+          swRegistration = reg;
+          if (reg.waiting) activateWaitingWorker(reg.waiting);
+          if (reg.installing) watchInstallingWorker(reg.installing);
+          if (reg.active) queryControllerVersion(reg.active);
 
           reg.addEventListener('updatefound', () => {
-            const newWorker = reg.installing;
-            if (!newWorker) return;
-            newWorker.addEventListener('statechange', () => {
-              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                activateWaitingWorker(newWorker);
-              }
-            });
+            watchInstallingWorker(reg.installing);
           });
 
-          const checkSwUpdate = (force) => {
-            const now = Date.now();
-            if (!force && now - lastUpdateCheckAt < 20000) return;
-            lastUpdateCheckAt = now;
-            reg.update().catch(() => {});
-          };
+          checkSwUpdate(true, false);
 
-          checkSwUpdate(true);
           document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') checkSwUpdate(false);
+            if (document.visibilityState === 'visible') {
+              queryControllerVersion();
+              checkSwUpdate(false, false);
+            }
           });
-          window.addEventListener('online', () => checkSwUpdate(true));
+          window.addEventListener('pageshow', (e) => {
+            if (e && e.persisted) {
+              queryControllerVersion();
+              checkSwUpdate(true, false);
+            }
+          });
+          window.addEventListener('focus', () => checkSwUpdate(false, false));
+          window.addEventListener('online', () => checkSwUpdate(true, false));
+          setInterval(() => {
+            if (document.visibilityState === 'visible') {
+              checkSwUpdate(false, false);
+            }
+          }, 180000);
         }).catch((err) => {
+          emitSwStatus({ status: 'error' });
           console.warn('SW registration skipped:', err);
         });
       }

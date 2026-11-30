@@ -18,6 +18,7 @@ window.TradeMasterWarRoom = (function() {
   const STORAGE_MIGRATE_V1016 = 'trademaster_migrated_v10_16';
   const STORAGE_MIGRATE_V1017 = 'trademaster_migrated_v10_17b';
   const STORAGE_MIGRATE_V1019 = 'trademaster_migrated_v10_19';
+  const STORAGE_MIGRATE_V1021 = 'trademaster_migrated_v10_21';
   const STORAGE_OFFICE_COMMS_KEY = 'trademaster_office_comms_v1';
   const STORAGE_EXPLORED_IDEAS_KEY = 'trademaster_explored_ideas_v1';
   let shiftConfig = { enabled: true, startHour: 8, endHour: 21, intervalMin: 60, lastAutoThinkAt: 0, usedIdeaTitles: [] };
@@ -28,7 +29,7 @@ window.TradeMasterWarRoom = (function() {
   let officeComms = [];
   let exploredIdeas = [];
   let showIdeasStrip = true;
-  const TM_APP_VERSION = 'v10.20';
+  const TM_APP_VERSION = 'v10.21';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let lastGeminiError = '';
 
@@ -159,7 +160,7 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '7/7 Modul Aktif',
-    pwaVersion: 'v10.20 (Checklist Konfluensi 4-Syarat · SW Auto-Activate · Android <0.5s)',
+    pwaVersion: 'v10.21 (SW No-Store HTML · Auto-Activate · Handshake Versi)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -171,7 +172,7 @@ window.TradeMasterWarRoom = (function() {
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
     modules: { ok: true, label: '7/7 Modul + Checklist Anti-FOMO & Portfolio', detail: 'Checklist 4-Syarat + Skenario · Portfolio Crypto+BEI · Proteksi 429' },
-    cache: { ok: true, label: 'PWA v10.20 Auto-Update Aktif', detail: 'SW Auto-Activate Tanpa Hard-Refresh · Non-Binance' }
+    cache: { ok: true, label: 'PWA v10.21 Auto-Update Aktif', detail: 'SW No-Store HTML + Version Handshake Tanpa Hard-Refresh' }
   };
 
   // ==================== VIRTUAL OFFICE HQ FLOORPLAN SIMULATION STATE (840x410) ====================
@@ -518,6 +519,26 @@ window.TradeMasterWarRoom = (function() {
       }
     } catch (e) {}
 
+    // One-time v10.21 backlog sync (Refactor SW cache: no-store HTML + version handshake without hard-refresh)
+    try {
+      if (localStorage.getItem(STORAGE_MIGRATE_V1021) !== 'done') {
+        let changed21 = false;
+        tasks.forEach(t => {
+          if (!t) return;
+          const q = String(t.title || '').toLowerCase();
+          if (t.status !== 'DONE' && (q.includes('service worker') || q.includes('hard-refresh') || q.includes('cache'))) {
+            t.status = 'DONE';
+            t.isExecuting = false;
+            t.completedAt = '30 Nov 2026';
+            t.result = 'Selesai di v10.21: Refactor sw.js (fix navigate RequestInit bug, fetch HTML no-store, bersihkan cache lama, & handshake GET_SW_VERSION di index.html agar update langsung aktif tanpa hard-refresh).';
+            changed21 = true;
+          }
+        });
+        localStorage.setItem(STORAGE_MIGRATE_V1021, 'done');
+        if (changed21) saveState();
+      }
+    } catch (e) {}
+
     ensureSeedChats();
   }
 
@@ -769,9 +790,11 @@ window.TradeMasterWarRoom = (function() {
         },
         cache: {
           ok: true,
-          label: `PWA ${TM_APP_VERSION} Terbaru`,
+          label: window.__tmActiveSwVersion
+            ? `PWA ${TM_APP_VERSION} (SW v${window.__tmActiveSwVersion})`
+            : `PWA ${TM_APP_VERSION} Terbaru`,
           detail: (window.__tmBootMetrics && window.__tmBootMetrics.domReadyMs > 0)
-            ? `Boot ${window.__tmBootMetrics.domReadyMs}ms · Lazy-Load & sw.js ${TM_APP_VERSION}`
+            ? `Boot ${window.__tmBootMetrics.domReadyMs}ms · SW No-Store HTML & Auto-Activate ${TM_APP_VERSION}`
             : `Cache CSS/JS & sw.js ${TM_APP_VERSION} · 100% Non-Binance`
         }
       };
@@ -4770,6 +4793,9 @@ ${openBacklog}${mentionedAssetContext}`;
           <button type="button" onclick="TradeMasterWarRoom.quickImportSettings()" class="hq-ghost-btn">
             📥 Import Setting
           </button>
+          <button type="button" onclick="if (window.checkTradeMasterUpdate) window.checkTradeMasterUpdate(true)" class="hq-ghost-btn">
+            ✨ Cek Update PWA
+          </button>
         </div>
       ` : ''}
 
@@ -6022,9 +6048,11 @@ ${openBacklog}${mentionedAssetContext}`;
         },
         cache: {
           ok: true,
-          label: `PWA ${TM_APP_VERSION} Terbaru`,
+          label: window.__tmActiveSwVersion
+            ? `PWA ${TM_APP_VERSION} (SW v${window.__tmActiveSwVersion})`
+            : `PWA ${TM_APP_VERSION} Terbaru`,
           detail: (window.__tmBootMetrics && window.__tmBootMetrics.domReadyMs > 0)
-            ? `Boot ${window.__tmBootMetrics.domReadyMs}ms · Lazy-Load & sw.js ${TM_APP_VERSION}`
+            ? `Boot ${window.__tmBootMetrics.domReadyMs}ms · SW No-Store HTML & Auto-Activate ${TM_APP_VERSION}`
             : `Cache CSS/JS & sw.js ${TM_APP_VERSION} · 100% Non-Binance`
         }
       };

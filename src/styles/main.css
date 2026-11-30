@@ -1056,6 +1056,9 @@ table tbody tr:hover {
     bottom: calc(74px + env(safe-area-inset-bottom, 0px));
     right: 12px;
     left: 12px;
+    max-width: calc(100vw - 24px);
+    box-sizing: border-box;
+    word-break: break-word;
   }
 }
 
@@ -3623,15 +3626,17 @@ tr:hover td {
   position: fixed;
   bottom: 24px;
   right: 24px;
+  max-width: min(420px, calc(100vw - 48px));
   z-index: 100000;
   background: #ffffff;
   color: #0f172a;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #cbd5e1;
   padding: 12px 18px;
   border-radius: 12px;
   box-shadow: var(--shadow-md);
   font-size: 0.86rem;
   font-weight: 600;
+  line-height: 1.4;
   display: flex;
   align-items: center;
   gap: 10px;
