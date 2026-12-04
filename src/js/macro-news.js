@@ -4,8 +4,11 @@
 window.TradeMasterMacroNews = (function() {
   let activeFilter = 'ALL';
   let cachedNews = [];
+  let core4RsData = null;
+  let core4RsMode = 'RET7D'; // 'RET7D' | 'VS_BTC'
+  let core4RsLoading = false;
   let state = {
-    btcPrice: 58900,
+    btcPrice: 52024,
     btcChange: -1.42,
     ethPrice: 1645,
     ethChange: -1.85,
@@ -283,6 +286,7 @@ window.TradeMasterMacroNews = (function() {
     const isBtcEtf = /(etf|blackrock|ibit|fidelity|fbtc|grayscale|bitcoin|btc|halving|microstrategy|strategy|treasury|institutional)/.test(text);
     const isMacro = /(fed|fomc|powell|cpi|pce|inflation|inflasi|rate|dxy|dollar|yield|treasury|nfp|payroll|m2|liquidity|recession|tariff|geopolit|war|oil|gold|ecb|boj|pboc|gdp|sec|congress|regulation)/.test(text);
     const isAltDefi = /(ethereum|eth|solana|sol|defi|layer-2|l2|arbitrum|base|dex|tvl|staking|altcoin|xrp|sui|avax|meme|stablecoin|nft|web3|ai token)/.test(text);
+    const isWatchlistCore = /(bitcoin|\bbtc\b|hyperliquid|\bhype\b|bittensor|\btao\b|\bgold\b|\bpaxg\b|\bxaut\b|\bemas\b|\bihsg\b|\bbbca\b|\bbbri\b|\bbmri\b)/.test(text);
 
     const bullHits = (text.match(/(inflow|surge|rally|bull|soar|approve|approval|cut|easing|expansion|adopt|accumulat|record high|ath|breakout|positive|lift|boost|rebound|institutional|clarity|framework|staking|grow|gain|peak)/g) || []).length;
     const bearHits = (text.match(/(outflow|crash|plunge|dump|bear|hack|exploit|ban|lawsuit|sue|hawkish|hike|recession|liquidat|selloff|sell-off|drop|fall|fear|slump|tariff|sanction|crackdown|warning|risk)/g) || []).length;
@@ -350,6 +354,7 @@ window.TradeMasterMacroNews = (function() {
       isBtcEtf,
       isMacro,
       isAltDefi,
+      isWatchlistCore,
       categoryLabel,
       impactId
     };
@@ -437,6 +442,7 @@ window.TradeMasterMacroNews = (function() {
     const classified = sourceList.map(classifyNews);
 
     return classified.filter(item => {
+      if (activeFilter === 'WATCHLIST') return item.isWatchlistCore;
       if (activeFilter === 'HIGH') return item.isHighImpact;
       if (activeFilter === 'BTC_ETF') return item.isBtcEtf;
       if (activeFilter === 'MACRO') return item.isMacro;
@@ -728,9 +734,225 @@ window.TradeMasterMacroNews = (function() {
     renderHeroAndNews();
   }
 
+  function formatCorePrice(val) {
+    if (!isFinite(val) || val <= 0) return '—';
+    if (val >= 1000) return '$' + Math.round(val).toLocaleString('en-US');
+    if (val >= 10) return '$' + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return '$' + val.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 4 });
+  }
+
+  function buildMiniSparklineSvg(points, isUp) {
+    if (!Array.isArray(points) || points.length < 2) {
+      return '<svg width="54" height="18" viewBox="0 0 54 18" aria-hidden="true"><line x1="2" y1="9" x2="52" y2="9" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="2 2"/></svg>';
+    }
+    const min = Math.min(...points);
+    const max = Math.max(...points);
+    const range = max - min || 1;
+    const w = 54;
+    const h = 18;
+    const pad = 2.5;
+    const coords = points.map((v, i) => {
+      const x = pad + (i / (points.length - 1)) * (w - pad * 2);
+      const y = (h - pad) - ((v - min) / range) * (h - pad * 2);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    });
+    const last = coords[coords.length - 1].split(',');
+    const stroke = isUp ? '#059669' : '#e11d48';
+    return `<svg width="54" height="18" viewBox="0 0 54 18" aria-hidden="true"><polyline fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${coords.join(' ')}"/><circle cx="${last[0]}" cy="${last[1]}" r="2.2" fill="${stroke}"/></svg>`;
+  }
+
+  function renderCore4RelativeStrengthAll() {
+    ['macro-news-core4-rs', 'contrarian-core4-rs'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) renderCore4RelativeStrengthInto(el);
+    });
+  }
+
+  function renderCore4RelativeStrengthInto(el) {
+    if (!el) return;
+    const fmtPct = (v) => `${v >= 0 ? '+' : ''}${Number(v || 0).toFixed(1)}%`;
+
+    if (!core4RsData || !Array.isArray(core4RsData.items)) {
+      const placeholders = [
+        { sym: 'BTC', icon: '₿', label: 'BTC' },
+        { sym: 'HYPE', icon: '⚡', label: 'HYPE' },
+        { sym: 'TAO', icon: '🧠', label: 'TAO' },
+        { sym: 'PAXG', icon: '🥇', label: 'Gold' }
+      ];
+      el.innerHTML = `
+        <div class="card tm-rs-card">
+          <div class="tm-rs-head">
+            <div>
+              <h3 class="tm-rs-title">🏆 Kekuatan Relatif 7 Hari — 4 Aset Inti (Relative Strength)</h3>
+              <p class="tm-rs-sub">Menghitung perbandingan performa 7 hari live (OKX / Hyperliquid)...</p>
+            </div>
+          </div>
+          <div class="tm-rs-grid">
+            ${placeholders.map((p, i) => `
+              <div class="tm-rs-tile">
+                <div class="tm-rs-tile-top">
+                  <span class="tm-rs-rank">#${i + 1}</span>
+                  <span class="tm-rs-asset">${p.icon} ${p.label}</span>
+                </div>
+                <div class="tm-rs-metric" style="color: var(--text-muted);">Memuat...</div>
+                <div class="tm-rs-bar-track"><div class="tm-rs-bar-fill" style="width: 35%; background: #cbd5e1;"></div></div>
+                <div class="tm-rs-tile-foot"><span>7H Candle Live</span><span>—</span></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    const data = core4RsData;
+    const isVsBtc = core4RsMode === 'VS_BTC';
+    const items = data.items;
+    const leader = data.leader || items[0];
+
+    el.innerHTML = `
+      <div class="card tm-rs-card">
+        <div class="tm-rs-head">
+          <div style="min-width: 0;">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <h3 class="tm-rs-title">🏆 Kekuatan Relatif 7 Hari — 4 Aset Inti</h3>
+              <span class="tm-badge ${leader.ret7d >= 0 ? 'tm-badge-bull' : 'tm-badge-warn'}" style="font-size: 0.68rem;">
+                👑 Leader: ${escapeHtml(leader.shortLabel)} (${fmtPct(leader.ret7d)})
+              </span>
+              <span class="tm-badge ${data.isLive ? 'tm-badge-info' : 'tm-badge-warn'}" style="font-size: 0.65rem;">
+                ${data.isLive ? 'LIVE OKX/HL' : 'ESTIMASI'}
+              </span>
+            </div>
+            <p class="tm-rs-sub">
+              Perbandingan kinerja 7 hari antar <b>BTC, HYPE, TAO &amp; Gold (PAXG)</b> untuk melihat pemimpin tren minggu ini.
+            </p>
+          </div>
+          <div class="tm-rs-controls">
+            <button type="button" onclick="TradeMasterMacroNews.setCore4RsMode('RET7D')" class="tm-pill-btn ${!isVsBtc ? 'active' : ''}" style="height: 29px; font-size: 0.71rem; padding: 0 10px;">
+              📊 % 7 Hari
+            </button>
+            <button type="button" onclick="TradeMasterMacroNews.setCore4RsMode('VS_BTC')" class="tm-pill-btn ${isVsBtc ? 'active' : ''}" style="height: 29px; font-size: 0.71rem; padding: 0 10px;">
+              ⚖️ vs BTC
+            </button>
+            <button type="button" onclick="TradeMasterMacroNews.refreshCore4RS(true)" ${core4RsLoading ? 'disabled' : ''} class="tm-pill-btn" style="height: 29px; font-size: 0.71rem; padding: 0 10px;">
+              ${core4RsLoading ? '⏳...' : '🔄 Refresh'}
+            </button>
+          </div>
+        </div>
+
+        <div class="tm-rs-grid">
+          ${items.map((item) => {
+            const isLeader = item.rank === 1;
+            const isBtc = item.sym === 'BTC';
+            const mainVal = isVsBtc ? item.rsVsBtc : item.ret7d;
+            const isPos = mainVal >= 0;
+            const mainStr = (isVsBtc && isBtc) ? 'Jangkar 0.0%' : fmtPct(mainVal);
+            const mainColor = (isVsBtc && isBtc)
+              ? '#4338ca'
+              : (isPos ? '#047857' : '#be123c');
+
+            const barFillColor = (isVsBtc && isBtc)
+              ? '#6366f1'
+              : (isPos
+                  ? (isLeader ? 'linear-gradient(90deg, #10b981, #059669)' : '#10b981')
+                  : '#f43f5e');
+
+            const barWidth = isVsBtc
+              ? (isBtc ? 50 : Math.max(16, Math.min(100, Math.round(50 + item.rsVsBtc * 2.5))))
+              : item.barPct;
+
+            return `
+              <div class="tm-rs-tile ${isLeader ? 'is-leader' : ''}" onclick="TradeMasterMacroNews.inspectCoreAsset('${item.sym}')" title="Ketuk untuk cek setup PRZ ${escapeHtml(item.label)}">
+                <div class="tm-rs-tile-top">
+                  <div style="display: flex; align-items: center; gap: 5px; min-width: 0;">
+                    <span class="tm-rs-rank ${isLeader ? 'is-leader' : ''}">#${item.rank}${isLeader ? ' 👑' : ''}</span>
+                    <span class="tm-rs-asset" style="color: ${item.accent};">${item.icon} ${escapeHtml(item.shortLabel)}</span>
+                  </div>
+                  ${buildMiniSparklineSvg(item.sparkline, item.ret7d >= 0)}
+                </div>
+
+                <div class="tm-rs-metric-row">
+                  <span class="tm-rs-metric" style="color: ${mainColor};">${mainStr}</span>
+                  <span class="tm-rs-spot">${formatCorePrice(item.price)}</span>
+                </div>
+
+                <div class="tm-rs-bar-track" aria-label="Skor Relative Strength ${item.barPct}%">
+                  <div class="tm-rs-bar-fill" style="width: ${barWidth}%; background: ${barFillColor};"></div>
+                </div>
+
+                <div class="tm-rs-tile-foot">
+                  <span>${isVsBtc
+                    ? `7H: <b style="color:${item.ret7d >= 0 ? '#047857' : '#be123c'};">${fmtPct(item.ret7d)}</b>`
+                    : (isBtc ? '<b style="color:#4338ca;">Benchmark</b>' : `vs BTC: <b style="color:${item.rsVsBtc >= 0 ? '#047857' : '#be123c'};">${fmtPct(item.rsVsBtc)}</b>`)}</span>
+                  <span>24J: <b style="color:${item.chg24h >= 0 ? '#047857' : '#be123c'};">${fmtPct(item.chg24h)}</b></span>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="tm-rs-insight">
+          <div style="min-width: 0; flex: 1;">
+            <b>📌 Tren Minggu Ini:</b> ${escapeHtml(data.summaryText)}
+          </div>
+          <div class="tm-rs-insight-meta">
+            <span>Spread 7H: <b>${data.spread7d.toFixed(1)}%</b></span>
+            <span>•</span>
+            <span>${escapeHtml(data.updatedAt)}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function setCore4RsMode(mode) {
+    core4RsMode = mode === 'VS_BTC' ? 'VS_BTC' : 'RET7D';
+    renderCore4RelativeStrengthAll();
+  }
+
+  function inspectCoreAsset(sym) {
+    const clean = String(sym || 'BTC').toUpperCase();
+    window.__tmPendingContrarianFocus = clean;
+    const contrarianPage = document.getElementById('page-contrarian');
+    if (contrarianPage && contrarianPage.classList.contains('active')) {
+      if (window.TradeMasterContrarian && typeof window.TradeMasterContrarian.focusSymbol === 'function') {
+        window.TradeMasterContrarian.focusSymbol(clean);
+      }
+      return;
+    }
+    if (typeof window.navigateTo === 'function') {
+      window.navigateTo('contrarian');
+      setTimeout(() => {
+        if (window.TradeMasterContrarian && typeof window.TradeMasterContrarian.focusSymbol === 'function') {
+          window.TradeMasterContrarian.focusSymbol(clean);
+        }
+      }, 220);
+    }
+  }
+
+  async function refreshCore4RS(forceFresh = false) {
+    if (!window.TradeMasterAPI || typeof window.TradeMasterAPI.getCore4RelativeStrength7D !== 'function') {
+      renderCore4RelativeStrengthAll();
+      return null;
+    }
+    core4RsLoading = true;
+    renderCore4RelativeStrengthAll();
+    try {
+      core4RsData = await window.TradeMasterAPI.getCore4RelativeStrength7D(forceFresh);
+      return core4RsData;
+    } catch (err) {
+      console.warn('Core 4 RS 7D error:', err);
+      return core4RsData;
+    } finally {
+      core4RsLoading = false;
+      renderCore4RelativeStrengthAll();
+    }
+  }
+
   async function refresh() {
     // 0ms instant render first so page is never blank
     renderKPIs();
+    renderCore4RelativeStrengthAll();
     syncFilterButtons();
     renderHeroAndNews();
     renderDrivers();
@@ -755,7 +977,8 @@ window.TradeMasterMacroNews = (function() {
           ? window.TradeMasterAPI.getCryptoNews(true)
           : (typeof window.TradeMasterAPI.getGlobalNews === 'function'
               ? window.TradeMasterAPI.getGlobalNews(true)
-              : Promise.resolve([]))
+              : Promise.resolve([])),
+        refreshCore4RS(false)
       ]);
 
       if (tickersRes.status === 'fulfilled' && Array.isArray(tickersRes.value)) {
@@ -817,6 +1040,10 @@ window.TradeMasterMacroNews = (function() {
 
   return {
     refresh,
-    setFilter
+    setFilter,
+    refreshCore4RS,
+    setCore4RsMode,
+    inspectCoreAsset,
+    renderCore4RelativeStrengthAll
   };
 })();

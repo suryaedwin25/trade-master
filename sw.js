@@ -1,6 +1,7 @@
-/* TradeMaster PWA Service Worker v10.24 (Instant Auto-Activate + No-Store Fresh HTML + Versioned Shell) */
-const CACHE_VERSION = '10.24';
+/* TradeMaster PWA Service Worker v10.29 (Instant Auto-Activate + No-Store Fresh HTML + Lie-Fi & Redirect-Safe Cache) */
+const CACHE_VERSION = '10.29';
 const CACHE_NAME = 'trademaster-pwa-v' + CACHE_VERSION;
+const NAVIGATION_TIMEOUT_MS = 4500;
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -81,8 +82,9 @@ async function sanitizeNavigationResponse(response) {
 
 async function fetchAndCache(cacheName, request, cacheMode = 'no-cache', isNavigation = false) {
   const rawResponse = await fetchFresh(request, cacheMode);
+  const canCache = Boolean(rawResponse && rawResponse.ok && rawResponse.status === 200 && rawResponse.type === 'basic');
   const response = isNavigation ? await sanitizeNavigationResponse(rawResponse) : rawResponse;
-  if (response && response.ok && response.status === 200 && response.type === 'basic') {
+  if (canCache && response && response.ok && response.status === 200) {
     const cache = await caches.open(cacheName);
     const reqUrl = typeof request === 'string' ? request : request.url;
     const cleanUrl = stripHash(reqUrl);
@@ -113,9 +115,10 @@ self.addEventListener('install', (event) => {
     caches.open(CACHE_NAME).then((cache) =>
       Promise.allSettled(
         CORE_ASSETS.map(async (assetUrl) => {
-          const res = await fetchFresh(assetUrl, 'no-store');
-          if (res && res.ok && res.status === 200) {
-            await cache.put(assetUrl, res);
+          const rawRes = await fetchFresh(assetUrl, 'no-store');
+          if (rawRes && rawRes.ok && rawRes.status === 200) {
+            const cleanRes = rawRes.redirected ? await sanitizeNavigationResponse(rawRes) : rawRes;
+            await cache.put(assetUrl, cleanRes);
           }
         })
       )
@@ -156,6 +159,20 @@ self.addEventListener('message', (event) => {
     })());
     return;
   }
+  if (data.type === 'FORCE_UPDATE_NOW') {
+    event.waitUntil((async () => {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)));
+      await self.skipWaiting();
+      await self.clients.claim();
+      await broadcastToClients({
+        type: 'SW_ACTIVATED',
+        version: CACHE_VERSION,
+        cacheName: CACHE_NAME
+      });
+    })());
+    return;
+  }
   if (data.type === 'GET_SW_VERSION' && event.source) {
     event.source.postMessage({
       type: 'SW_VERSION',
@@ -165,23 +182,59 @@ self.addEventListener('message', (event) => {
   }
 });
 
+async function matchCachedNavigation(requestUrl) {
+  const cleanUrl = stripHash(requestUrl);
+  const cache = await caches.open(CACHE_NAME);
+  return (
+    (await cache.match(cleanUrl)) ||
+    (await cache.match('./index.html')) ||
+    (await cache.match('./')) ||
+    (await caches.match(cleanUrl)) ||
+    (await caches.match('./index.html')) ||
+    (await caches.match('./'))
+  );
+}
+
+async function handleNavigationRequest(event) {
+  const networkPromise = fetchAndCache(CACHE_NAME, event.request, 'no-store', true);
+  event.waitUntil(networkPromise.catch(() => {}));
+
+  const cachedFallback = await matchCachedNavigation(event.request.url);
+  if (!cachedFallback) {
+    return networkPromise;
+  }
+
+  let timerId = null;
+  const timeoutPromise = new Promise((resolve) => {
+    timerId = setTimeout(() => resolve(null), NAVIGATION_TIMEOUT_MS);
+  });
+
+  try {
+    const winner = await Promise.race([
+      networkPromise.then((res) => {
+        if (timerId) clearTimeout(timerId);
+        return (res && res.ok) ? res : null;
+      }).catch(() => {
+        if (timerId) clearTimeout(timerId);
+        return null;
+      }),
+      timeoutPromise
+    ]);
+    return winner || cachedFallback;
+  } catch (e) {
+    if (timerId) clearTimeout(timerId);
+    return cachedFallback;
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (isBypassedRequest(url)) return;
 
-  // 1. HTML / Navigation: Network-First (bypass HTTP cache via no-store) + fresh cache fallback when offline
+  // 1. HTML / Navigation: Network-First (bypass HTTP cache via no-store) + lie-fi timeout & offline fallback
   if (isNavigationOrHtmlRequest(event.request, url)) {
-    event.respondWith(
-      fetchAndCache(CACHE_NAME, event.request, 'no-store', true).catch(async () => {
-        const cache = await caches.open(CACHE_NAME);
-        return (
-          (await cache.match(stripHash(event.request.url))) ||
-          (await cache.match('./index.html')) ||
-          (await cache.match('./'))
-        );
-      })
-    );
+    event.respondWith(handleNavigationRequest(event));
     return;
   }
 
@@ -196,7 +249,7 @@ self.addEventListener('fetch', (event) => {
       const cache = await caches.open(CACHE_NAME);
       const cached = await cache.match(event.request);
       if (cached) return cached;
-      return fetchAndCache(CACHE_NAME, event.request, 'no-cache', false);
+      return fetchAndCache(CACHE_NAME, event.request, 'no-store', false).catch(() => caches.match(event.request));
     })());
     return;
   }

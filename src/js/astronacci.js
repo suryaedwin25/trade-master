@@ -1358,10 +1358,27 @@ window.TradeMasterAstronacci = (function() {
     }
 
     if (Array.isArray(latestForecasts) && latestForecasts.length > 0) {
-      const f = latestForecasts.find(x => x.symbol === sym);
-      if (f) {
-        f.live = price;
-        if (isFinite(Number(tick.change))) f.change = Number(tick.change);
+      const idx = latestForecasts.findIndex(x => x.symbol === sym);
+      if (idx >= 0) {
+        const prev = latestForecasts[idx];
+        const prevLive = Number(prev.live || 0);
+        const nextChg = isFinite(Number(tick.change)) ? Number(tick.change) : prev.change;
+        const pctMove = prevLive > 0 ? Math.abs(price - prevLive) / prevLive : 1;
+        if (pctMove >= 0.0025 || Math.abs(nextChg - (prev.change || 0)) >= 0.8) {
+          const now = new Date();
+          const updated = buildDynamicAstroForecast({
+            symbol: sym,
+            pair: prev.name,
+            price,
+            change: nextChg,
+            high: isFinite(Number(tick.high)) && Number(tick.high) > 0 ? Number(tick.high) : prev.high,
+            low: isFinite(Number(tick.low)) && Number(tick.low) > 0 ? Number(tick.low) : prev.low
+          }, getLunarInfo(now), getUpcomingFibTimeClusters(now));
+          latestForecasts[idx] = { ...prev, ...updated };
+        } else {
+          prev.live = price;
+          prev.change = nextChg;
+        }
       }
     }
 
@@ -1411,9 +1428,17 @@ window.TradeMasterAstronacci = (function() {
       }
     } catch (e) {}
 
-    const btc = (tickers || []).find(t => t.symbol === 'BTC');
+    let btc = (tickers || []).find(t => t.symbol === 'BTC');
+    if ((!btc || !(btc.price > 0)) && window.TradeMasterAPI && typeof window.TradeMasterAPI.getCryptoLiveTicker === 'function') {
+      try {
+        const liveBtc = await window.TradeMasterAPI.getCryptoLiveTicker('BTC');
+        if (liveBtc && liveBtc.price > 0) btc = liveBtc;
+      } catch (e) {}
+    }
     if (btc && btc.price > 0) {
       renderBtcTimeSupportRoadmap(btc.price, now);
+    } else if (cachedBtc > 0) {
+      renderBtcTimeSupportRoadmap(cachedBtc, now);
     }
     renderForecastTable(tickers, lunar, fibClusters);
     renderPortfolioSummary(tickers);
@@ -1937,6 +1962,8 @@ window.TradeMasterAstronacci = (function() {
       }
     ];
   }
+
+  bindAstroLiveTickListener();
 
   return {
     refresh,

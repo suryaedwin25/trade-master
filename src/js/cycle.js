@@ -18,7 +18,7 @@ window.TradeMasterCycle = (function() {
   let lastRenderAt = 0;
   let pendingRenderTimer = null;
   let wsListenerBound = false;
-  let isFetchingCandles = false;
+  let activeFetchPromise = null;
   let lastCandleFetchAt = 0;
   let hasAttemptedLiveFetch = false;
 
@@ -269,58 +269,73 @@ window.TradeMasterCycle = (function() {
     return gotAnyCandles;
   }
 
-  async function fetchLiveTechnicals() {
-    if (isFetchingCandles) return;
-    isFetchingCandles = true;
-    try {
-      // 1. Immediately pull latest live ticker spot prices (OKX + Hyperliquid + CoinGecko race)
-      if (window.TradeMasterAPI && typeof window.TradeMasterAPI.getCryptoTickers === 'function') {
-        try {
-          const tickers = await window.TradeMasterAPI.getCryptoTickers(true);
-          if (Array.isArray(tickers)) {
-            tickers.forEach((t) => {
-              const sym = String(t.symbol || '').toUpperCase();
-              const isFallback = String(t.source || '').toLowerCase().includes('fallback');
-              if (assetStates[sym] && Number(t.price) > 0 && !isFallback) {
-                assetStates[sym].spot = Number(t.price);
-                assetStates[sym].change24h = Number(t.change || 0);
-                assetStates[sym].isLivePrice = true;
-                assetStates[sym].source = t.source || 'Live Ticker';
-                assetStates[sym].updatedAt = Date.now();
-              }
-            });
-          }
-        } catch (e) {}
-      }
+  function getBtcCycleLow() {
+    const btc = assetStates.BTC;
+    let low = Math.min(assetConfigs.BTC.cycleLowRef, btc.spot);
+    if (Array.isArray(btc.dailyCloses) && btc.dailyCloses.length > 0) {
+      const recent = btc.dailyCloses.slice(-60).filter(v => v > 0 && isFinite(v));
+      if (recent.length > 0) low = Math.min(low, ...recent);
+    }
+    return low;
+  }
 
-      // 1b. If BTC/ETH/SOL still lack live spot, race single-ticker live endpoints (OKX/Bybit/Gate/Coinbase)
-      if (window.TradeMasterAPI && typeof window.TradeMasterAPI.getCryptoLiveTicker === 'function') {
-        await Promise.allSettled(['BTC', 'ETH', 'SOL'].map(async (sym) => {
-          if (assetStates[sym].isLivePrice) return;
+  async function fetchLiveTechnicals() {
+    if (activeFetchPromise) return activeFetchPromise;
+    activeFetchPromise = (async () => {
+      try {
+        // 1. Immediately pull latest live ticker spot prices (OKX + Hyperliquid + CoinGecko race)
+        if (window.TradeMasterAPI && typeof window.TradeMasterAPI.getCryptoTickers === 'function') {
           try {
-            const live = await window.TradeMasterAPI.getCryptoLiveTicker(sym);
-            if (live && Number(live.price) > 0) {
-              assetStates[sym].spot = Number(live.price);
-              if (isFinite(Number(live.change))) assetStates[sym].change24h = Number(live.change);
-              assetStates[sym].isLivePrice = true;
-              assetStates[sym].source = 'Live Ticker';
-              assetStates[sym].updatedAt = Date.now();
+            const tickers = await window.TradeMasterAPI.getCryptoTickers(true);
+            if (Array.isArray(tickers)) {
+              tickers.forEach((t) => {
+                const sym = String(t.symbol || '').toUpperCase();
+                const isFallback = String(t.source || '').toLowerCase().includes('fallback');
+                if (assetStates[sym] && Number(t.price) > 0 && !isFallback) {
+                  assetStates[sym].spot = Number(t.price);
+                  assetStates[sym].change24h = Number(t.change || 0);
+                  assetStates[sym].isLivePrice = true;
+                  assetStates[sym].source = t.source || 'Live Ticker';
+                  assetStates[sym].updatedAt = Date.now();
+                }
+              });
             }
           } catch (e) {}
-        }));
-      }
+        }
 
-      // 2. Fetch real weekly + daily candle histories in parallel for BTC, ETH, SOL
-      await Promise.allSettled(['BTC', 'ETH', 'SOL'].map(fetchAssetTechnicals));
-      hydrateFromGlobalPriceCache();
-      ['BTC', 'ETH', 'SOL'].forEach(recomputeAssetIndicators);
-      lastCandleFetchAt = Date.now();
-    } catch (err) {
-      console.warn('Live cycle technicals fetch warning:', err);
-    } finally {
-      hasAttemptedLiveFetch = true;
-      isFetchingCandles = false;
-    }
+        // 1b. If BTC/ETH/SOL still lack live spot, race single-ticker live endpoints (OKX/Bybit/Gate/Coinbase)
+        if (window.TradeMasterAPI && typeof window.TradeMasterAPI.getCryptoLiveTicker === 'function') {
+          await Promise.allSettled(['BTC', 'ETH', 'SOL'].map(async (sym) => {
+            if (assetStates[sym].isLivePrice) return;
+            try {
+              const live = await window.TradeMasterAPI.getCryptoLiveTicker(sym);
+              if (live && Number(live.price) > 0) {
+                assetStates[sym].spot = Number(live.price);
+                if (isFinite(Number(live.change))) assetStates[sym].change24h = Number(live.change);
+                assetStates[sym].isLivePrice = true;
+                assetStates[sym].source = 'Live Ticker';
+                assetStates[sym].updatedAt = Date.now();
+              }
+            } catch (e) {}
+          }));
+        }
+
+        // 2. Fetch real weekly + daily candle histories in parallel for BTC, ETH, SOL
+        const candleResults = await Promise.allSettled(['BTC', 'ETH', 'SOL'].map(fetchAssetTechnicals));
+        const anyCandlesLoaded = candleResults.some(r => r.status === 'fulfilled' && r.value === true);
+        hydrateFromGlobalPriceCache();
+        ['BTC', 'ETH', 'SOL'].forEach(recomputeAssetIndicators);
+        if (anyCandlesLoaded) {
+          lastCandleFetchAt = Date.now();
+        }
+      } catch (err) {
+        console.warn('Live cycle technicals fetch warning:', err);
+      } finally {
+        hasAttemptedLiveFetch = true;
+        activeFetchPromise = null;
+      }
+    })();
+    return activeFetchPromise;
   }
 
   function buildBtcIndicators(m) {
@@ -336,7 +351,8 @@ window.TradeMasterCycle = (function() {
     const gapLabel = (target, alreadyHit) => {
       const diff = pctDiff(target);
       if (alreadyHit) return `🟢 Di zona (${diff.toFixed(1)}% vs batas)`;
-      return `Jarak turun ${diff.toFixed(1)}% lagi`;
+      const dropFromSpotPct = spot > 0 ? ((spot - target) / spot) * 100 : 0;
+      return `Turun ${dropFromSpotPct.toFixed(1)}% lagi (+${diff.toFixed(1)}% di atas batas)`;
     };
 
     const indicators = [
@@ -453,7 +469,7 @@ window.TradeMasterCycle = (function() {
       const nearCnt = checks.filter(c => !c.hit && c.near).length;
       const touchedTotal = hitCnt + nearCnt;
 
-      let statusLabel = '⏳ PANTAU';
+      let statusLabel = `⏳ ${hitCnt}/5 AKTIF (${nearCnt} NYARIS)`;
       let statusStyle = 'background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1;';
       let accent = '#64748b';
       if (hitCnt >= 3) {
@@ -468,6 +484,12 @@ window.TradeMasterCycle = (function() {
 
       const chgColor = st.change24h >= 0 ? '#059669' : '#dc2626';
       const chgSign = st.change24h >= 0 ? '+' : '';
+      const zoneStatusText = st.spot <= deepZoneHigh
+        ? `<span style="color: #047857; font-weight: 800;">🟢 DI ZONA BOTTOM</span>`
+        : `Turun ${(((st.spot - deepZoneHigh) / st.spot) * 100).toFixed(1)}% ke zona`;
+      const feedTag = (st.isLivePrice || st.isLiveCandles)
+        ? `${st.source}${st.candleCountW ? ' · ' + st.candleCountW + 'W' : ''}`
+        : (hasAttemptedLiveFetch ? 'Snapshot Lokal' : 'Syncing...');
       const chipsHtml = checks.map(c => {
         const bg = c.hit ? '#ecfdf5' : c.near ? '#fffbeb' : '#f8fafc';
         const col = c.hit ? '#047857' : c.near ? '#b45309' : '#64748b';
@@ -481,7 +503,7 @@ window.TradeMasterCycle = (function() {
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; flex-wrap: wrap;">
             <div>
               <div style="font-weight: 900; font-size: 0.92rem; color: var(--text-main);">${cfg.label}</div>
-              <div style="font-size: 0.68rem; color: var(--text-muted);">ATH Siklus: ${fmtUsd(cfg.athPrice)} • DD: <b style="color: var(--danger);">${dd.toFixed(1)}%</b></div>
+              <div style="font-size: 0.68rem; color: var(--text-muted);">ATH Siklus: ${fmtUsd(cfg.athPrice)} • DD: <b style="color: var(--danger);">${dd.toFixed(1)}%</b> • ${feedTag}</div>
             </div>
             <span style="${statusStyle} padding: 2px 7px; border-radius: 6px; font-size: 0.64rem; font-weight: 800; white-space: nowrap;">${statusLabel}</span>
           </div>
@@ -496,7 +518,7 @@ window.TradeMasterCycle = (function() {
           </div>
           <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px;">${chipsHtml}</div>
           <div style="margin-top: 8px; font-size: 0.69rem; color: var(--text-muted);">
-            🎯 Zona Bottom Siklus: <b style="color: #047857; font-family: monospace;">${fmtUsd(deepZoneLow)} – ${fmtUsd(deepZoneHigh)}</b> (Mayer 0.80: ${fmtUsd(mayer080)})
+            🎯 Zona Bottom Siklus: <b style="color: #047857; font-family: monospace;">${fmtUsd(deepZoneLow)} – ${fmtUsd(deepZoneHigh)}</b> (${zoneStatusText}) · Mayer 0.80: ${fmtUsd(mayer080)}
           </div>
         </div>
       `;
@@ -512,7 +534,7 @@ window.TradeMasterCycle = (function() {
     if (!tbody) return;
 
     const btc = assetStates.BTC;
-    const { indicators, activeCount, nearCount, pctScore, mvrv1Price, mvrvDeepPrice } = buildBtcIndicators(m);
+    const { indicators, activeCount, nearCount, pctScore, mvrvNow, mvrv1Price, mvrvDeepPrice } = buildBtcIndicators(m);
     const touchedOrNear = activeCount + nearCount;
 
     if (scoreEl) {
@@ -622,13 +644,18 @@ window.TradeMasterCycle = (function() {
         ? window.TradeMasterAPI.getWSStatus()
         : { status: 'INIT', isHealthy: false };
       const tsStr = btc.updatedAt ? new Date(btc.updatedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '--:--:--';
+      const wsProv = wsInfo.provider ? String(wsInfo.provider).toUpperCase() : 'WS';
       if (wsInfo.isHealthy && hasAnyLive) {
-        feedEl.textContent = `🟢 Live WS • ${btc.source} • ${tsStr}`;
+        feedEl.textContent = `🟢 Live ${wsProv} WS • ${btc.source} • ${tsStr}`;
         feedEl.style.background = '#ecfdf5';
         feedEl.style.color = '#047857';
         feedEl.style.borderColor = '#6ee7b7';
       } else if (hasAnyLive) {
-        const wsTag = wsInfo.status === 'RECONNECTING' ? 'WS Reconnecting' : 'REST Live';
+        const wsTag = wsInfo.status === 'RECONNECTING'
+          ? `WS Reconnecting (${wsProv})`
+          : wsInfo.status === 'OFFLINE'
+          ? 'Offline'
+          : 'REST Live';
         feedEl.textContent = `🔄 ${wsTag} • ${btc.source} • ${tsStr}`;
         feedEl.style.background = '#f0f9ff';
         feedEl.style.color = '#0369a1';
@@ -657,7 +684,7 @@ window.TradeMasterCycle = (function() {
 
     const btc = assetStates.BTC;
     const spot = btc.spot;
-    const cycleLow = Math.min(55134, spot);
+    const cycleLow = getBtcCycleLow();
 
     const resolveTierBadge = (low, high, alreadyTouchedHist) => {
       if (spot <= high && spot >= low) {
@@ -765,7 +792,7 @@ window.TradeMasterCycle = (function() {
     if (!tbody) return;
 
     const btc = assetStates.BTC;
-    const cycleLow = Math.min(55134, btc.spot);
+    const cycleLow = getBtcCycleLow();
 
     const histRows = HISTORICAL_CYCLES.map(c => `
       <tr style="border-bottom: 1px solid var(--card-border);">
@@ -827,12 +854,19 @@ window.TradeMasterCycle = (function() {
   function renderAll() {
     lastRenderAt = Date.now();
     const m = computeMetrics();
-    renderKPIs(m);
-    renderMultiAssetRadar(m);
-    renderBottomTiers();
-    renderTechnicalConfluenceMatrix(m);
-    renderHistoricalTable(m);
-    updateSimulator(simDrawdownPct);
+    const safeRun = (fn) => {
+      try {
+        fn();
+      } catch (err) {
+        console.warn('TradeMasterCycle render step warning:', err);
+      }
+    };
+    safeRun(() => renderKPIs(m));
+    safeRun(() => renderMultiAssetRadar(m));
+    safeRun(() => renderBottomTiers());
+    safeRun(() => renderTechnicalConfluenceMatrix(m));
+    safeRun(() => renderHistoricalTable(m));
+    safeRun(() => updateSimulator(simDrawdownPct));
   }
 
   function isCyclePageVisible() {
@@ -856,23 +890,32 @@ window.TradeMasterCycle = (function() {
 
   function onLivePriceTick(tick) {
     if (!tick || !tick.symbol || !(Number(tick.price) > 0)) return;
+    const isFallback = String(tick.source || '').toLowerCase().includes('fallback');
+    if (isFallback) return;
     const sym = String(tick.symbol).toUpperCase();
     const st = assetStates[sym];
     if (!st) return;
 
     const nextPrice = Number(tick.price);
     const prevPrice = st.spot;
+    const wasLivePrice = st.isLivePrice;
     st.spot = nextPrice;
     if (isFinite(Number(tick.change))) st.change24h = Number(tick.change);
     st.isLivePrice = true;
     if (tick.source) st.source = tick.source;
     st.updatedAt = tick.ts || Date.now();
 
-    if (prevPrice !== nextPrice) {
+    if (prevPrice !== nextPrice || !wasLivePrice) {
       recomputeAssetIndicators(sym);
       scheduleLiveRender();
     } else if (isCyclePageVisible() && (Date.now() - lastRenderAt) > 5000) {
       scheduleLiveRender();
+    }
+
+    if (isCyclePageVisible() && (!lastCandleFetchAt || (Date.now() - lastCandleFetchAt) > 120000)) {
+      fetchLiveTechnicals().then(() => {
+        if (isCyclePageVisible()) scheduleLiveRender();
+      });
     }
   }
 
@@ -881,6 +924,19 @@ window.TradeMasterCycle = (function() {
     wsListenerBound = true;
     window.addEventListener('trademaster:price-tick', (e) => {
       if (e && e.detail) onLivePriceTick(e.detail);
+    });
+    window.addEventListener('trademaster:ws-status', (e) => {
+      const detail = e && e.detail ? e.detail : null;
+      if (detail && detail.status === 'CONNECTED') {
+        hydrateFromGlobalPriceCache();
+        ['BTC', 'ETH', 'SOL'].forEach(recomputeAssetIndicators);
+        if (!lastCandleFetchAt || (Date.now() - lastCandleFetchAt) > 60000) {
+          fetchLiveTechnicals().then(() => {
+            if (isCyclePageVisible()) renderAll();
+          });
+        }
+      }
+      if (isCyclePageVisible()) scheduleLiveRender();
     });
   }
 

@@ -20,6 +20,10 @@ window.TradeMasterWarRoom = (function() {
   const STORAGE_MIGRATE_V1019 = 'trademaster_migrated_v10_19';
   const STORAGE_MIGRATE_V1021 = 'trademaster_migrated_v10_21';
   const STORAGE_MIGRATE_V1022 = 'trademaster_migrated_v10_22';
+  const STORAGE_MIGRATE_V1025 = 'trademaster_migrated_v10_25';
+  const STORAGE_MIGRATE_V1026 = 'trademaster_migrated_v10_26';
+  const STORAGE_MIGRATE_V1027 = 'trademaster_migrated_v10_27';
+  const STORAGE_MIGRATE_V1029 = 'trademaster_migrated_v10_29';
   const STORAGE_OFFICE_COMMS_KEY = 'trademaster_office_comms_v1';
   const STORAGE_EXPLORED_IDEAS_KEY = 'trademaster_explored_ideas_v1';
   const STORAGE_EXT_WEBHOOK_KEY = 'trademaster_ext_webhook_v1';
@@ -32,7 +36,7 @@ window.TradeMasterWarRoom = (function() {
   let officeComms = [];
   let exploredIdeas = [];
   let showIdeasStrip = true;
-  const TM_APP_VERSION = 'v10.24';
+  const TM_APP_VERSION = 'v10.29';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let lastGeminiError = '';
 
@@ -156,14 +160,15 @@ window.TradeMasterWarRoom = (function() {
     btcDetail: 'Klik "Jalankan Cek Lintas Ruangan" untuk menarik analisa detail BTC, Ephemeris, dan IHSG.',
     idxDetail: 'IHSG tutup 27 Nov 2026 di 5.338 (+1,84%). Big Banks (BBCA 6.000, BBRI 3.100, BMRI 4.020) berada di area diskon pantauan Time Support 9–15 Des.',
     needsDashboardUpdate: false,
-    updateReason: 'Belum ada pengecekan terbaru.'
+    updateReason: 'Belum ada pengecekan terbaru.',
+    core4Rs: null
   };
 
   let devTelemetry = {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '7/7 Modul Aktif',
-    pwaVersion: 'v10.23 (Cycle Live Price Guard + Coinbase Spot Backup)',
+    pwaVersion: 'v10.29 (7D Relative Strength 4 Aset Inti + Non-Binance Live)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -174,9 +179,38 @@ window.TradeMasterWarRoom = (function() {
     sentiment: { ok: false, label: 'Mengecek Sentimen...', detail: 'Fear & Greed + BTC Dominance' },
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
-    modules: { ok: true, label: '7/7 Modul + Cycle Bottom BTC/ETH/SOL Live', detail: 'WS Exponential Backoff · Multi-Exchange Candles · Auto-Recalculate' },
-    cache: { ok: true, label: 'PWA v10.23 Auto-Update Aktif', detail: 'SW No-Store HTML + Version Handshake Tanpa Hard-Refresh' }
+    modules: { ok: true, label: '7/7 Modul + WS Auto-Reconnect Aktif', detail: 'Coinbase/OKX WS Exponential Backoff · Network Change Recovery · Watchdog' },
+    cache: { ok: true, label: 'PWA v10.28 Auto-Update Aktif', detail: 'SW No-Store HTML + Lie-Fi Timeout & Auto-Activate Tanpa Hard-Refresh' }
   };
+  let swListenerBound = false;
+
+  function buildCacheAuditItem(swDetail) {
+    const swState = swDetail || window.__tmSwState || {};
+    const swVer = swState.swVersion || window.__tmActiveSwVersion || '';
+    const pageVer = swState.pageVersion || (window.TM_CACHE_VERSION || TM_APP_VERSION.replace(/^v/, ''));
+    const status = swState.status || (swVer ? 'synced' : 'checking');
+    const bootMs = (window.__tmBootMetrics && window.__tmBootMetrics.domReadyMs > 0)
+      ? window.__tmBootMetrics.domReadyMs
+      : 0;
+
+    if (status === 'updating' || status === 'reloading' || status === 'mismatch') {
+      return {
+        ok: false,
+        label: swVer ? `Update SW v${swVer} Sedang Aktif...` : 'Sinkronisasi Service Worker...',
+        detail: `Halaman v${pageVer} -> SW v${swVer || '...'} · Auto-reload tanpa hard-refresh`
+      };
+    }
+
+    return {
+      ok: true,
+      label: swVer
+        ? `PWA ${TM_APP_VERSION} · SW v${swVer} Tersinkron`
+        : `PWA ${TM_APP_VERSION} Terbaru`,
+      detail: bootMs > 0
+        ? `Boot ${bootMs}ms · SW No-Store HTML + Lie-Fi Guard & Auto-Activate ${TM_APP_VERSION}`
+        : `Cache CSS/JS & sw.js ${TM_APP_VERSION} · 100% Non-Binance`
+    };
+  }
 
   // ==================== VIRTUAL OFFICE HQ FLOORPLAN SIMULATION STATE (840x410) ====================
   let studioActivityMode = 'AUTO'; // 'AUTO' | 'WAR_ROOM' | 'REST' | 'WORK'
@@ -562,6 +596,86 @@ window.TradeMasterWarRoom = (function() {
       }
     } catch (e) {}
 
+    // One-time v10.25 backlog sync (Catatan Skenario & Checklist Konfluensi 4-Syarat + Live Context Pill)
+    try {
+      if (localStorage.getItem(STORAGE_MIGRATE_V1025) !== 'done') {
+        let changed25 = false;
+        tasks.forEach(t => {
+          if (!t) return;
+          const q = String(t.title || '').toLowerCase();
+          if (t.status !== 'DONE' && (q.includes('catatan skenario') || q.includes('checklist konfluensi') || q.includes('sebelum eksekusi order') || q.includes('anti-fomo'))) {
+            t.status = 'DONE';
+            t.isExecuting = false;
+            t.completedAt = '05 Des 2026';
+            t.result = 'Selesai di v10.25: Checklist Konfluensi 4-Syarat (Tren, PRZ, Time Support Astronacci live chip, RRR), ringkasan setup aktif 1-layar, Catatan Skenario & Batas Batal, serta modal cepat di AI War Room & Crypto Analysis.';
+            changed25 = true;
+          }
+        });
+        localStorage.setItem(STORAGE_MIGRATE_V1025, 'done');
+        if (changed25) saveState();
+      }
+    } catch (e) {}
+
+    // One-time v10.26 backlog sync (WebSocket Exponential Backoff + Network Handoff Recovery + Coinbase/OKX Failover)
+    try {
+      if (localStorage.getItem(STORAGE_MIGRATE_V1026) !== 'done') {
+        let changed26 = false;
+        tasks.forEach(t => {
+          if (!t) return;
+          const q = String(t.title || '').toLowerCase();
+          if (t.status !== 'DONE' && (q.includes('websocket') || q.includes('exponential backoff') || q.includes('backoff'))) {
+            t.status = 'DONE';
+            t.isExecuting = false;
+            t.completedAt = '05 Des 2026';
+            t.result = 'Selesai di v10.26: Engine createManagedWSStream di api.js dengan exponential backoff + jitter, deteksi perpindahan jaringan Wi-Fi↔4G/5G (online/navigator.connection/visibilitychange), connect-timeout guard, stale watchdog, serta auto-failover Coinbase↔OKX WS dan indikator status live di topbar mobile.';
+            changed26 = true;
+          }
+        });
+        localStorage.setItem(STORAGE_MIGRATE_V1026, 'done');
+        if (changed26) saveState();
+      }
+    } catch (e) {}
+
+    // One-time v10.27 backlog sync (Refactor SW cache: lie-fi timeout, no-store versioned miss & instant handshake)
+    try {
+      if (localStorage.getItem(STORAGE_MIGRATE_V1027) !== 'done') {
+        let changed27 = false;
+        tasks.forEach(t => {
+          if (!t) return;
+          const q = String(t.title || '').toLowerCase();
+          if (t.status !== 'DONE' && (q.includes('service worker') || q.includes('hard-refresh') || q.includes('cache'))) {
+            t.status = 'DONE';
+            t.isExecuting = false;
+            t.completedAt = '05 Des 2026';
+            t.result = 'Selesai di v10.27: Refactor cache Service Worker (lie-fi navigation timeout, redirect-safe precache, no-store asset miss, single-flight handshake & live status badge di War Room) agar versi baru langsung aktif otomatis tanpa hard-refresh.';
+            changed27 = true;
+          }
+        });
+        localStorage.setItem(STORAGE_MIGRATE_V1027, 'done');
+        if (changed27) saveState();
+      }
+    } catch (e) {}
+
+    // One-time v10.29 backlog sync (GitHub Issue #21: 7-Day Relative Strength Comparison across 4 Core Assets)
+    try {
+      if (localStorage.getItem(STORAGE_MIGRATE_V1029) !== 'done') {
+        let changed29 = false;
+        tasks.forEach(t => {
+          if (!t) return;
+          const q = String(t.title || '').toLowerCase();
+          if (t.status !== 'DONE' && (q.includes('relative strength') || (q.includes('7 hari') && q.includes('4 aset')))) {
+            t.status = 'DONE';
+            t.isExecuting = false;
+            t.completedAt = '05 Des 2026';
+            t.result = 'Selesai di v10.29: Indikator perbandingan kinerja 7 hari (Relative Strength) antar 4 aset inti (BTC, HYPE, TAO, Gold/PAXG) dengan ranking #1–#4, mode % 7H / vs BTC, sparkline 7H & insight tren live di News & Market Hub, Crypto Analysis, serta AI War Room.';
+            changed29 = true;
+          }
+        });
+        localStorage.setItem(STORAGE_MIGRATE_V1029, 'done');
+        if (changed29) saveState();
+      }
+    } catch (e) {}
+
     ensureSeedChats();
   }
 
@@ -741,15 +855,17 @@ window.TradeMasterWarRoom = (function() {
       let tickerSource = 'OKX/HL';
       const api = window.TradeMasterAPI || {};
 
-      const [tickersRes, fngRes, globalRes, newsRes, idxSyncRes] = await Promise.allSettled([
+      const [tickersRes, fngRes, globalRes, newsRes, idxSyncRes, rs7dRes] = await Promise.allSettled([
         typeof api.getCryptoTickers === 'function' ? api.getCryptoTickers(true) : Promise.resolve([]),
         typeof api.getFearAndGreed === 'function' ? api.getFearAndGreed() : Promise.resolve(null),
         typeof api.getGlobalCryptoStats === 'function' ? api.getGlobalCryptoStats() : Promise.resolve(null),
         typeof api.getCryptoNews === 'function' ? api.getCryptoNews(true) : Promise.resolve([]),
         (window.TradeMasterIDX && typeof window.TradeMasterIDX.syncLiveYahooPrices === 'function')
           ? window.TradeMasterIDX.syncLiveYahooPrices()
-          : Promise.resolve()
+          : Promise.resolve(),
+        typeof api.getCore4RelativeStrength7D === 'function' ? api.getCore4RelativeStrength7D(true) : Promise.resolve(null)
       ]);
+      const core4RsVal = (rs7dRes && rs7dRes.status === 'fulfilled' && rs7dRes.value) ? rs7dRes.value : analysisReport.core4Rs;
 
       if (tickersRes.status === 'fulfilled' && Array.isArray(tickersRes.value)) {
         const tickers = tickersRes.value;
@@ -811,15 +927,7 @@ window.TradeMasterWarRoom = (function() {
           label: `6/6 Modul · ${window.TradeMasterAlerts ? window.TradeMasterAlerts.getActiveCount() : 0} Price Alert`,
           detail: `Tersinkron pukul ${nowTimeStr()}`
         },
-        cache: {
-          ok: true,
-          label: window.__tmActiveSwVersion
-            ? `PWA ${TM_APP_VERSION} (SW v${window.__tmActiveSwVersion})`
-            : `PWA ${TM_APP_VERSION} Terbaru`,
-          detail: (window.__tmBootMetrics && window.__tmBootMetrics.domReadyMs > 0)
-            ? `Boot ${window.__tmBootMetrics.domReadyMs}ms · SW No-Store HTML & Auto-Activate ${TM_APP_VERSION}`
-            : `Cache CSS/JS & sw.js ${TM_APP_VERSION} · 100% Non-Binance`
-        }
+        cache: buildCacheAuditItem()
       };
 
       await sleep(750);
@@ -882,7 +990,8 @@ window.TradeMasterWarRoom = (function() {
         btcDetail,
         idxDetail: `IHSG di ${ihsgPrice.toLocaleString('id-ID')} (rebound dari 5.245). Fokus Big Banks diskon: BBCA Rp 6.000, BBRI Rp 3.100, BMRI Rp 4.020, BBNI Rp 3.610 menjelang Time Support 9–15 Des.`,
         needsDashboardUpdate: needsUpdate,
-        updateReason
+        updateReason,
+        core4Rs: core4RsVal
       };
 
       if (tickersRes.status === 'fulfilled' && Array.isArray(tickersRes.value) && window.TradeMasterAlerts && typeof window.TradeMasterAlerts.checkLiveTickers === 'function') {
@@ -3027,6 +3136,9 @@ ${openBacklog}${mentionedAssetContext}`;
         `🪙 <b>CRYPTO 4 ASET INTI &amp; ASTRONACCI:</b>\n` +
         `• BTC: <b>${btcStr}</b> (${chgStr}) | HYPE <b>${hypeStr}</b> | TAO <b>${taoStr}</b>\n` +
         `• Gold (PAXG): <b>${paxgStr}</b> | ETH ${ethStr} | SOL ${solStr}\n` +
+        (analysisReport.core4Rs && analysisReport.core4Rs.leader
+          ? `• 🏆 <b>Relative Strength 7H:</b> ${analysisReport.core4Rs.items.map(x => `#${x.rank} ${x.shortLabel} (${x.ret7d >= 0 ? '+' : ''}${x.ret7d.toFixed(1)}%)`).join(' · ')}\n`
+          : '') +
         `• 🔔 Price Alert Aktif: <b>${activeAlerts} Target</b> (BTC, HYPE, TAO &amp; Gold dipantau tiap 15 detik)\n` +
         `• Analisa: ${analysisReport.btcDetail}\n` +
         `• 🎯 Area Beli Aman BTC: <b>$55,100 – $57,300</b> (SL &lt; $53,800)\n` +
@@ -3403,7 +3515,7 @@ ${openBacklog}${mentionedAssetContext}`;
           `Menurut saya 3 hal yang paling kerasa manfaatnya kalau kita bangun berikutnya:<br>` +
           `1. <b>💼 Portfolio PnL Pribadi:</b> Ringkasan posisi aktif &amp; floating PnL khusus aset yang benar-benar Bos pegang (Crypto + Indo Stock) di 1 layar.<br>` +
           `2. <b>📊 Backtest Cepat 90 Hari di Crypto Analysis:</b> Biar kelihatan hit-rate PRZ historis sebelum pasang order.<br>` +
-          `3. <b>✅ Checklist Konfluensi 4-Syarat:</b> Pengaman anti-FOMO (Tren, PRZ, Time Support, RRR) sebelum catat ke jurnal.<br><br>` +
+          `3. <b>🔔 Alert Multi-Timeframe &amp; Dividen BEI:</b> Notifikasi otomatis saat harga Big Banks mendekati support plus pengingat ex-date dividen.<br><br>` +
           `Dari 3 itu, mana yang paling kepake buat trading harian Bos — atau Bos punya kebutuhan lain yang lebih urgent?`,
         actions: [
           { label: '🚀 Gas #1: Portfolio PnL', type: 'execute_proposal', primary: true },
@@ -3750,7 +3862,12 @@ ${openBacklog}${mentionedAssetContext}`;
         html: `Jujur saya <b>nggak setuju</b> kalau mau all-in atau leverage kegedean di sini, Bos 😅.<br><br>` +
           `${assetLine}<br><br>` +
           `Kalau saya di posisi Anda, saya bakal tahan ego dulu: masuk maksimal <b>30%–40%</b> di support pertama, sisain cash buat jaring bawah kalau pasar masih ngocok. Yang penting modal selamat dulu, profit ngikut. Anda rencana pakai berapa persen dari total portofolio buat setup ini?`,
-        actions: refAsset ? [{ label: '✈️ Kirim Plan Aman ke Telegram', type: 'send_telegram' }] : []
+        actions: refAsset
+          ? [
+              { label: '🛡️ Checklist Order (4/4)', type: 'open_confluence_gate', symbol: refAsset.symbol },
+              { label: '✈️ Kirim Plan Aman ke Telegram', type: 'send_telegram' }
+            ]
+          : [{ label: '🛡️ Buka Checklist Anti-FOMO', type: 'open_confluence_gate' }]
       };
     }
 
@@ -3874,6 +3991,7 @@ ${openBacklog}${mentionedAssetContext}`;
       tag: 'DISKUSI ANALYST',
       html: dynamicReportHtml.replace(/\n/g, '<br>') + followUpQ,
       actions: [
+        { label: '🛡️ Checklist Order (4/4)', type: 'open_confluence_gate', symbol: primaryMetric ? primaryMetric.symbol : '' },
         { label: '✈️ Kirim ke Telegram', type: 'send_telegram' },
         { label: '🔗 Kirim ke App 8765', type: 'send_8765' },
         { label: '📌 Catat ke Backlog PM', type: 'save_backlog_custom', payload: `Tindak lanjuti analisa: ${truncText(userText, 60)}` }
@@ -4486,6 +4604,8 @@ ${openBacklog}${mentionedAssetContext}`;
           renderFocusPanel();
           scrollChatToBottom();
         }
+      } else if (act.type === 'open_confluence_gate') {
+        openPreOrderChecklistModal(act.symbol || '');
       } else if (act.type === 'copy_task_prompt' && act.taskId) {
         copyAntigravityPrompt(act.taskId);
       } else if (act.type === 'config_github') {
@@ -4875,6 +4995,9 @@ ${openBacklog}${mentionedAssetContext}`;
           <button type="button" onclick="TradeMasterWarRoom.runResearchAndBrainstorm()" ${(isAutonomousThinking || isRunningCycle) ? 'disabled' : ''} class="hq-cta-green">
             ${(isAutonomousThinking || isRunningCycle) ? '⏳ Running Research...' : '⚡ Run Research & Brainstorm'}
           </button>
+          <button type="button" onclick="TradeMasterWarRoom.openPreOrderChecklistModal()" class="hq-ghost-btn" title="Checklist Konfluensi 4-Syarat & Catatan Skenario Anti-FOMO">
+            🛡️ Checklist Order
+          </button>
           <button type="button" onclick="TradeMasterWarRoom.openExportImportModal('export')" class="hq-ghost-btn" title="Sync Pengaturan PC↔HP">
             🔄 PC↔HP
           </button>
@@ -4917,19 +5040,21 @@ ${openBacklog}${mentionedAssetContext}`;
             📥 Import Setting
           </button>
           <button type="button" onclick="if (window.checkTradeMasterUpdate) window.checkTradeMasterUpdate(true)" class="hq-ghost-btn">
-            ✨ Cek Update PWA
+            ✨ Cek Update PWA <span class="hq-sw-badge ${(window.__tmSwState && window.__tmSwState.status === 'synced') ? 'is-synced' : ''}">${window.__tmActiveSwVersion ? 'SW v' + window.__tmActiveSwVersion : TM_APP_VERSION}</span>
           </button>
         </div>
       ` : ''}
 
       <div class="hq-kpi-grid">
-        <div class="hq-kpi-card">
+        <div class="hq-kpi-card" onclick="navigateTo('macro-news')" style="cursor: pointer;" title="Klik untuk lihat detail Relative Strength 7H di News & Market Hub">
           <div class="hq-kpi-label">BTC / Crypto Core</div>
           <div class="hq-kpi-main">
             <span class="hq-kpi-value">${btcDisp}</span>
             <span class="hq-kpi-pill ${btcChg >= 0 ? 'bull' : 'bear'}">${btcChgStr}</span>
           </div>
-          <div class="hq-kpi-sub">${hypeStr} · ${taoStr} · ${goldStr}</div>
+          <div class="hq-kpi-sub">${analysisReport.core4Rs && analysisReport.core4Rs.leader
+            ? `🏆 7H: ${analysisReport.core4Rs.leader.shortLabel} ${analysisReport.core4Rs.leader.ret7d >= 0 ? '+' : ''}${analysisReport.core4Rs.leader.ret7d.toFixed(1)}% · ${hypeStr} · ${taoStr}`
+            : `${hypeStr} · ${taoStr} · ${goldStr}`}</div>
         </div>
         <div class="hq-kpi-card">
           <div class="hq-kpi-label">IHSG &amp; Big Caps BEI</div>
@@ -6081,12 +6206,16 @@ ${openBacklog}${mentionedAssetContext}`;
       }
       const api = window.TradeMasterAPI || {};
       const t0 = performance.now();
-      const [tickersRes, fngRes, globalRes, newsRes] = await Promise.allSettled([
+      const [tickersRes, fngRes, globalRes, newsRes, rs7dRes] = await Promise.allSettled([
         typeof api.getCryptoTickers === 'function' ? api.getCryptoTickers(false) : Promise.resolve([]),
         typeof api.getFearAndGreed === 'function' ? api.getFearAndGreed() : Promise.resolve(null),
         typeof api.getGlobalCryptoStats === 'function' ? api.getGlobalCryptoStats() : Promise.resolve(null),
-        typeof api.getCryptoNews === 'function' ? api.getCryptoNews(false) : Promise.resolve([])
+        typeof api.getCryptoNews === 'function' ? api.getCryptoNews(false) : Promise.resolve([]),
+        typeof api.getCore4RelativeStrength7D === 'function' ? api.getCore4RelativeStrength7D(false) : Promise.resolve(null)
       ]);
+      if (rs7dRes && rs7dRes.status === 'fulfilled' && rs7dRes.value) {
+        analysisReport.core4Rs = rs7dRes.value;
+      }
       const latency = Math.round(performance.now() - t0);
       const tickers = (tickersRes.status === 'fulfilled' && Array.isArray(tickersRes.value)) ? tickersRes.value : [];
       const fngVal = (fngRes.status === 'fulfilled' && fngRes.value && !isNaN(fngRes.value.value)) ? fngRes.value : null;
@@ -6169,15 +6298,7 @@ ${openBacklog}${mentionedAssetContext}`;
           label: `6/6 Modul · ${activeAlertsCount} Price Alert`,
           detail: `Auto-Monitor BTC, HYPE, TAO & Gold → Telegram (${nowTimeStr()})`
         },
-        cache: {
-          ok: true,
-          label: window.__tmActiveSwVersion
-            ? `PWA ${TM_APP_VERSION} (SW v${window.__tmActiveSwVersion})`
-            : `PWA ${TM_APP_VERSION} Terbaru`,
-          detail: (window.__tmBootMetrics && window.__tmBootMetrics.domReadyMs > 0)
-            ? `Boot ${window.__tmBootMetrics.domReadyMs}ms · SW No-Store HTML & Auto-Activate ${TM_APP_VERSION}`
-            : `Cache CSS/JS & sw.js ${TM_APP_VERSION} · 100% Non-Binance`
-        }
+        cache: buildCacheAuditItem()
       };
 
       renderControlBar();
@@ -6238,11 +6359,508 @@ ${openBacklog}${mentionedAssetContext}`;
     openExportImportModal('export');
   }
 
+  // ==================== PRE-ORDER CHECKLIST KONFLUENSI 4-SYARAT & CATATAN SKENARIO MODAL (v10.25) ====================
+  const PRECHECK_DRAFT_KEY = 'trademaster_precheck_draft_v1';
+  const JOURNAL_STORAGE_KEY = 'trademaster_trading_journal_v1';
+  let preOrderModalState = {
+    symbol: 'BTC',
+    direction: 'LONG',
+    entry: 0,
+    sl: 0,
+    rrr: 10,
+    riskUsd: 100,
+    checks: { trend: false, prz: false, time: false, rrr: true },
+    plan: '',
+    invalidation: '',
+    note: ''
+  };
+
+  function getLiveSpotForSymbol(sym) {
+    const s = String(sym || 'BTC').toUpperCase();
+    const map = {
+      BTC: analysisReport.btcPrice,
+      ETH: analysisReport.ethPrice,
+      SOL: analysisReport.solPrice,
+      HYPE: analysisReport.hypePrice,
+      TAO: analysisReport.taoPrice,
+      PAXG: analysisReport.paxgPrice
+    };
+    return Number(map[s]) || 0;
+  }
+
+  function formatModalPrice(val) {
+    const n = Number(val) || 0;
+    if (n <= 0) return '0';
+    if (n >= 1000) return n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+    if (n >= 10) return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return n.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+  }
+
+  function getLiveTimeSupportSummary() {
+    try {
+      if (window.TradeMasterEphemeris && typeof window.TradeMasterEphemeris.getCycleWindowConfluence === 'function') {
+        const cf = window.TradeMasterEphemeris.getCycleWindowConfluence();
+        if (cf) {
+          return {
+            near: Boolean(cf.hasNearTrigger || cf.mercuryStationary),
+            label: cf.nextAspectText || analysisReport.nextAspect || 'Siklus Lunar Aktif'
+          };
+        }
+      }
+      if (window.TradeMasterAstronacci && typeof window.TradeMasterAstronacci.getLunarInfo === 'function') {
+        const lunar = window.TradeMasterAstronacci.getLunarInfo();
+        if (lunar) {
+          const near = lunar.daysToNewMoon <= 3 || lunar.daysToFullMoon <= 3;
+          return {
+            near,
+            label: near ? `${lunar.phaseName} Window` : `New Moon ${lunar.daysToNewMoon}h lagi`
+          };
+        }
+      }
+    } catch (e) {}
+    return { near: false, label: analysisReport.nextAspect || '9–15 Des (Time Support)' };
+  }
+
+  function computePreOrderRrrValid() {
+    const entry = Number(preOrderModalState.entry) || 0;
+    const sl = Number(preOrderModalState.sl) || 0;
+    const rrr = Number(preOrderModalState.rrr) || 10;
+    const dist = preOrderModalState.direction === 'LONG' ? (entry - sl) : (sl - entry);
+    return entry > 0 && sl > 0 && dist > 0 && rrr >= 3;
+  }
+
+  function persistPreOrderDraft() {
+    try {
+      localStorage.setItem(PRECHECK_DRAFT_KEY, JSON.stringify({
+        checks: {
+          trend: Boolean(preOrderModalState.checks.trend),
+          prz: Boolean(preOrderModalState.checks.prz),
+          time: Boolean(preOrderModalState.checks.time)
+        },
+        plan: preOrderModalState.plan || '',
+        invalidation: preOrderModalState.invalidation || '',
+        note: preOrderModalState.note || ''
+      }));
+    } catch (e) {}
+  }
+
+  function renderPreOrderModalBody() {
+    const body = document.getElementById('tm-wr-preorder-body');
+    if (!body) return;
+
+    const spot = getLiveSpotForSymbol(preOrderModalState.symbol);
+    const rrrValid = computePreOrderRrrValid();
+    preOrderModalState.checks.rrr = rrrValid;
+    const score = ['trend', 'prz', 'time', 'rrr'].filter(k => Boolean(preOrderModalState.checks[k])).length;
+    const timeInfo = getLiveTimeSupportSummary();
+    const entry = Number(preOrderModalState.entry) || 0;
+    const sl = Number(preOrderModalState.sl) || 0;
+    const rrr = Number(preOrderModalState.rrr) || 10;
+    const dist = preOrderModalState.direction === 'LONG' ? (entry - sl) : (sl - entry);
+    const tp = dist > 0 ? (preOrderModalState.direction === 'LONG' ? entry + (dist * rrr) : Math.max(0, entry - (dist * rrr))) : 0;
+    const slPct = (entry > 0 && dist > 0) ? ((dist / entry) * 100).toFixed(2) : '0.00';
+
+    const scoreTone = score >= 4
+      ? { bg: '#ecfdf5', fg: '#047857', bd: '#6ee7b7', txt: '🟢 4/4 SIAP EKSEKUSI' }
+      : score >= 2
+        ? { bg: '#fffbeb', fg: '#b45309', bd: '#fcd34d', txt: `🟡 ${score}/4 PANTAU KETAT` }
+        : { bg: '#fef2f2', fg: '#b91c1c', bd: '#fca5a5', txt: `🔴 ${score}/4 RAWAN FOMO` };
+
+    const checkRows = [
+      { key: 'trend', title: '1. Tren & Struktur Valid', sub: 'Arah selaras tren utama / konfirmasi HTF' },
+      { key: 'prz', title: '2. Zona PRZ & Likuiditas', sub: 'Harga masuk area PRZ (bukan kejar tengah)' },
+      { key: 'time', title: `3. Time Support (${timeInfo.label})`, sub: 'Dekat jendela reversal / Ephemeris aktif' },
+      { key: 'rrr', title: `4. RRR & Risiko Disiplin (1:${rrr})`, sub: rrrValid ? `SL ketat ${slPct}% · lolos min 1:3` : 'Atur Entry, SL & RRR minimal 1:3' }
+    ];
+
+    body.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+        <div style="min-width:0;">
+          <h3 style="margin:0;font-size:1rem;font-weight:800;color:#0f172a;">🛡️ Checklist Konfluensi &amp; Catatan Skenario</h3>
+          <p style="margin:3px 0 0 0;font-size:0.74rem;color:#64748b;">Wajib 4/4 konfluensi + batas batal sebelum eksekusi order (Anti-FOMO).</p>
+        </div>
+        <span style="padding:4px 10px;border-radius:999px;font-size:0.72rem;font-weight:800;background:${scoreTone.bg};color:${scoreTone.fg};border:1px solid ${scoreTone.bd};white-space:nowrap;">${scoreTone.txt}</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,115px),1fr));gap:8px;margin-bottom:10px;">
+        <div>
+          <label style="display:block;font-size:0.68rem;font-weight:800;color:#475569;margin-bottom:3px;">Aset Live</label>
+          <select id="wr-po-symbol" onchange="TradeMasterWarRoom._updatePreOrderModal('symbol', this.value)" style="width:100%;padding:7px 8px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:0.78rem;font-weight:700;">
+            ${['BTC', 'ETH', 'SOL', 'HYPE', 'TAO', 'PAXG'].map(s => `<option value="${s}" ${preOrderModalState.symbol === s ? 'selected' : ''}>${s}/USDT</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label style="display:block;font-size:0.68rem;font-weight:800;color:#475569;margin-bottom:3px;">Arah</label>
+          <select id="wr-po-dir" onchange="TradeMasterWarRoom._updatePreOrderModal('direction', this.value)" style="width:100%;padding:7px 8px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:0.78rem;font-weight:700;">
+            <option value="LONG" ${preOrderModalState.direction === 'LONG' ? 'selected' : ''}>🟢 LONG</option>
+            <option value="SHORT" ${preOrderModalState.direction === 'SHORT' ? 'selected' : ''}>🔴 SHORT</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block;font-size:0.68rem;font-weight:800;color:#475569;margin-bottom:3px;">Entry PRZ ($)</label>
+          <input id="wr-po-entry" type="number" step="any" value="${entry}" oninput="TradeMasterWarRoom._updatePreOrderModal('entry', this.value)" style="width:100%;box-sizing:border-box;padding:7px 8px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:0.78rem;font-weight:700;">
+        </div>
+        <div>
+          <label style="display:block;font-size:0.68rem;font-weight:800;color:#475569;margin-bottom:3px;">Stop Loss ($)</label>
+          <input id="wr-po-sl" type="number" step="any" value="${sl}" oninput="TradeMasterWarRoom._updatePreOrderModal('sl', this.value)" style="width:100%;box-sizing:border-box;padding:7px 8px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:0.78rem;font-weight:700;">
+        </div>
+        <div>
+          <label style="display:block;font-size:0.68rem;font-weight:800;color:#475569;margin-bottom:3px;">Target RRR</label>
+          <select id="wr-po-rrr" onchange="TradeMasterWarRoom._updatePreOrderModal('rrr', this.value)" style="width:100%;padding:7px 8px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:0.78rem;font-weight:700;">
+            ${[3, 5, 10, 12].map(r => `<option value="${r}" ${Number(rrr) === r ? 'selected' : ''}>1:${r}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label style="display:block;font-size:0.68rem;font-weight:800;color:#475569;margin-bottom:3px;">Risiko ($)</label>
+          <input id="wr-po-risk" type="number" step="10" value="${preOrderModalState.riskUsd}" oninput="TradeMasterWarRoom._updatePreOrderModal('riskUsd', this.value)" style="width:100%;box-sizing:border-box;padding:7px 8px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:0.78rem;font-weight:700;">
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 10px;border-radius:9px;background:#f8fafc;border:1px solid #e2e8f0;font-size:0.73rem;color:#1e293b;margin-bottom:10px;">
+        <span>📡 Spot Live: <b>${spot > 0 ? '$' + formatModalPrice(spot) : 'Menunggu feed'}</b> · TP: <b>${tp > 0 ? '$' + formatModalPrice(tp) : '-'}</b> · Potensi: <b style="color:#047857;">+$${(Number(preOrderModalState.riskUsd || 0) * rrr).toFixed(0)}</b></span>
+        <button type="button" onclick="TradeMasterWarRoom._autoCheckPreOrder()" style="padding:4px 9px;border-radius:999px;border:1px solid #4f46e5;background:#eef2ff;color:#4338ca;font-size:0.7rem;font-weight:800;cursor:pointer;">⚡ Auto-Cek Live</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px;margin-bottom:10px;">
+        ${checkRows.map(r => {
+          const on = Boolean(preOrderModalState.checks[r.key]);
+          return `
+            <button type="button" onclick="TradeMasterWarRoom._togglePreOrderCheck('${r.key}')" style="display:flex;align-items:flex-start;gap:8px;text-align:left;padding:9px 10px;border-radius:9px;border:1px solid ${on ? '#34d399' : '#e2e8f0'};background:${on ? '#ecfdf5' : '#f8fafc'};color:#0f172a;cursor:pointer;min-width:0;">
+              <span style="font-size:0.95rem;font-weight:900;color:${on ? '#059669' : '#64748b'};line-height:1.2;">${on ? '☑' : '☐'}</span>
+              <span style="min-width:0;">
+                <strong style="display:block;font-size:0.76rem;font-weight:800;color:#0f172a;">${escapeHtml(r.title)}</strong>
+                <small style="display:block;font-size:0.68rem;color:#64748b;line-height:1.3;">${escapeHtml(r.sub)}</small>
+              </span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <span style="font-size:0.7rem;font-weight:800;color:#64748b;">Template:</span>
+        <button type="button" onclick="TradeMasterWarRoom._applyPreOrderTemplate('prz')" style="padding:4px 9px;border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#334155;font-size:0.69rem;font-weight:700;cursor:pointer;">🎯 Pantulan PRZ</button>
+        <button type="button" onclick="TradeMasterWarRoom._applyPreOrderTemplate('sweep')" style="padding:4px 9px;border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#334155;font-size:0.69rem;font-weight:700;cursor:pointer;">📉 Sweep Likuiditas</button>
+        <button type="button" onclick="TradeMasterWarRoom._applyPreOrderTemplate('dca')" style="padding:4px 9px;border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#334155;font-size:0.69rem;font-weight:700;cursor:pointer;">🛡️ Cicil Bertahap</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px;margin-bottom:10px;">
+        <div>
+          <label style="display:block;font-size:0.7rem;font-weight:800;color:#334155;margin-bottom:3px;">📝 Skenario Utama (Trigger Entry &amp; Target)</label>
+          <input type="text" value="${escapeHtml(preOrderModalState.plan)}" oninput="TradeMasterWarRoom._updatePreOrderModal('plan', this.value)" placeholder="Contoh: Tunggu pantul PRZ saat Time Support..." style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:0.75rem;font-weight:600;">
+        </div>
+        <div>
+          <label style="display:block;font-size:0.7rem;font-weight:800;color:#b91c1c;margin-bottom:3px;">🚫 Skenario Batal / Invalidasi (Wajib Cut)</label>
+          <input type="text" value="${escapeHtml(preOrderModalState.invalidation)}" oninput="TradeMasterWarRoom._updatePreOrderModal('invalidation', this.value)" placeholder="Contoh: Batal jika candle 4H tutup di bawah SL" style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid #fca5a5;background:#fffafa;color:#0f172a;font-size:0.75rem;font-weight:600;">
+        </div>
+      </div>
+
+      <div id="wr-po-toast" style="display:none;margin-bottom:10px;padding:7px 10px;border-radius:8px;font-size:0.72rem;font-weight:700;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;"></div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" onclick="TradeMasterWarRoom._savePreOrderToJournal()" style="padding:8px 12px;border-radius:8px;border:none;background:${score >= 4 ? '#059669' : '#4f46e5'};color:#ffffff;font-size:0.75rem;font-weight:800;cursor:pointer;">${score >= 4 ? '📒 Eksekusi &amp; Catat (4/4 ✅)' : `📒 Catat ke Journal (${score}/4)`}</button>
+          <button type="button" onclick="TradeMasterWarRoom._sendPreOrderToTelegram()" style="padding:8px 11px;border-radius:8px;border:1px solid #0284c7;background:#f0f9ff;color:#0369a1;font-size:0.75rem;font-weight:800;cursor:pointer;">✈️ Kirim TG</button>
+          <button type="button" onclick="TradeMasterWarRoom._openPreOrderInContrarian()" style="padding:8px 11px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#334155;font-size:0.75rem;font-weight:700;cursor:pointer;">📐 Crypto Analysis</button>
+        </div>
+        <button type="button" onclick="TradeMasterWarRoom.closePreOrderChecklistModal()" style="padding:8px 12px;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;color:#475569;font-size:0.74rem;font-weight:700;cursor:pointer;">Tutup</button>
+      </div>
+    `;
+  }
+
+  function showPreOrderModalToast(msg, isWarn = false) {
+    const el = document.getElementById('wr-po-toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.style.background = isWarn ? '#fffbeb' : '#ecfdf5';
+    el.style.borderColor = isWarn ? '#fde68a' : '#a7f3d0';
+    el.style.color = isWarn ? '#92400e' : '#065f46';
+    el.style.display = 'block';
+  }
+
+  function seedDefaultLevelsForSymbol(sym) {
+    const spot = getLiveSpotForSymbol(sym);
+    if (spot > 0) {
+      const dec = spot >= 100 ? 0 : spot >= 1 ? 2 : 4;
+      const entry = Number((spot * 0.965).toFixed(dec));
+      const sl = Number((entry * 0.975).toFixed(dec));
+      preOrderModalState.entry = entry;
+      preOrderModalState.sl = sl;
+    } else if (!preOrderModalState.entry) {
+      preOrderModalState.entry = 57300;
+      preOrderModalState.sl = 55500;
+    }
+  }
+
+  function openPreOrderChecklistModal(defaultSymbol) {
+    try {
+      const raw = localStorage.getItem(PRECHECK_DRAFT_KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (d && typeof d === 'object') {
+          if (d.checks) {
+            preOrderModalState.checks.trend = Boolean(d.checks.trend);
+            preOrderModalState.checks.prz = Boolean(d.checks.prz);
+            preOrderModalState.checks.time = Boolean(d.checks.time);
+          }
+          if (typeof d.plan === 'string') preOrderModalState.plan = d.plan;
+          if (typeof d.invalidation === 'string') preOrderModalState.invalidation = d.invalidation;
+          if (typeof d.note === 'string') preOrderModalState.note = d.note;
+        }
+      }
+    } catch (e) {}
+
+    if (defaultSymbol && ['BTC', 'ETH', 'SOL', 'HYPE', 'TAO', 'PAXG'].includes(String(defaultSymbol).toUpperCase())) {
+      preOrderModalState.symbol = String(defaultSymbol).toUpperCase();
+    }
+    seedDefaultLevelsForSymbol(preOrderModalState.symbol);
+
+    let overlay = document.getElementById('tm-wr-preorder-modal');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'tm-wr-preorder-modal';
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;';
+      overlay.innerHTML = `<div id="tm-wr-preorder-body" style="width:min(580px,calc(100vw - 24px));max-height:90vh;overflow-y:auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:16px;padding:18px;box-shadow:0 20px 45px rgba(15,23,42,0.22);box-sizing:border-box;"></div>`;
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) closePreOrderChecklistModal();
+      });
+      document.body.appendChild(overlay);
+    } else {
+      overlay.style.display = 'flex';
+    }
+    renderPreOrderModalBody();
+  }
+
+  function closePreOrderChecklistModal() {
+    const overlay = document.getElementById('tm-wr-preorder-modal');
+    if (overlay) overlay.style.display = 'none';
+  }
+
+  function _updatePreOrderModal(field, value) {
+    if (field === 'symbol') {
+      preOrderModalState.symbol = String(value || 'BTC').toUpperCase();
+      seedDefaultLevelsForSymbol(preOrderModalState.symbol);
+      renderPreOrderModalBody();
+      return;
+    }
+    if (field === 'direction') {
+      preOrderModalState.direction = value === 'SHORT' ? 'SHORT' : 'LONG';
+      const spot = getLiveSpotForSymbol(preOrderModalState.symbol);
+      if (spot > 0) {
+        const dec = spot >= 100 ? 0 : spot >= 1 ? 2 : 4;
+        if (preOrderModalState.direction === 'SHORT') {
+          preOrderModalState.entry = Number((spot * 1.04).toFixed(dec));
+          preOrderModalState.sl = Number((preOrderModalState.entry * 1.025).toFixed(dec));
+        } else {
+          preOrderModalState.entry = Number((spot * 0.965).toFixed(dec));
+          preOrderModalState.sl = Number((preOrderModalState.entry * 0.975).toFixed(dec));
+        }
+      }
+      renderPreOrderModalBody();
+      return;
+    }
+    if (field === 'entry' || field === 'sl' || field === 'rrr' || field === 'riskUsd') {
+      preOrderModalState[field] = Number(value) || 0;
+      if (field === 'rrr') renderPreOrderModalBody();
+      return;
+    }
+    preOrderModalState[field] = String(value || '');
+    persistPreOrderDraft();
+  }
+
+  function _togglePreOrderCheck(key) {
+    if (key === 'rrr') {
+      if (!computePreOrderRrrValid()) {
+        showPreOrderModalToast('⚠️ Atur Entry, Stop Loss valid, & Target RRR minimal 1:3 dulu.', true);
+        return;
+      }
+    }
+    if (Object.prototype.hasOwnProperty.call(preOrderModalState.checks, key)) {
+      preOrderModalState.checks[key] = !preOrderModalState.checks[key];
+      persistPreOrderDraft();
+      renderPreOrderModalBody();
+    }
+  }
+
+  function _autoCheckPreOrder() {
+    const spot = getLiveSpotForSymbol(preOrderModalState.symbol);
+    const entry = Number(preOrderModalState.entry) || 0;
+    const rrrValid = computePreOrderRrrValid();
+    const distPct = (spot > 0 && entry > 0) ? Math.abs((entry - spot) / spot) * 100 : 99;
+    const timeInfo = getLiveTimeSupportSummary();
+
+    preOrderModalState.checks.rrr = rrrValid;
+    preOrderModalState.checks.prz = spot > 0 && distPct <= 6.5;
+    preOrderModalState.checks.time = Boolean(timeInfo.near);
+    if (preOrderModalState.checks.prz && preOrderModalState.checks.rrr) {
+      preOrderModalState.checks.trend = true;
+    }
+    persistPreOrderDraft();
+    renderPreOrderModalBody();
+
+    const score = ['trend', 'prz', 'time', 'rrr'].filter(k => Boolean(preOrderModalState.checks[k])).length;
+    showPreOrderModalToast(
+      score >= 4
+        ? `✅ Auto-Cek Live: 4/4 Konfluensi lolos (${preOrderModalState.symbol} dekat PRZ & ${timeInfo.label})!`
+        : `⏳ Auto-Cek Live: ${score}/4 terpenuhi. Jarak ke PRZ ${distPct < 99 ? distPct.toFixed(1) + '%' : 'N/A'} · Time Support: ${timeInfo.label}.`,
+      score < 4
+    );
+  }
+
+  function _applyPreOrderTemplate(tpl) {
+    const sym = preOrderModalState.symbol;
+    const dir = preOrderModalState.direction;
+    const entry = Number(preOrderModalState.entry) || 0;
+    const sl = Number(preOrderModalState.sl) || 0;
+    const rrr = Number(preOrderModalState.rrr) || 10;
+    const dist = dir === 'LONG' ? (entry - sl) : (sl - entry);
+    const tp = dist > 0 ? (dir === 'LONG' ? entry + (dist * rrr) : Math.max(0, entry - (dist * rrr))) : entry;
+    const eStr = '$' + formatModalPrice(entry);
+    const sStr = '$' + formatModalPrice(sl);
+    const tStr = '$' + formatModalPrice(tp);
+
+    if (tpl === 'sweep') {
+      preOrderModalState.plan = `Antri ${dir} ${sym} pasca liquidity sweep di ${eStr} → target TP ${tStr} (1:${rrr}).`;
+      preOrderModalState.invalidation = `Batal & Cut Loss wajib jika candle 4H tutup melewati ${sStr}.`;
+    } else if (tpl === 'dca') {
+      preOrderModalState.plan = `Cicil bertahap di zona PRZ ${eStr} (risiko tetap $${preOrderModalState.riskUsd}) → target ${tStr}.`;
+      preOrderModalState.invalidation = `Stop cicilan & cut loss penuh jika tembus ${sStr} (tanpa average down).`;
+    } else {
+      preOrderModalState.plan = `Tunggu pantulan ${dir} ${sym} di PRZ ${eStr} dekat Time Support Astronacci → TP ${tStr} (1:${rrr}).`;
+      preOrderModalState.invalidation = `Batal total jika tutup di luar SL ketat ${sStr}.`;
+    }
+    persistPreOrderDraft();
+    renderPreOrderModalBody();
+    showPreOrderModalToast(`✨ Template ${sym} (${dir}) diterapkan.`);
+  }
+
+  function _savePreOrderToJournal() {
+    if (!computePreOrderRrrValid()) {
+      showPreOrderModalToast('⚠️ Pastikan Entry, Stop Loss, dan Target RRR ≥ 1:3 sudah valid.', true);
+      return;
+    }
+    const score = ['trend', 'prz', 'time', 'rrr'].filter(k => Boolean(preOrderModalState.checks[k])).length;
+    if (score < 4 || !preOrderModalState.invalidation.trim()) {
+      const reasons = [];
+      if (score < 4) reasons.push(`• Baru ${score}/4 syarat konfluensi tercentang.`);
+      if (!preOrderModalState.invalidation.trim()) reasons.push('• Skenario Batal / Invalidasi belum ditulis.');
+      if (!confirm(`⚠️ Anti-FOMO Guard:\n${reasons.join('\n')}\n\nTetap catat order ke Trading Journal?`)) return;
+    }
+
+    const entry = Number(preOrderModalState.entry);
+    const sl = Number(preOrderModalState.sl);
+    const rrr = Number(preOrderModalState.rrr) || 10;
+    const dir = preOrderModalState.direction;
+    const dist = dir === 'LONG' ? (entry - sl) : (sl - entry);
+    const tp = dir === 'LONG' ? entry + (dist * rrr) : Math.max(0, entry - (dist * rrr));
+
+    try {
+      const raw = localStorage.getItem(JOURNAL_STORAGE_KEY);
+      const entries = raw ? JSON.parse(raw) : [];
+      const list = Array.isArray(entries) ? entries : [];
+      list.unshift({
+        id: 'tj_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        symbol: preOrderModalState.symbol,
+        direction: dir,
+        entry,
+        sl,
+        tp,
+        rrr,
+        riskUsd: Number(preOrderModalState.riskUsd) || 100,
+        status: 'OPEN',
+        pnlUsd: 0,
+        rMultiple: 0,
+        confluence: {
+          trend: Boolean(preOrderModalState.checks.trend),
+          prz: Boolean(preOrderModalState.checks.prz),
+          time: Boolean(preOrderModalState.checks.time),
+          rrr: Boolean(preOrderModalState.checks.rrr),
+          score
+        },
+        scenarioPlan: preOrderModalState.plan.trim(),
+        scenarioInvalidation: preOrderModalState.invalidation.trim(),
+        note: 'Dicatat via AI War Room Checklist',
+        createdAt: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }) + ' ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+      });
+      localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(list.slice(0, 200)));
+      localStorage.removeItem(PRECHECK_DRAFT_KEY);
+    } catch (e) {}
+
+    if (window.TradeMasterContrarian && typeof window.TradeMasterContrarian.refreshJournal === 'function') {
+      window.TradeMasterContrarian.refreshJournal();
+    }
+    pushLog('analyst', `🛡️ [PRE-ORDER JOURNAL] ${preOrderModalState.symbol}/USDT (${dir}) dicatat dengan ${score}/4 konfluensi.`, 'ANTI-FOMO GATE', false);
+    showPreOrderModalToast(`📒 Order ${preOrderModalState.symbol}/USDT (${score}/4 konfluensi) tersimpan ke Trading Journal!`);
+  }
+
+  async function _sendPreOrderToTelegram() {
+    if (!computePreOrderRrrValid()) {
+      showPreOrderModalToast('⚠️ Lengkapi Entry & SL valid sebelum kirim ke Telegram.', true);
+      return;
+    }
+    let cfg = null;
+    try {
+      const raw = localStorage.getItem('trademaster_telegram_config');
+      cfg = raw ? JSON.parse(raw) : null;
+    } catch (e) {}
+    if (!cfg || !cfg.botToken || !cfg.chatId) {
+      showPreOrderModalToast('⚠️ Bot Telegram belum dikonfigurasi.', true);
+      return;
+    }
+    const entry = Number(preOrderModalState.entry);
+    const sl = Number(preOrderModalState.sl);
+    const rrr = Number(preOrderModalState.rrr) || 10;
+    const dir = preOrderModalState.direction;
+    const dist = dir === 'LONG' ? (entry - sl) : (sl - entry);
+    const tp = dir === 'LONG' ? entry + (dist * rrr) : Math.max(0, entry - (dist * rrr));
+    const score = ['trend', 'prz', 'time', 'rrr'].filter(k => Boolean(preOrderModalState.checks[k])).length;
+    const ck = (v) => (v ? '✅' : '⬜');
+
+    const msg = `🛡️ <b>RENCANA ORDER &amp; CHECKLIST KONFLUENSI (${score}/4)</b>\n` +
+      `----------------------------------------\n` +
+      `💎 <b>Aset:</b> ${preOrderModalState.symbol}/USDT (${dir})\n` +
+      `🎯 <b>Entry PRZ:</b> $${formatModalPrice(entry)}\n` +
+      `🛑 <b>SL Ketat:</b> $${formatModalPrice(sl)}\n` +
+      `🏆 <b>Target TP (1:${rrr}):</b> $${formatModalPrice(tp)}\n\n` +
+      `${ck(preOrderModalState.checks.trend)} 1. Tren &amp; Struktur Valid\n` +
+      `${ck(preOrderModalState.checks.prz)} 2. Zona PRZ &amp; Likuiditas\n` +
+      `${ck(preOrderModalState.checks.time)} 3. Time Support Astronacci\n` +
+      `${ck(preOrderModalState.checks.rrr)} 4. RRR &amp; Risiko Disiplin (1:${rrr})\n\n` +
+      `📝 <b>Skenario:</b> ${escapeHtml(preOrderModalState.plan || '-')}\n` +
+      `🚫 <b>Batal jika:</b> ${escapeHtml(preOrderModalState.invalidation || '-')}`;
+    try {
+      const res = await window.TradeMasterAPI.sendTelegramMessage(cfg.botToken, cfg.chatId, msg);
+      if (res && res.success) {
+        showPreOrderModalToast(`✈️ Rencana ${preOrderModalState.symbol} (${score}/4) terkirim ke Telegram!`);
+      }
+    } catch (e) {
+      showPreOrderModalToast(`❌ Gagal kirim Telegram: ${e.message}`, true);
+    }
+  }
+
+  function _openPreOrderInContrarian() {
+    persistPreOrderDraft();
+    closePreOrderChecklistModal();
+    if (typeof window.navigateTo === 'function') window.navigateTo('contrarian');
+  }
+
   function refresh() {
     if (!hasInitialized) {
       loadState();
       hasInitialized = true;
     }
+    if (!swListenerBound) {
+      swListenerBound = true;
+      window.addEventListener('trademaster:sw-status', (evt) => {
+        freshnessAudit.cache = buildCacheAuditItem(evt && evt.detail ? evt.detail : null);
+        if (document.getElementById('warroom-deliverables')) {
+          renderDeliverables();
+        }
+        if (showSettings && document.getElementById('warroom-control-bar')) {
+          renderControlBar();
+        }
+      });
+    }
+    freshnessAudit.cache = buildCacheAuditItem();
     ensureOfficeComms();
     ensureExploredIdeas();
     renderAll();
@@ -6305,6 +6923,15 @@ ${openBacklog}${mentionedAssetContext}`;
     copyAntigravityPrompt,
     configureExternalWebhook,
     sendAnalysisToExternalApp,
-    checkLocalBridge
+    checkLocalBridge,
+    openPreOrderChecklistModal,
+    closePreOrderChecklistModal,
+    _updatePreOrderModal,
+    _togglePreOrderCheck,
+    _autoCheckPreOrder,
+    _applyPreOrderTemplate,
+    _savePreOrderToJournal,
+    _sendPreOrderToTelegram,
+    _openPreOrderInContrarian
   };
 })();

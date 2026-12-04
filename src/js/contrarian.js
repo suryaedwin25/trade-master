@@ -20,6 +20,7 @@ window.TradeMasterContrarian = (function () {
   let journalFilter = 'ALL';
   let confluenceState = { trend: false, prz: false, time: false, rrr: true };
   let rrrAutoValid = true;
+  let precheckToastTimer = null;
 
   let calcState = {
     symbol: 'BTC',
@@ -28,7 +29,9 @@ window.TradeMasterContrarian = (function () {
     riskPercent: 1.0,
     entry: 60000,
     stopLoss: 58800,
-    rrrTarget: 10
+    rrrTarget: 10,
+    pattern: '',
+    confluenceHint: ''
   };
 
   function formatPrice(val) {
@@ -178,6 +181,34 @@ window.TradeMasterContrarian = (function () {
     applyFiltersAndRender();
   }
 
+  function focusSymbol(sym) {
+    const clean = String(sym || '').trim().toUpperCase();
+    const searchInp = document.getElementById('contrarian-search-input');
+    if (searchInp) searchInp.value = clean;
+    const allBtn = document.querySelector('.contrarian-filter-btn');
+    setFilter('ALL', allBtn || null);
+    setSearch(clean);
+    if (clean && Array.isArray(allSetups) && allSetups.length > 0) {
+      const idx = allSetups.findIndex(s => s.symbol === clean);
+      if (idx >= 0) {
+        const s = allSetups[idx];
+        calcState.symbol = s.symbol;
+        calcState.direction = s.direction;
+        calcState.entry = Number(s.entry.toFixed(s.entry >= 100 ? 0 : 4));
+        calcState.stopLoss = Number(s.sl.toFixed(s.sl >= 100 ? 0 : 4));
+        calcState.rrrTarget = s.rrr;
+        calcState.pattern = s.pattern || '';
+        calcState.confluenceHint = s.confluence || '';
+        syncCalculatorInputs();
+        calculateRRR();
+      }
+      const scanTable = document.getElementById('contrarian-scanner-body');
+      if (scanTable) {
+        scanTable.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+  }
+
   function showMore() {
     displayLimit += 50;
     renderScannerTable();
@@ -293,9 +324,12 @@ window.TradeMasterContrarian = (function () {
     calcState.entry = Number(setup.entry.toFixed(dec));
     calcState.stopLoss = Number(setup.sl.toFixed(dec));
     calcState.rrrTarget = setup.rrr;
+    calcState.pattern = setup.pattern || '';
+    calcState.confluenceHint = setup.confluence || '';
 
     syncCalculatorInputs();
     calculateRRR();
+    showPrecheckToast(`📐 Setup ${setup.symbol}/USDT (${setup.pattern}) dimuat. Cek 4 konfluensi sebelum eksekusi.`);
 
     const calcCard = document.getElementById('contrarian-rrr-calculator');
     if (calcCard) {
@@ -397,7 +431,14 @@ window.TradeMasterContrarian = (function () {
     setTxt('res-tp-price', `$${formatPrice(tpPrice)}`);
     setTxt('res-pos-size', `$${positionValueUsd.toLocaleString('en-US', { maximumFractionDigits: 0 })} (${units >= 1 ? units.toFixed(2) : units.toFixed(5)} ${calcState.symbol})`);
     setTxt('res-bep-wr', `${breakevenWinRate}%`);
-    setTxt('res-bep-note', `Cukup 1x profit untuk menutup ${maxConsecutiveLossesCovered}x stop loss beruntun!`);
+    const dd5Pct = (1 - Math.pow(Math.max(0, 1 - riskPct / 100), 5)) * 100;
+    const dd10Pct = (1 - Math.pow(Math.max(0, 1 - riskPct / 100), 10)) * 100;
+    const dd5Usd = riskUsd * 5;
+    const dd10Usd = riskUsd * 10;
+    setTxt(
+      'res-bep-note',
+      `Cukup 1x profit untuk menutup ${maxConsecutiveLossesCovered}x SL beruntun! · Stress-Test: 5x SL -$${dd5Usd.toLocaleString('en-US', { maximumFractionDigits: 0 })} (-${dd5Pct.toFixed(1)}%) · 10x SL -$${dd10Usd.toLocaleString('en-US', { maximumFractionDigits: 0 })} (-${dd10Pct.toFixed(1)}%)`
+    );
 
     const riskBar = document.getElementById('rrr-bar-risk');
     const rewardBar = document.getElementById('rrr-bar-reward');
@@ -624,6 +665,18 @@ window.TradeMasterContrarian = (function () {
     } catch (e) {}
   }
 
+  function showPrecheckToast(message, isWarn = false) {
+    const el = document.getElementById('cf-feedback-toast');
+    if (!el) return;
+    el.textContent = message;
+    el.classList.toggle('warn', Boolean(isWarn));
+    el.style.display = 'block';
+    if (precheckToastTimer) clearTimeout(precheckToastTimer);
+    precheckToastTimer = setTimeout(() => {
+      el.style.display = 'none';
+    }, 5200);
+  }
+
   function savePrecheckDraft() {
     try {
       const planEl = document.getElementById('tj-scenario-plan');
@@ -635,7 +688,27 @@ window.TradeMasterContrarian = (function () {
         invalidation: invEl ? invEl.value : '',
         note: noteEl ? noteEl.value : ''
       }));
+      const draftBadge = document.getElementById('cf-draft-status');
+      if (draftBadge) draftBadge.textContent = '✓ Draft tersimpan';
     } catch (e) {}
+  }
+
+  function getAstronacciTimeChipText() {
+    try {
+      if (window.TradeMasterAstronacci && typeof window.TradeMasterAstronacci.getLunarInfo === 'function') {
+        const lunar = window.TradeMasterAstronacci.getLunarInfo();
+        if (lunar) {
+          if (lunar.daysToNewMoon <= 2 || (lunar.phaseName || '').includes('New Moon')) {
+            return '🌑 New Moon Window';
+          }
+          if (lunar.daysToFullMoon <= 2 || (lunar.phaseName || '').includes('Full Moon')) {
+            return '🌕 Full Moon Window';
+          }
+          return `🌑 New Moon ${lunar.daysToNewMoon}h lagi`;
+        }
+      }
+    } catch (e) {}
+    return '⏳ 9–15 Des';
   }
 
   function renderConfluenceUI() {
@@ -657,6 +730,30 @@ window.TradeMasterContrarian = (function () {
       }
       if (box) box.textContent = checked ? '☑' : '☐';
     });
+
+    const ctxEl = document.getElementById('cf-order-context');
+    if (ctxEl) {
+      const sym = (calcState.symbol || 'BTC').toUpperCase();
+      const dir = (calcState.direction || 'LONG').toUpperCase();
+      const entry = Number(calcState.entry) || 0;
+      const sl = Number(calcState.stopLoss) || 0;
+      const rrr = Number(calcState.rrrTarget) || 10;
+      const capital = Number(calcState.capital) || 10000;
+      const riskPct = Number(calcState.riskPercent) || 1;
+      const riskUsd = capital * (riskPct / 100);
+      const dist = dir === 'LONG' ? (entry - sl) : (sl - entry);
+      const tp = dist > 0 ? (dir === 'LONG' ? entry + (dist * rrr) : Math.max(0, entry - (dist * rrr))) : 0;
+      const patternBadge = calcState.pattern ? `<span class="cf-ctx-pattern">${escapeHtml(calcState.pattern)}</span>` : '';
+      ctxEl.innerHTML = `<span>📌 Setup Aktif: <b>${escapeHtml(sym)}/USDT · ${escapeHtml(dir)}</b></span>` +
+        patternBadge +
+        `<span class="cf-ctx-sep">•</span>` +
+        `<span>Entry <b>$${formatPrice(entry)}</b> · SL <b>$${formatPrice(sl)}</b> · TP <b>${tp > 0 ? '$' + formatPrice(tp) : '-'}</b> · Risk <b>-$${riskUsd.toFixed(0)}</b> (${riskPct}%)</span>`;
+    }
+
+    const timeChip = document.getElementById('cf-time-live-chip');
+    if (timeChip) {
+      timeChip.textContent = getAstronacciTimeChipText();
+    }
 
     const rrrChip = document.getElementById('cf-rrr-live-chip');
     const rrrVal = Number(calcState.rrrTarget) || 10;
@@ -744,6 +841,7 @@ window.TradeMasterContrarian = (function () {
     if (planEl) planEl.value = plan;
     if (invEl) invEl.value = invalidation;
     savePrecheckDraft();
+    showPrecheckToast(`✨ Template skenario ${sym} (${dir}) diterapkan. Cek ulang 4 syarat konfluensi di atas.`);
   }
 
   function resetConfluenceForm() {
@@ -757,8 +855,11 @@ window.TradeMasterContrarian = (function () {
     if (planEl) planEl.value = '';
     if (invEl) invEl.value = '';
     if (noteEl) noteEl.value = '';
+    const draftBadge = document.getElementById('cf-draft-status');
+    if (draftBadge) draftBadge.textContent = '';
     try { localStorage.removeItem(PRECHECK_DRAFT_KEY); } catch (e) {}
     renderConfluenceUI();
+    showPrecheckToast('↺ Form checklist & catatan skenario direset.', true);
   }
 
   function logCurrentToJournal() {
@@ -822,6 +923,7 @@ window.TradeMasterContrarian = (function () {
     saveJournal(entries);
     resetConfluenceForm();
     renderJournal();
+    showPrecheckToast(`📒 Order ${calcState.symbol}/USDT (${score}/4 konfluensi) berhasil dicatat ke Trading Journal!`);
     const jEl = document.getElementById('contrarian-trading-journal');
     if (jEl) jEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
@@ -875,7 +977,7 @@ window.TradeMasterContrarian = (function () {
     try {
       const res = await window.TradeMasterAPI.sendTelegramMessage(cfg.botToken, cfg.chatId, msg);
       if (res && res.success) {
-        alert(`🎉 Rencana Order & Checklist Konfluensi ${calcState.symbol} (${score}/4) terkirim ke Telegram!`);
+        showPrecheckToast(`✈️ Rencana Order & Checklist ${calcState.symbol} (${score}/4) terkirim ke Telegram!`);
       }
     } catch (err) {
       alert(`Gagal mengirim ke Telegram: ${err.message}`);
@@ -949,13 +1051,22 @@ window.TradeMasterContrarian = (function () {
     const rrr = Number(calcState.rrrTarget) || 10;
     const cond = (calcState.direction || 'LONG') === 'LONG' ? 'LTE' : 'GTE';
     if (entry <= 0) return;
+    const score = getConfluenceScore();
+    const inv = document.getElementById('tj-scenario-invalidation')?.value.trim() || '';
+    const invSuffix = inv ? ` · Batal: ${inv.slice(0, 60)}` : '';
     if (window.TradeMasterAlerts && typeof window.TradeMasterAlerts.addAlert === 'function') {
       window.TradeMasterAlerts.addAlert({
         symbol: sym,
         condition: cond,
         targetPrice: entry,
-        note: `Entry RRR 1:${rrr} (SL $${formatPrice(sl)})`
+        note: `Entry RRR 1:${rrr} (SL $${formatPrice(sl)}) · Konfluensi ${score}/4${invSuffix}`
       });
+      showPrecheckToast(
+        score >= 4
+          ? `🔔 Alert ${sym} di $${formatPrice(entry)} dipasang (4/4 Konfluensi siap!).`
+          : `🔔 Alert ${sym} di $${formatPrice(entry)} dipasang (baru ${score}/4 konfluensi — tunggu 4/4 sebelum entry!).`,
+        score < 4
+      );
     } else {
       alert('Modul Price Alert sedang disiapkan.');
     }
@@ -965,6 +1076,9 @@ window.TradeMasterContrarian = (function () {
     loadPrecheckDraft();
     renderConfluenceUI();
     renderJournal();
+    if (window.TradeMasterMacroNews && typeof window.TradeMasterMacroNews.refreshCore4RS === 'function') {
+      window.TradeMasterMacroNews.refreshCore4RS(false);
+    }
     let tickers = [];
     try {
       if (window.TradeMasterAPI && typeof window.TradeMasterAPI.getAllCryptoTickers === 'function') {
@@ -977,6 +1091,13 @@ window.TradeMasterContrarian = (function () {
     allSetups = (tickers || []).map(buildDynamicSetup);
     applyFiltersAndRender();
 
+    const pendingSym = window.__tmPendingContrarianFocus;
+    if (pendingSym) {
+      window.__tmPendingContrarianFocus = '';
+      focusSymbol(pendingSym);
+      return;
+    }
+
     // Initialize calculator with BTC (or first asset)
     const btcIdx = allSetups.findIndex(s => s.symbol === 'BTC');
     const first = allSetups[btcIdx >= 0 ? btcIdx : 0];
@@ -986,6 +1107,8 @@ window.TradeMasterContrarian = (function () {
       calcState.entry = Number(first.entry.toFixed(first.entry >= 100 ? 0 : 4));
       calcState.stopLoss = Number(first.sl.toFixed(first.sl >= 100 ? 0 : 4));
       calcState.rrrTarget = first.rrr;
+      calcState.pattern = first.pattern || '';
+      calcState.confluenceHint = first.confluence || '';
       syncCalculatorInputs();
       calculateRRR();
     }
@@ -996,6 +1119,7 @@ window.TradeMasterContrarian = (function () {
     refreshJournal: renderJournal,
     setFilter,
     setSearch,
+    focusSymbol,
     showMore,
     loadToCalculator,
     setRRRPreset,

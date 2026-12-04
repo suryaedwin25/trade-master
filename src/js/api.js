@@ -52,23 +52,10 @@ window.TradeMasterAPI = (function() {
     }
   }
 
-  // Active WebSocket reference & auto-reconnect state
-  let currentWS = null;
-  let currentWSRetryTimer = null;
-  let currentWSManualClose = false;
-
-  let globalTickerWS = null;
-  let globalWSState = {
-    status: 'INIT', // INIT | CONNECTING | CONNECTED | RECONNECTING | OFFLINE
-    attempts: 0,
-    lastTickAt: 0,
-    lastOpenAt: 0,
-    retryTimer: null,
-    watchdogTimer: null,
-    manualClose: false,
-    onTickCb: null,
-    listenersBound: false
-  };
+  // Active WebSocket controllers & auto-reconnect state
+  let currentCryptoWSController = null;
+  let globalTickerController = null;
+  let globalTickCallback = null;
 
   function recordLivePrice(item) {
     if (!item || !item.symbol || !(Number(item.price) > 0)) return;
@@ -93,10 +80,337 @@ window.TradeMasterAPI = (function() {
     } catch (e) {}
   }
 
-  function getBackoffDelayMs(attempt) {
-    const base = Math.min(30000, 1200 * Math.pow(2, Math.min(attempt, 5)));
-    const jitter = base * (0.85 + Math.random() * 0.3);
+  function getBackoffDelayMs(attempt, baseMs = 1200, maxMs = 30000) {
+    const exp = Math.min(maxMs, baseMs * Math.pow(2, Math.min(attempt, 6)));
+    const jitter = exp * (0.85 + Math.random() * 0.3);
     return Math.round(jitter);
+  }
+
+  function getNonBinanceWSUrl(provider) {
+    return provider === 'okx'
+      ? 'wss://ws.okx.com:8443/ws/v5/public'
+      : 'wss://ws-feed.exchange.coinbase.com';
+  }
+
+  /**
+   * Managed WebSocket stream with exponential backoff + jitter,
+   * Android Wi-Fi <-> 4G/5G handoff detection (online / navigator.connection / visibilitychange),
+   * connect-timeout guard, stale-stream watchdog, and Non-Binance multi-provider failover.
+   */
+  function createManagedWSStream(options) {
+    const providers = Array.isArray(options.providers) && options.providers.length > 0
+      ? options.providers
+      : ['coinbase', 'okx'];
+    const staleThresholdMs = options.staleThresholdMs || 26000;
+    const connectTimeoutMs = options.connectTimeoutMs || 8000;
+    const heartbeatIntervalMs = options.heartbeatIntervalMs || 18000;
+
+    let ws = null;
+    let providerIndex = 0;
+    let status = 'INIT';
+    let attempts = 0;
+    let consecutiveFailures = 0;
+    let nextRetryMs = 0;
+    let lastTickAt = 0;
+    let lastOpenAt = 0;
+    let manualClose = false;
+
+    let retryTimer = null;
+    let connectTimer = null;
+    let watchdogTimer = null;
+    let heartbeatTimer = null;
+    let unbindLifecycle = null;
+
+    const getSnapshot = () => {
+      const stale = lastTickAt > 0 && (Date.now() - lastTickAt) > staleThresholdMs;
+      return {
+        status,
+        provider: providers[providerIndex % providers.length],
+        attempts,
+        nextRetryMs,
+        lastTickAt,
+        isHealthy: status === 'CONNECTED' && !stale
+      };
+    };
+
+    const setStatus = (nextStatus) => {
+      status = nextStatus;
+      if (typeof options.onStatusChange === 'function') {
+        try {
+          options.onStatusChange(getSnapshot());
+        } catch (e) {}
+      }
+    };
+
+    const clearConnectionTimers = () => {
+      if (connectTimer) {
+        clearTimeout(connectTimer);
+        connectTimer = null;
+      }
+      if (watchdogTimer) {
+        clearInterval(watchdogTimer);
+        watchdogTimer = null;
+      }
+      if (heartbeatTimer) {
+        clearInterval(heartbeatTimer);
+        heartbeatTimer = null;
+      }
+    };
+
+    const clearAllTimers = () => {
+      clearConnectionTimers();
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+    };
+
+    const isNavigatorOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+
+    const scheduleReconnect = (immediate = false) => {
+      if (manualClose) return;
+      if (isNavigatorOffline()) {
+        nextRetryMs = 0;
+        setStatus('OFFLINE');
+        return;
+      }
+      if (retryTimer) return;
+      const delay = immediate ? 350 : getBackoffDelayMs(attempts);
+      nextRetryMs = delay;
+      attempts += 1;
+      setStatus('RECONNECTING');
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        openSocket();
+      }, delay);
+    };
+
+    const recoverConnection = (forceOnActiveSwitch = false) => {
+      if (manualClose) return;
+      if (isNavigatorOffline()) {
+        clearAllTimers();
+        setStatus('OFFLINE');
+        return;
+      }
+      attempts = 0;
+      consecutiveFailures = 0;
+      const isOpen = ws && ws.readyState === WebSocket.OPEN;
+      const idleMs = Date.now() - (lastTickAt || lastOpenAt || 0);
+      const staleLimit = forceOnActiveSwitch ? 4000 : 15000;
+      if (!isOpen || idleMs > staleLimit) {
+        if (ws) {
+          const oldWs = ws;
+          ws = null;
+          clearConnectionTimers();
+          try { oldWs.close(); } catch (e) {}
+        }
+        if (retryTimer) {
+          clearTimeout(retryTimer);
+          retryTimer = null;
+        }
+        scheduleReconnect(true);
+      }
+    };
+
+    const bindLifecycle = () => {
+      if (unbindLifecycle || typeof window === 'undefined') return;
+      const onOnline = () => recoverConnection(true);
+      const onOffline = () => {
+        clearAllTimers();
+        nextRetryMs = 0;
+        setStatus('OFFLINE');
+      };
+      const onVisibility = () => {
+        if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+          recoverConnection(false);
+        }
+      };
+      const onNetworkChange = () => recoverConnection(true);
+
+      window.addEventListener('online', onOnline);
+      window.addEventListener('offline', onOffline);
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', onVisibility);
+      }
+      const conn = typeof navigator !== 'undefined'
+        ? (navigator.connection || navigator.mozConnection || navigator.webkitConnection)
+        : null;
+      if (conn && typeof conn.addEventListener === 'function') {
+        conn.addEventListener('change', onNetworkChange);
+      }
+
+      unbindLifecycle = () => {
+        window.removeEventListener('online', onOnline);
+        window.removeEventListener('offline', onOffline);
+        if (typeof document !== 'undefined') {
+          document.removeEventListener('visibilitychange', onVisibility);
+        }
+        if (conn && typeof conn.removeEventListener === 'function') {
+          conn.removeEventListener('change', onNetworkChange);
+        }
+      };
+    };
+
+    const openSocket = () => {
+      try {
+        clearAllTimers();
+        if (ws) {
+          const prev = ws;
+          ws = null;
+          try { prev.close(); } catch (e) {}
+        }
+        if (isNavigatorOffline()) {
+          nextRetryMs = 0;
+          setStatus('OFFLINE');
+          return null;
+        }
+
+        manualClose = false;
+        const provider = providers[providerIndex % providers.length];
+        setStatus('CONNECTING');
+
+        const socket = new WebSocket(getNonBinanceWSUrl(provider));
+        ws = socket;
+
+        connectTimer = setTimeout(() => {
+          if (ws !== socket || manualClose) return;
+          if (socket.readyState === WebSocket.CONNECTING) {
+            try { socket.close(); } catch (e) {}
+            if (ws === socket) {
+              ws = null;
+              clearConnectionTimers();
+              consecutiveFailures += 1;
+              if (consecutiveFailures >= 2 && providers.length > 1) {
+                providerIndex = (providerIndex + 1) % providers.length;
+                consecutiveFailures = 0;
+              }
+              scheduleReconnect(false);
+            }
+          }
+        }, connectTimeoutMs);
+
+        socket.onopen = () => {
+          if (ws !== socket || manualClose) return;
+          if (connectTimer) {
+            clearTimeout(connectTimer);
+            connectTimer = null;
+          }
+          lastOpenAt = Date.now();
+          lastTickAt = Date.now();
+          attempts = 0;
+          consecutiveFailures = 0;
+          nextRetryMs = 0;
+          setStatus('CONNECTED');
+
+          try {
+            const payload = options.buildSubscribePayload(provider);
+            if (payload) socket.send(payload);
+          } catch (e) {}
+
+          // Stale-stream watchdog (handles silent Android Wi-Fi <-> 4G/5G half-open sockets)
+          watchdogTimer = setInterval(() => {
+            if (manualClose || ws !== socket) return;
+            if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+            if (isNavigatorOffline()) return;
+            const idleMs = Date.now() - (lastTickAt || lastOpenAt);
+            if (idleMs > staleThresholdMs) {
+              try { socket.close(); } catch (e) {}
+            }
+          }, 8000);
+
+          // Lightweight OKX ping heartbeat when quiet
+          heartbeatTimer = setInterval(() => {
+            if (manualClose || ws !== socket || socket.readyState !== WebSocket.OPEN) return;
+            if (provider === 'okx' && (Date.now() - lastTickAt) > 15000) {
+              try { socket.send('ping'); } catch (e) {}
+            }
+          }, heartbeatIntervalMs);
+        };
+
+        socket.onmessage = (event) => {
+          if (ws !== socket || manualClose) return;
+          if (event.data === 'pong') {
+            lastTickAt = Date.now();
+            return;
+          }
+          try {
+            const parsed = options.parseMessage(provider, event.data);
+            if (parsed) {
+              lastTickAt = Date.now();
+              attempts = 0;
+              consecutiveFailures = 0;
+              nextRetryMs = 0;
+              if (status !== 'CONNECTED') {
+                setStatus('CONNECTED');
+              }
+              options.onData(parsed, provider);
+            }
+          } catch (e) {}
+        };
+
+        socket.onerror = () => {
+          /* onclose handles exponential backoff & provider failover */
+        };
+
+        socket.onclose = () => {
+          if (ws !== socket) return;
+          ws = null;
+          clearConnectionTimers();
+          if (manualClose) return;
+          consecutiveFailures += 1;
+          if (consecutiveFailures >= 2 && providers.length > 1) {
+            providerIndex = (providerIndex + 1) % providers.length;
+            consecutiveFailures = 0;
+          }
+          scheduleReconnect(false);
+        };
+
+        return socket;
+      } catch (e) {
+        scheduleReconnect(false);
+        return null;
+      }
+    };
+
+    return {
+      start() {
+        bindLifecycle();
+        openSocket();
+        return this;
+      },
+      reconnect(switchProvider = false) {
+        if (switchProvider && providers.length > 1) {
+          providerIndex = (providerIndex + 1) % providers.length;
+        }
+        attempts = 0;
+        consecutiveFailures = 0;
+        manualClose = false;
+        if (retryTimer) {
+          clearTimeout(retryTimer);
+          retryTimer = null;
+        }
+        openSocket();
+      },
+      close() {
+        manualClose = true;
+        clearAllTimers();
+        if (unbindLifecycle) {
+          unbindLifecycle();
+          unbindLifecycle = null;
+        }
+        if (ws) {
+          const closing = ws;
+          ws = null;
+          try { closing.close(); } catch (e) {}
+        }
+        nextRetryMs = 0;
+        setStatus('INIT');
+      },
+      getStatus: getSnapshot,
+      get readyState() {
+        return ws ? ws.readyState : (typeof WebSocket !== 'undefined' ? WebSocket.CLOSED : 3);
+      }
+    };
   }
 
   return {
@@ -290,166 +604,124 @@ window.TradeMasterAPI = (function() {
       }
     },
 
-    // Live Real-Time WebSocket Multi-Ticker Stream via Coinbase Exchange with Exponential Backoff Auto-Reconnect
+    // Live Real-Time WebSocket Multi-Ticker Stream (Coinbase + OKX Non-Binance Failover) with Exponential Backoff Auto-Reconnect
     connectGlobalTickerWS(onTick) {
       if (typeof onTick === 'function') {
-        globalWSState.onTickCb = onTick;
+        globalTickCallback = onTick;
       }
 
-      const clearTimers = () => {
-        if (globalWSState.retryTimer) {
-          clearTimeout(globalWSState.retryTimer);
-          globalWSState.retryTimer = null;
+      if (globalTickerController) {
+        const st = globalTickerController.getStatus();
+        if (!st.isHealthy && st.status !== 'CONNECTING') {
+          globalTickerController.reconnect(false);
         }
-        if (globalWSState.watchdogTimer) {
-          clearInterval(globalWSState.watchdogTimer);
-          globalWSState.watchdogTimer = null;
-        }
-      };
+        return globalTickerController;
+      }
 
-      const scheduleReconnect = (immediate = false) => {
-        if (globalWSState.manualClose) return;
-        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-          globalWSState.status = 'OFFLINE';
-          return;
-        }
-        if (globalWSState.retryTimer) return;
-        const delay = immediate ? 350 : getBackoffDelayMs(globalWSState.attempts);
-        globalWSState.attempts += 1;
-        globalWSState.status = 'RECONNECTING';
-        globalWSState.retryTimer = setTimeout(() => {
-          globalWSState.retryTimer = null;
-          openSocket();
-        }, delay);
-      };
-
-      const bindLifecycleListeners = () => {
-        if (globalWSState.listenersBound || typeof window === 'undefined') return;
-        globalWSState.listenersBound = true;
-        window.addEventListener('online', () => {
-          globalWSState.attempts = 0;
-          if (!globalTickerWS || globalTickerWS.readyState !== WebSocket.OPEN) {
-            scheduleReconnect(true);
-          }
-        });
-        window.addEventListener('offline', () => {
-          globalWSState.status = 'OFFLINE';
-        });
-        if (typeof document !== 'undefined') {
-          document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') {
-              const stale = globalWSState.lastTickAt > 0 && (Date.now() - globalWSState.lastTickAt) > 20000;
-              if (!globalTickerWS || globalTickerWS.readyState !== WebSocket.OPEN || stale) {
-                globalWSState.attempts = 0;
-                scheduleReconnect(true);
-              }
-            }
-          });
-        }
-      };
-
-      const openSocket = () => {
+      const emitWSStatus = (snapshot) => {
         try {
-          clearTimers();
-          if (globalTickerWS) {
-            globalWSState.manualClose = true;
-            try { globalTickerWS.close(); } catch (e) {}
-            globalTickerWS = null;
-          }
-          globalWSState.manualClose = false;
-          globalWSState.status = 'CONNECTING';
-
-          const ws = new WebSocket('wss://ws-feed.exchange.coinbase.com');
-          ws.onopen = () => {
-            if (ws !== globalTickerWS) return;
-            globalWSState.status = 'CONNECTED';
-            globalWSState.attempts = 0;
-            globalWSState.lastOpenAt = Date.now();
-            globalWSState.lastTickAt = Date.now();
-            try {
-              ws.send(JSON.stringify({
-                type: 'subscribe',
-                product_ids: ['BTC-USD', 'ETH-USD', 'SOL-USD'],
-                channels: ['ticker']
-              }));
-            } catch (e) {}
-
-            // Stale-stream watchdog (handles silent network switches Wi-Fi <-> 4G/5G)
-            globalWSState.watchdogTimer = setInterval(() => {
-              if (globalWSState.manualClose || ws !== globalTickerWS) return;
-              if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-              if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-              const idleMs = Date.now() - (globalWSState.lastTickAt || globalWSState.lastOpenAt);
-              if (idleMs > 28000) {
-                try { ws.close(); } catch (e) {}
-              }
-            }, 10000);
-          };
-
-          ws.onmessage = (event) => {
-            if (ws !== globalTickerWS) return;
-            try {
-              const d = JSON.parse(event.data);
-              if (d.type === 'ticker' && d.product_id && d.price) {
-                const price = parseFloat(d.price);
-                if (!(price > 0)) return;
-                const open24 = parseFloat(d.open_24h) || price;
-                const change = open24 > 0 ? ((price - open24) / open24) * 100 : 0;
-                const high = parseFloat(d.high_24h) || price;
-                const low = parseFloat(d.low_24h) || price;
-                const tick = {
-                  symbol: d.product_id.replace('-USD', ''),
-                  price,
-                  change,
-                  high,
-                  low,
-                  source: 'Coinbase WS',
-                  ts: Date.now()
-                };
-                globalWSState.lastTickAt = tick.ts;
-                globalWSState.attempts = 0;
-                globalWSState.status = 'CONNECTED';
-                dispatchLiveTickEvent(tick);
-                if (typeof globalWSState.onTickCb === 'function') {
-                  globalWSState.onTickCb(tick);
-                }
-              }
-            } catch (e) {}
-          };
-
-          ws.onerror = () => {
-            /* onclose will trigger exponential backoff reconnect */
-          };
-
-          ws.onclose = () => {
-            if (ws !== globalTickerWS) return;
-            globalTickerWS = null;
-            clearTimers();
-            if (!globalWSState.manualClose) {
-              scheduleReconnect(false);
-            }
-          };
-
-          globalTickerWS = ws;
-          return ws;
-        } catch (e) {
-          scheduleReconnect(false);
-          return null;
-        }
+          window.dispatchEvent(new CustomEvent('trademaster:ws-status', { detail: snapshot }));
+        } catch (e) {}
       };
 
-      bindLifecycleListeners();
-      return openSocket();
+      globalTickerController = createManagedWSStream({
+        providers: ['coinbase', 'okx'],
+        staleThresholdMs: 26000,
+        connectTimeoutMs: 8000,
+        buildSubscribePayload(provider) {
+          if (provider === 'okx') {
+            return JSON.stringify({
+              op: 'subscribe',
+              args: [
+                { channel: 'tickers', instId: 'BTC-USDT' },
+                { channel: 'tickers', instId: 'ETH-USDT' },
+                { channel: 'tickers', instId: 'SOL-USDT' }
+              ]
+            });
+          }
+          return JSON.stringify({
+            type: 'subscribe',
+            product_ids: ['BTC-USD', 'ETH-USD', 'SOL-USD'],
+            channels: ['ticker']
+          });
+        },
+        parseMessage(provider, rawText) {
+          const d = JSON.parse(rawText);
+          if (provider === 'okx') {
+            if (d?.arg?.channel === 'tickers' && Array.isArray(d.data) && d.data[0]) {
+              const item = d.data[0];
+              const price = parseFloat(item.last);
+              if (!(price > 0)) return null;
+              const open24 = parseFloat(item.open24h) || price;
+              const change = open24 > 0 ? ((price - open24) / open24) * 100 : 0;
+              return {
+                symbol: String(item.instId || '').replace('-USDT', ''),
+                price,
+                change,
+                high: parseFloat(item.high24h) || price,
+                low: parseFloat(item.low24h) || price,
+                source: 'OKX WS',
+                ts: Date.now()
+              };
+            }
+            return null;
+          }
+          if (d.type === 'ticker' && d.product_id && d.price) {
+            const price = parseFloat(d.price);
+            if (!(price > 0)) return null;
+            const open24 = parseFloat(d.open_24h) || price;
+            const change = open24 > 0 ? ((price - open24) / open24) * 100 : 0;
+            return {
+              symbol: d.product_id.replace('-USD', ''),
+              price,
+              change,
+              high: parseFloat(d.high_24h) || price,
+              low: parseFloat(d.low_24h) || price,
+              source: 'Coinbase WS',
+              ts: Date.now()
+            };
+          }
+          return null;
+        },
+        onData(tick) {
+          dispatchLiveTickEvent(tick);
+          if (typeof globalTickCallback === 'function') {
+            globalTickCallback(tick);
+          }
+        },
+        onStatusChange: emitWSStatus
+      });
+
+      return globalTickerController.start();
+    },
+
+    reconnectGlobalTickerWS(switchProvider = false) {
+      if (!globalTickerController) {
+        return this.connectGlobalTickerWS(globalTickCallback);
+      }
+      globalTickerController.reconnect(switchProvider);
+      return globalTickerController;
+    },
+
+    disconnectGlobalTickerWS() {
+      if (globalTickerController) {
+        globalTickerController.close();
+        globalTickerController = null;
+      }
     },
 
     getWSStatus() {
-      const stale = globalWSState.lastTickAt > 0 && (Date.now() - globalWSState.lastTickAt) > 30000;
-      return {
-        status: globalWSState.status,
-        attempts: globalWSState.attempts,
-        lastTickAt: globalWSState.lastTickAt,
-        isHealthy: globalWSState.status === 'CONNECTED' && !stale
-      };
+      if (!globalTickerController) {
+        return {
+          status: 'INIT',
+          provider: 'coinbase',
+          attempts: 0,
+          nextRetryMs: 0,
+          lastTickAt: 0,
+          isHealthy: false
+        };
+      }
+      return globalTickerController.getStatus();
     },
 
     getCachedLivePrice(symbol) {
@@ -598,68 +870,70 @@ window.TradeMasterAPI = (function() {
       return all.filter(item => upper.includes(item.symbol.toUpperCase()));
     },
 
-    // 2. Crypto API - Live Trades Stream via Coinbase Exchange WebSocket with Auto-Reconnect
+    // 2. Crypto API - Live Trades Stream (Coinbase + OKX Non-Binance Failover) with Exponential Backoff Auto-Reconnect
     connectCryptoWS(symbol, onMessage) {
-      if (currentWSRetryTimer) {
-        clearTimeout(currentWSRetryTimer);
-        currentWSRetryTimer = null;
-      }
-      if (currentWS) {
-        currentWSManualClose = true;
-        try { currentWS.close(); } catch (e) {}
-        currentWS = null;
+      if (currentCryptoWSController) {
+        currentCryptoWSController.close();
+        currentCryptoWSController = null;
       }
 
-      const productId = `${symbol.toUpperCase()}-USD`;
-      let attempts = 0;
+      const cleanSym = this.normalizeCryptoSymbol(symbol);
+      const cbProductId = `${cleanSym}-USD`;
+      const okxInstId = `${cleanSym}-USDT`;
 
-      const openSingleWS = () => {
-        currentWSManualClose = false;
-        const ws = new WebSocket('wss://ws-feed.exchange.coinbase.com');
-
-        ws.onopen = () => {
-          attempts = 0;
-          try {
-            ws.send(JSON.stringify({
-              type: 'subscribe',
-              product_ids: [productId],
-              channels: ['ticker']
-            }));
-          } catch (e) {}
-        };
-
-        ws.onmessage = (event) => {
-          try {
-            const raw = JSON.parse(event.data);
-            if (raw.type === 'ticker' && raw.price) {
-              attempts = 0;
-              onMessage({
-                price: parseFloat(raw.price),
-                quantity: parseFloat(raw.last_size || 0),
-                time: raw.time ? new Date(raw.time).getTime() : Date.now(),
-                isBuyerMaker: raw.side === 'sell'
-              });
+      currentCryptoWSController = createManagedWSStream({
+        providers: ['coinbase', 'okx'],
+        staleThresholdMs: 26000,
+        connectTimeoutMs: 8000,
+        buildSubscribePayload(provider) {
+          if (provider === 'okx') {
+            return JSON.stringify({
+              op: 'subscribe',
+              args: [{ channel: 'tickers', instId: okxInstId }]
+            });
+          }
+          return JSON.stringify({
+            type: 'subscribe',
+            product_ids: [cbProductId],
+            channels: ['ticker']
+          });
+        },
+        parseMessage(provider, rawText) {
+          const raw = JSON.parse(rawText);
+          if (provider === 'okx') {
+            if (raw?.arg?.channel === 'tickers' && Array.isArray(raw.data) && raw.data[0]) {
+              const item = raw.data[0];
+              const price = parseFloat(item.last);
+              if (!(price > 0)) return null;
+              return {
+                price,
+                quantity: parseFloat(item.lastSz || 0),
+                time: item.ts ? parseInt(item.ts, 10) : Date.now(),
+                isBuyerMaker: false
+              };
             }
-          } catch (e) {}
-        };
+            return null;
+          }
+          if (raw.type === 'ticker' && raw.price) {
+            const price = parseFloat(raw.price);
+            if (!(price > 0)) return null;
+            return {
+              price,
+              quantity: parseFloat(raw.last_size || 0),
+              time: raw.time ? new Date(raw.time).getTime() : Date.now(),
+              isBuyerMaker: raw.side === 'sell'
+            };
+          }
+          return null;
+        },
+        onData(tradeMsg) {
+          if (typeof onMessage === 'function') {
+            onMessage(tradeMsg);
+          }
+        }
+      });
 
-        ws.onerror = () => { /* onclose handles reconnect */ };
-
-        ws.onclose = () => {
-          if (ws !== currentWS || currentWSManualClose) return;
-          if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-          const delay = getBackoffDelayMs(attempts++);
-          currentWSRetryTimer = setTimeout(() => {
-            currentWSRetryTimer = null;
-            openSingleWS();
-          }, delay);
-        };
-
-        currentWS = ws;
-        return ws;
-      };
-
-      return openSingleWS();
+      return currentCryptoWSController.start();
     },
 
     // 3a. Long-History Real Exchange Closes (OKX paginated + Coinbase + Hyperliquid Parallel Race — Zero Synthetic!)
@@ -691,35 +965,42 @@ window.TradeMasterAPI = (function() {
         let lastTs = -1;
         for (const c of asc) {
           const ts = parseInt(c[0], 10);
-          if (ts !== lastTs) {
-            dedup.push(parseFloat(c[4]));
+          const closeVal = parseFloat(c[4]);
+          if (ts !== lastTs && closeVal > 0 && isFinite(closeVal)) {
+            dedup.push(closeVal);
             lastTs = ts;
           }
         }
+        if (dedup.length < 30) throw new Error('Insufficient valid OKX history');
         return { closes: dedup, source: 'OKX Live' };
       };
 
       const tryCoinbaseHistory = async () => {
         // Coinbase daily candles return up to 300 candles per call (86400s).
-        // For weekly closes, aggregate 5 paginated batches (~1470 days = ~210 weeks) into ISO-week closes.
+        // Fetch paginated windows in parallel so failover completes in 1 round-trip instead of 5 sequential waits.
         const pages = isWeekly ? 5 : 1;
+        const nowSec = Math.floor(Date.now() / 1000);
+        const pageResults = await Promise.allSettled(
+          Array.from({ length: pages }, (_, p) => {
+            const endSec = nowSec - p * 295 * 86400;
+            const startSec = endSec - 295 * 86400;
+            const startIso = new Date(startSec * 1000).toISOString();
+            const endIso = new Date(endSec * 1000).toISOString();
+            const url = `https://api.exchange.coinbase.com/products/${cleanSym}-USD/candles?granularity=86400&start=${encodeURIComponent(startIso)}&end=${encodeURIComponent(endIso)}`;
+            return fetchJSON(url, false, true, 3500);
+          })
+        );
         const allDaily = [];
-        let endSec = Math.floor(Date.now() / 1000);
-        for (let p = 0; p < pages; p++) {
-          const startSec = endSec - 295 * 86400;
-          const startIso = new Date(startSec * 1000).toISOString();
-          const endIso = new Date(endSec * 1000).toISOString();
-          const url = `https://api.exchange.coinbase.com/products/${cleanSym}-USD/candles?granularity=86400&start=${encodeURIComponent(startIso)}&end=${encodeURIComponent(endIso)}`;
-          const data = await fetchJSON(url, false, true, 4000);
-          if (!Array.isArray(data) || data.length === 0) break;
-          allDaily.push(...data);
-          endSec = startSec - 86400;
-        }
+        pageResults.forEach((res) => {
+          if (res.status === 'fulfilled' && Array.isArray(res.value)) {
+            allDaily.push(...res.value);
+          }
+        });
         if (allDaily.length < 30) throw new Error('Insufficient Coinbase history');
         const sortedDaily = [...allDaily].sort((a, b) => parseInt(a[0], 10) - parseInt(b[0], 10));
         if (!isWeekly) {
           return {
-            closes: sortedDaily.map(d => parseFloat(d[4])).filter(v => v > 0),
+            closes: sortedDaily.map(d => parseFloat(d[4])).filter(v => v > 0 && isFinite(v)),
             source: 'Coinbase Live'
           };
         }
@@ -728,7 +1009,7 @@ window.TradeMasterAPI = (function() {
         for (const d of sortedDaily) {
           const ts = parseInt(d[0], 10);
           const close = parseFloat(d[4]);
-          if (!(close > 0)) continue;
+          if (!(close > 0 && isFinite(close))) continue;
           const dt = new Date(ts * 1000);
           const day = (dt.getUTCDay() + 6) % 7; // Mon=0..Sun=6
           const mondayMs = Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate() - day);
@@ -761,7 +1042,7 @@ window.TradeMasterAPI = (function() {
           const data = await response.json();
           if (!Array.isArray(data) || data.length < 30) throw new Error('Insufficient HL history');
           return {
-            closes: data.map(item => parseFloat(item.c)).filter(v => v > 0),
+            closes: data.map(item => parseFloat(item.c)).filter(v => v > 0 && isFinite(v)),
             source: 'Hyperliquid Live'
           };
         } catch (err) {
@@ -770,16 +1051,26 @@ window.TradeMasterAPI = (function() {
         }
       };
 
-      // Race OKX + Coinbase + Hyperliquid; prefer datasets that actually have >= 150 candles if possible
-      const settled = await Promise.allSettled([tryOKXPaginated(), tryCoinbaseHistory(), tryHyperliquidHistory()]);
-      const valid = settled
-        .filter(r => r.status === 'fulfilled' && r.value && Array.isArray(r.value.closes) && r.value.closes.length >= 30)
-        .map(r => r.value);
-
-      if (valid.length === 0) throw new Error(`All real candle feeds failed for ${cleanSym}`);
-      // Pick the result with the longest real history (ensures true 200W / 200D MA accuracy!)
-      valid.sort((a, b) => b.closes.length - a.closes.length);
-      return valid[0];
+      // Launch OKX + Coinbase + Hyperliquid simultaneously; return fast once any feed meets minCount,
+      // otherwise pick the longest real dataset once all settle.
+      const candidates = [tryOKXPaginated(), tryCoinbaseHistory(), tryHyperliquidHistory()];
+      const fastFull = Promise.any(
+        candidates.map(p => p.then(res => {
+          if (res && Array.isArray(res.closes) && res.closes.length >= minCount) return res;
+          throw new Error('Below minCount');
+        }))
+      );
+      try {
+        return await fastFull;
+      } catch (e) {
+        const settled = await Promise.allSettled(candidates);
+        const valid = settled
+          .filter(r => r.status === 'fulfilled' && r.value && Array.isArray(r.value.closes) && r.value.closes.length >= 30)
+          .map(r => r.value);
+        if (valid.length === 0) throw new Error(`All real candle feeds failed for ${cleanSym}`);
+        valid.sort((a, b) => b.closes.length - a.closes.length);
+        return valid[0];
+      }
     },
 
     // 3. Crypto API - Historical Candlestick Data (100% Non-Binance Parallel Race: Hyperliquid ~174ms + OKX ~180ms + Coinbase)
@@ -880,6 +1171,7 @@ window.TradeMasterAPI = (function() {
         synth.push({ time, open, high, low, close, volume });
         basePrice = close;
       }
+      Object.defineProperty(synth, '__synthetic', { value: true });
       return synth;
     },
 
@@ -1199,6 +1491,144 @@ window.TradeMasterAPI = (function() {
           snippet: 'Investors increasingly pair physical gold with Bitcoin as a liquid non-sovereign hedge against fiscal deficits and currency debasement risks.'
         }
       ];
+    },
+
+    // 5b. 7-Day Relative Strength Comparison across 4 Core Assets (BTC, HYPE, TAO, Gold/PAXG)
+    async getCore4RelativeStrength7D(forceFresh = false) {
+      const CACHE_TTL_MS = 2 * 60 * 1000;
+      if (!forceFresh && this._core4RsCache && (Date.now() - this._core4RsCache.ts) < CACHE_TTL_MS) {
+        return this._core4RsCache.data;
+      }
+
+      const CORE_META = [
+        { sym: 'BTC', shortLabel: 'BTC', label: 'Bitcoin', icon: '₿', sector: 'Anchor Layer-1', cgId: 'bitcoin', accent: '#4f46e5', bg: '#eef2ff' },
+        { sym: 'HYPE', shortLabel: 'HYPE', label: 'Hyperliquid', icon: '⚡', sector: 'Perp DEX', cgId: 'hyperliquid', accent: '#0284c7', bg: '#f0f9ff' },
+        { sym: 'TAO', shortLabel: 'TAO', label: 'Bittensor', icon: '🧠', sector: 'AI Subnet', cgId: 'bittensor', accent: '#7c3aed', bg: '#f5f3ff' },
+        { sym: 'PAXG', shortLabel: 'Gold', label: 'Gold (PAXG)', icon: '🥇', sector: 'Safe-Haven Emas', cgId: 'pax-gold', accent: '#b45309', bg: '#fffbeb' }
+      ];
+
+      const fetchCg7dBackup = async (cgId) => {
+        const url = `https://api.coingecko.com/api/v3/coins/${cgId}/market_chart?vs_currency=usd&days=8&interval=daily`;
+        const res = await fetchJSON(url, false, forceFresh, 3500);
+        const prices = Array.isArray(res?.prices) ? res.prices : [];
+        if (prices.length < 2) return null;
+        return prices.map(([ts, p]) => ({ time: Math.floor(ts / 1000), open: p, close: p }));
+      };
+
+      const [tickersRes, ...candleResults] = await Promise.allSettled([
+        this.getCryptoTickers(forceFresh),
+        ...CORE_META.map(m => this.getCryptoChartData(m.sym, '1d', 14))
+      ]);
+
+      const tickers = (tickersRes.status === 'fulfilled' && Array.isArray(tickersRes.value)) ? tickersRes.value : [];
+
+      const rawItems = await Promise.all(CORE_META.map(async (meta, idx) => {
+        const ticker = tickers.find(t => t.symbol === meta.sym) || null;
+        const cRes = candleResults[idx];
+        let candles = (cRes && cRes.status === 'fulfilled' && Array.isArray(cRes.value)) ? cRes.value : [];
+        let isLiveCandles = candles.length >= 2 && !candles.__synthetic;
+        let dataSource = ticker?.source || 'OKX / HL';
+
+        if (!isLiveCandles) {
+          try {
+            const cgCandles = await fetchCg7dBackup(meta.cgId);
+            if (cgCandles && cgCandles.length >= 2) {
+              candles = cgCandles;
+              isLiveCandles = true;
+              dataSource = 'CoinGecko 7D';
+            }
+          } catch (e) {}
+        }
+
+        const lastCandle = candles.length > 0 ? candles[candles.length - 1] : null;
+        const livePrice = (ticker && ticker.price > 0)
+          ? Number(ticker.price)
+          : (lastCandle && lastCandle.close > 0 ? Number(lastCandle.close) : 0);
+        const chg24h = ticker ? Number(ticker.change || 0) : 0;
+
+        let ret7d = chg24h;
+        let base7dPrice = livePrice;
+        let sparkline = livePrice > 0 ? [livePrice, livePrice] : [];
+
+        if (candles.length >= 2 && livePrice > 0) {
+          const baseIdx = candles.length >= 8 ? candles.length - 8 : 0;
+          const baseCandle = candles[baseIdx];
+          base7dPrice = candles.length >= 8
+            ? Number(baseCandle.close || baseCandle.open || livePrice)
+            : Number(baseCandle.open || baseCandle.close || livePrice);
+          if (base7dPrice > 0) {
+            ret7d = ((livePrice - base7dPrice) / base7dPrice) * 100;
+          }
+          sparkline = candles.slice(-8).map((c, i, arr) =>
+            (i === arr.length - 1 && livePrice > 0) ? livePrice : Number(c.close || livePrice)
+          );
+        }
+
+        return {
+          ...meta,
+          price: livePrice,
+          chg24h,
+          ret7d: Number.isFinite(ret7d) ? ret7d : 0,
+          base7dPrice,
+          isLiveCandles,
+          source: dataSource,
+          sparkline
+        };
+      }));
+
+      const btcItem = rawItems.find(x => x.sym === 'BTC') || rawItems[0];
+      const btcRet7d = btcItem ? btcItem.ret7d : 0;
+      const avgRet7d = rawItems.reduce((acc, x) => acc + x.ret7d, 0) / Math.max(1, rawItems.length);
+
+      const rets = rawItems.map(x => x.ret7d);
+      const minRet = Math.min(...rets);
+      const maxRet = Math.max(...rets);
+      const span = Math.max(0.5, maxRet - minRet);
+
+      const ranked = [...rawItems]
+        .sort((a, b) => b.ret7d - a.ret7d)
+        .map((item, idx) => {
+          const rsVsBtc = item.sym === 'BTC' ? 0 : (item.ret7d - btcRet7d);
+          const barPct = maxRet === minRet
+            ? 55
+            : Math.round(18 + ((item.ret7d - minRet) / span) * 82);
+          return {
+            ...item,
+            rank: idx + 1,
+            rsVsBtc,
+            barPct
+          };
+        });
+
+      const leader = ranked[0];
+      const laggard = ranked[ranked.length - 1];
+      const spread7d = leader.ret7d - laggard.ret7d;
+      const allLive = ranked.every(x => x.isLiveCandles || x.price > 0);
+      const fmtP = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`;
+
+      let summaryText = '';
+      if (leader.sym === 'PAXG') {
+        summaryText = `Mode Defensif: Gold (PAXG) memimpin kinerja 7H (${fmtP(leader.ret7d)}), unggul ${fmtP(leader.rsVsBtc)} di atas BTC. Arus modal condong ke lindung nilai — pantau area diskon beli pada aset kripto.`;
+      } else if (leader.sym === 'BTC') {
+        summaryText = `Dominasi Bitcoin: BTC memimpin tren 7H (${fmtP(leader.ret7d)}) di atas ${ranked[1].shortLabel} (${fmtP(ranked[1].ret7d)}). Likuiditas institusi masih terpusat di aset jangkar.`;
+      } else {
+        summaryText = `Rotasi Risk-On: ${leader.shortLabel} (${leader.sector}) memimpin 7H (${fmtP(leader.ret7d)}), mengungguli BTC sebesar ${fmtP(leader.rsVsBtc)}. Momentum tren minggu ini paling kuat di ${leader.shortLabel}.`;
+      }
+
+      const payload = {
+        updatedAt: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB',
+        isLive: allLive,
+        btcRet7d,
+        avgRet7d,
+        spread7d,
+        leader,
+        laggard,
+        summaryText,
+        items: ranked
+      };
+
+      this._core4RsCache = { ts: Date.now(), data: payload };
+      return payload;
     },
 
     // 6. Telegram Bot API - Smart Rate-Limit Queue, HTTP 429 Retry & Persistent Notification History

@@ -25,7 +25,7 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=10.24">
+  <link rel="stylesheet" href="src/styles/main.css?v=10.29">
 </head>
 <body>
   <div class="app-container">
@@ -112,9 +112,9 @@
           <div class="mobile-brand-left">
             <div class="logo-icon">T</div>
             <span class="logo-text">TradeMaster</span>
-            <span class="mobile-live-pill">
+            <span class="mobile-live-pill" id="mobile-live-pill" onclick="window.TradeMasterAPI && window.TradeMasterAPI.reconnectGlobalTickerWS && window.TradeMasterAPI.reconnectGlobalTickerWS(true)" title="Status koneksi live ticker WebSocket (ketuk untuk reconnect cepat)">
               <span class="dot" style="width: 6px; height: 6px;"></span>
-              <span>Live</span>
+              <span id="mobile-live-pill-text">Live</span>
             </span>
           </div>
           <button type="button" class="mobile-menu-trigger" onclick="toggleMobileMenu()" aria-label="Buka Menu Navigasi" aria-expanded="false" id="btn-mobile-menu">
@@ -248,6 +248,7 @@
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
                   <div style="display: flex; gap: 6px; flex-wrap: wrap;" id="whale-filter-tabs">
                     <button class="whale-filter-tab active" onclick="TradeMasterWhaleRadar.filterWhales('ALL')">Semua (8)</button>
+                    <button class="whale-filter-tab" onclick="TradeMasterWhaleRadar.filterWhales('WATCHLIST')">⭐ Watchlist (BTC/HYPE/TAO)</button>
                     <button class="whale-filter-tab" onclick="TradeMasterWhaleRadar.filterWhales('BTC')">BTC Whales</button>
                     <button class="whale-filter-tab" onclick="TradeMasterWhaleRadar.filterWhales('ETH')">ETH Whales</button>
                     <button class="whale-filter-tab" onclick="TradeMasterWhaleRadar.filterWhales('SOL')">Solana Whales</button>
@@ -1571,6 +1572,12 @@
                 <span id="cf-score-badge" class="cf-score-pill is-fomo">🔴 1/4 RAWAN FOMO</span>
               </div>
 
+              <div id="cf-order-context" class="cf-order-context">
+                <span>📌 Setup Aktif: <b>BTC/USDT · LONG</b></span>
+                <span class="cf-ctx-sep">•</span>
+                <span>Entry <b>$57,300</b> · SL <b>$55,500</b> · TP <b>$75,300</b></span>
+              </div>
+
               <div class="cf-checklist-grid">
                 <button type="button" class="cf-check-item" data-cf="trend" onclick="TradeMasterContrarian.toggleConfluence('trend')" aria-pressed="false">
                   <span class="cf-check-box" id="cf-box-trend">☐</span>
@@ -1589,7 +1596,7 @@
                 <button type="button" class="cf-check-item" data-cf="time" onclick="TradeMasterContrarian.toggleConfluence('time')" aria-pressed="false">
                   <span class="cf-check-box" id="cf-box-time">☐</span>
                   <span class="cf-check-text">
-                    <strong>3. Time Support Astronacci</strong>
+                    <strong>3. Time Support Astronacci <span id="cf-time-live-chip" class="cf-rrr-chip">⏳ 9–15 Des</span></strong>
                     <small>Dekat jendela tanggal reversal / aspek Ephemeris aktif</small>
                   </span>
                 </button>
@@ -1610,6 +1617,7 @@
                 <button type="button" class="cf-template-btn" onclick="TradeMasterContrarian.applyScenarioTemplate('sweep')">📉 Stop Hunt / Sweep</button>
                 <button type="button" class="cf-template-btn" onclick="TradeMasterContrarian.applyScenarioTemplate('dca')">🛡️ Cicil PRZ Bertahap</button>
                 <button type="button" class="cf-template-btn subtle" onclick="TradeMasterContrarian.resetConfluenceForm()">↺ Reset</button>
+                <span id="cf-draft-status" class="cf-draft-badge"></span>
               </div>
 
               <div class="cf-scenario-grid">
@@ -1631,6 +1639,7 @@
                   <button type="button" onclick="TradeMasterContrarian.sendPlanToTelegram()" class="cf-btn-sky">✈️ Kirim Plan TG</button>
                 </div>
               </div>
+              <div id="cf-feedback-toast" class="cf-feedback-toast" style="display: none;"></div>
             </div>
           </div>
 
@@ -2164,6 +2173,7 @@
             </div>
             <div id="macro-news-filters" class="tm-pill-group news-filter-pills">
               <button type="button" class="tm-pill-btn active" data-filter="ALL" onclick="TradeMasterMacroNews.setFilter('ALL')">Semua</button>
+              <button type="button" class="tm-pill-btn" data-filter="WATCHLIST" onclick="TradeMasterMacroNews.setFilter('WATCHLIST')">⭐ Watchlist Inti</button>
               <button type="button" class="tm-pill-btn" data-filter="HIGH" onclick="TradeMasterMacroNews.setFilter('HIGH')">⚡ High Impact</button>
               <button type="button" class="tm-pill-btn" data-filter="BTC_ETF" onclick="TradeMasterMacroNews.setFilter('BTC_ETF')">₿ BTC &amp; ETF</button>
               <button type="button" class="tm-pill-btn" data-filter="MACRO" onclick="TradeMasterMacroNews.setFilter('MACRO')">🌐 Makro</button>
@@ -2658,13 +2668,14 @@
   </nav>
 
   <!-- Critical Boot Scripts Only (Non-Blocking defer; heavy charts & modules lazy-loaded on tab visit) -->
-  <script src="src/js/api.js?v=10.24" defer></script>
-  <script src="src/js/macro-news.js?v=10.24" defer></script>
+  <script src="src/js/api.js?v=10.29" defer></script>
+  <script src="src/js/macro-news.js?v=10.29" defer></script>
 
   <!-- Self-Contained Inline Telegram Controller, Lazy Module Loader & Bulletproof Navigator -->
   <script>
     (function() {
-      const TM_CACHE_VERSION = '10.23';
+      const TM_CACHE_VERSION = '10.29';
+      window.TM_CACHE_VERSION = TM_CACHE_VERSION;
       const TM_BOOT_T0 = performance.now();
       window.__tmBootMetrics = {
         version: 'v' + TM_CACHE_VERSION,
@@ -4296,7 +4307,8 @@
             if ((!wsInfo || !wsInfo.isHealthy) && window.TradeMasterAPI && typeof window.TradeMasterAPI.broadcastLiveTick === 'function') {
               ['BTC', 'ETH', 'SOL'].forEach(sym => {
                 const tk = tickers.find(t => t.symbol === sym);
-                if (tk && tk.price > 0) {
+                const isFallback = tk && String(tk.source || '').toLowerCase().includes('fallback');
+                if (tk && tk.price > 0 && !isFallback) {
                   window.TradeMasterAPI.broadcastLiveTick({ ...tk, ts: Date.now() });
                 }
               });
@@ -4364,7 +4376,29 @@
           if (window.TradeMasterLoader) window.TradeMasterLoader.loadLucide();
         });
 
-        // Connect Real-Time WebSocket Push Stream (Zero-Lag Second-by-Second Ticks!)
+        // Connect Real-Time WebSocket Push Stream (Zero-Lag Second-by-Second Ticks + Exponential Backoff!)
+        const syncLivePillStatus = (wsInfo) => {
+          const pill = document.getElementById('mobile-live-pill');
+          const txt = document.getElementById('mobile-live-pill-text');
+          if (!pill || !txt || !wsInfo) return;
+          pill.classList.remove('is-reconnecting', 'is-offline');
+          const providerLabel = wsInfo.provider === 'okx' ? 'OKX' : 'Coinbase';
+          if (wsInfo.status === 'OFFLINE') {
+            pill.classList.add('is-offline');
+            txt.textContent = 'Offline';
+            pill.title = 'Koneksi internet terputus — otomatis reconnect saat online';
+          } else if (wsInfo.status === 'RECONNECTING' || wsInfo.status === 'CONNECTING') {
+            pill.classList.add('is-reconnecting');
+            txt.textContent = wsInfo.attempts > 0 ? `Retry #${wsInfo.attempts}` : 'Sync...';
+            const sec = wsInfo.nextRetryMs ? (wsInfo.nextRetryMs / 1000).toFixed(1) + 's' : 'cepat';
+            pill.title = `Menyambung ulang WebSocket (${providerLabel}, jeda ${sec}) — ketuk untuk paksa reconnect`;
+          } else {
+            txt.textContent = 'Live';
+            pill.title = `WebSocket Live (${providerLabel} Non-Binance) · Auto-reconnect aktif`;
+          }
+        };
+        window.addEventListener('trademaster:ws-status', (e) => syncLivePillStatus(e.detail));
+
         if (window.TradeMasterAPI && typeof window.TradeMasterAPI.connectGlobalTickerWS === 'function') {
           window.TradeMasterAPI.connectGlobalTickerWS((tick) => {
             if (tick.symbol === 'BTC') renderSingleTopbarTicker('top-crypto-ticker', 'BTC', tick);
@@ -4372,6 +4406,9 @@
             else if (tick.symbol === 'SOL') renderSingleTopbarTicker('top-sol-ticker', 'SOL', tick);
             checkLivePriceAlerts([tick]);
           });
+          if (typeof window.TradeMasterAPI.getWSStatus === 'function') {
+            syncLivePillStatus(window.TradeMasterAPI.getWSStatus());
+          }
         }
 
         // Register PWA Service Worker with Instant Auto-Update (No Hard-Refresh Needed)
@@ -4391,9 +4428,23 @@
         const SW_RELOAD_META_KEY = 'tm_sw_reload_meta_v1';
         let hasActiveController = Boolean(navigator.serviceWorker.controller);
         let isReloadingForSw = false;
+        let isCheckingUpdate = false;
         let lastUpdateCheckAt = 0;
         let swRegistration = null;
         let pendingControllerReloadTimer = null;
+
+        function compareVersions(verA, verB) {
+          const partsA = String(verA || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+          const partsB = String(verB || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+          const len = Math.max(partsA.length, partsB.length);
+          for (let i = 0; i < len; i += 1) {
+            const a = partsA[i] || 0;
+            const b = partsB[i] || 0;
+            if (a > b) return 1;
+            if (a < b) return -1;
+          }
+          return 0;
+        }
 
         function emitSwStatus(extra = {}) {
           window.__tmSwState = {
@@ -4414,8 +4465,13 @@
             if (rawMeta) {
               const meta = JSON.parse(rawMeta);
               if (meta && meta.version === targetVer && Date.now() - Number(meta.at || 0) < 15000) {
-                emitSwStatus({ status: 'synced', swVersion: targetVer || window.__tmSwState.swVersion });
-                showToast(`✨ Versi baru${targetVer ? ' v' + targetVer : ''} sudah aktif.`);
+                const statusOnGuard = targetVer === TM_CACHE_VERSION ? 'synced' : 'mismatch';
+                emitSwStatus({ status: statusOnGuard, swVersion: targetVer || window.__tmSwState.swVersion });
+                showToast(
+                  statusOnGuard === 'synced'
+                    ? `✨ Versi baru${targetVer ? ' v' + targetVer : ''} sudah aktif.`
+                    : `⏳ Update SW${targetVer ? ' v' + targetVer : ''} aktif, menunggu sinkronisasi halaman...`
+                );
                 return;
               }
             }
@@ -4424,13 +4480,18 @@
           isReloadingForSw = true;
           emitSwStatus({ status: 'reloading', swVersion: targetVer || window.__tmSwState.swVersion });
           showToast(`🚀 Update TradeMaster${targetVer ? ' v' + targetVer : ''} aktif! Memuat tampilan terbaru...`);
+          try {
+            const target = navigator.serviceWorker.controller || (swRegistration && swRegistration.active);
+            if (target) target.postMessage({ type: 'PURGE_OLD_CACHES' });
+          } catch (e) {}
           setTimeout(() => {
             window.location.reload();
-          }, 180);
+          }, 150);
         }
 
         function activateWaitingWorker(worker) {
           if (!worker) return;
+          emitSwStatus({ status: 'updating' });
           try {
             worker.postMessage({ type: 'SKIP_WAITING' });
           } catch (e) {}
@@ -4439,11 +4500,16 @@
         function watchInstallingWorker(worker) {
           if (!worker || worker.__tmWatched) return;
           worker.__tmWatched = true;
-          worker.addEventListener('statechange', () => {
+          emitSwStatus({ status: 'updating' });
+          const checkWorkerState = () => {
             if (worker.state === 'installed' && navigator.serviceWorker.controller) {
               activateWaitingWorker(worker);
+            } else if (worker.state === 'activated') {
+              queryControllerVersion(worker);
             }
-          });
+          };
+          worker.addEventListener('statechange', checkWorkerState);
+          checkWorkerState();
         }
 
         function queryControllerVersion(worker) {
@@ -4457,21 +4523,52 @@
         function handleSwVersionPayload(data) {
           if (!data || !data.version) return;
           window.__tmActiveSwVersion = data.version;
-          const isSynced = data.version === TM_CACHE_VERSION;
-          emitSwStatus({
-            swVersion: data.version,
-            status: isSynced ? 'synced' : 'updating'
-          });
+          const cmp = compareVersions(data.version, TM_CACHE_VERSION);
           if (pendingControllerReloadTimer) {
             clearTimeout(pendingControllerReloadTimer);
             pendingControllerReloadTimer = null;
           }
-          if (!isSynced) {
+          if (cmp === 0) {
+            let justAutoReloaded = false;
+            try {
+              const rawMeta = sessionStorage.getItem(SW_RELOAD_META_KEY);
+              if (rawMeta) {
+                const meta = JSON.parse(rawMeta);
+                if (meta && meta.version === data.version && Date.now() - Number(meta.at || 0) < 30000) {
+                  justAutoReloaded = true;
+                }
+                sessionStorage.removeItem(SW_RELOAD_META_KEY);
+              }
+            } catch (e) {}
+            emitSwStatus({
+              swVersion: data.version,
+              status: 'synced',
+              autoReloaded: justAutoReloaded
+            });
+            if (justAutoReloaded) {
+              showToast(`✨ TradeMaster <b>v${data.version}</b> aktif otomatis tanpa hard-refresh!`);
+            }
+            return;
+          }
+          if (cmp > 0) {
+            // Active SW is strictly newer than current page HTML: reload seamlessly so new HTML + ?v assets load immediately
+            emitSwStatus({ swVersion: data.version, status: 'updating' });
             triggerSeamlessSwReload(data.version);
+            return;
+          }
+          // Page HTML (fetched network-first) is newer than active SW: trigger SW update instead of reloading onto old SW
+          emitSwStatus({ swVersion: data.version, status: 'updating' });
+          if (swRegistration) {
+            if (swRegistration.waiting) {
+              activateWaitingWorker(swRegistration.waiting);
+            } else {
+              swRegistration.update().catch(() => {});
+            }
           }
         }
 
         navigator.serviceWorker.addEventListener('controllerchange', () => {
+          window.__tmActiveSwVersion = null;
           if (!hasActiveController) {
             hasActiveController = true;
             queryControllerVersion();
@@ -4480,10 +4577,10 @@
           queryControllerVersion();
           if (pendingControllerReloadTimer) clearTimeout(pendingControllerReloadTimer);
           pendingControllerReloadTimer = setTimeout(() => {
-            if (!window.__tmActiveSwVersion || window.__tmActiveSwVersion !== TM_CACHE_VERSION) {
+            if (!window.__tmActiveSwVersion || compareVersions(window.__tmActiveSwVersion, TM_CACHE_VERSION) > 0) {
               triggerSeamlessSwReload(window.__tmActiveSwVersion || '');
             }
-          }, 260);
+          }, 420);
         });
 
         navigator.serviceWorker.addEventListener('message', (event) => {
@@ -4495,30 +4592,54 @@
 
         const checkSwUpdate = async (force = false, manual = false) => {
           const now = Date.now();
+          if (isCheckingUpdate) return false;
           if (!force && !manual && now - lastUpdateCheckAt < 15000) return false;
+          isCheckingUpdate = true;
           lastUpdateCheckAt = now;
           emitSwStatus({ lastCheckedAt: now, status: 'checking' });
           queryControllerVersion();
-          if (!swRegistration) return false;
+          if (!swRegistration) {
+            isCheckingUpdate = false;
+            return false;
+          }
           try {
             await swRegistration.update();
             if (swRegistration.waiting) {
+              if (manual) showToast('🔄 Mengaktifkan update TradeMaster terbaru...');
               activateWaitingWorker(swRegistration.waiting);
               return true;
             }
             if (swRegistration.installing) {
+              if (manual) showToast('🔄 Mengunduh & memasang update TradeMaster...');
               watchInstallingWorker(swRegistration.installing);
               return true;
             }
+            queryControllerVersion();
+            if (window.__tmActiveSwVersion && compareVersions(window.__tmActiveSwVersion, TM_CACHE_VERSION) > 0) {
+              triggerSeamlessSwReload(window.__tmActiveSwVersion);
+              return true;
+            }
+            if (window.__tmActiveSwVersion === TM_CACHE_VERSION) {
+              emitSwStatus({ status: 'synced', swVersion: window.__tmActiveSwVersion });
+            }
             if (manual) {
+              try {
+                const ctrl = navigator.serviceWorker.controller || swRegistration.active;
+                if (ctrl) ctrl.postMessage({ type: 'PURGE_OLD_CACHES' });
+              } catch (e) {}
               showToast(`✨ TradeMaster <b>v${TM_CACHE_VERSION}</b> sudah versi terbaru!`);
             }
             return false;
           } catch (e) {
+            if (window.__tmActiveSwVersion === TM_CACHE_VERSION) {
+              emitSwStatus({ status: 'synced', swVersion: window.__tmActiveSwVersion });
+            }
             if (manual) {
               showToast('⚠️ Gagal mengecek update SW (cek koneksi internet).');
             }
             return false;
+          } finally {
+            isCheckingUpdate = false;
           }
         };
 

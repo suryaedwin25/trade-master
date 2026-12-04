@@ -289,6 +289,12 @@ window.TradeMasterEphemeris = (function() {
     return getAspectsInRange(startDate, endDate, 12);
   }
 
+  function formatDaysAwayLabel(daysAway) {
+    if (daysAway === 0) return 'Hari Ini';
+    if (daysAway > 0) return `H-${daysAway}`;
+    return `H+${Math.abs(daysAway)}`;
+  }
+
   function getNextTriggerSummary(date = new Date()) {
     const upcoming = getUpcomingAspects(date, 45);
     const nextEvt = upcoming.find(a => a.daysAway >= 0) || upcoming[0];
@@ -296,7 +302,7 @@ window.TradeMasterEphemeris = (function() {
       return { text: 'Pantau jendela Lunar Astronacci', daysAway: null, bias: 'REVERSAL' };
     }
     const dStr = nextEvt.date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
-    const hTag = nextEvt.daysAway === 0 ? 'Hari Ini' : `H-${nextEvt.daysAway}`;
+    const hTag = formatDaysAwayLabel(nextEvt.daysAway);
     return {
       text: `${nextEvt.pair} ${nextEvt.aspectName} (${dStr}, ${hTag})`,
       daysAway: nextEvt.daysAway,
@@ -477,7 +483,9 @@ window.TradeMasterEphemeris = (function() {
       mercuryStationary: mercury.isStationary,
       mercuryRetrograde: mercury.isRetrograde,
       nearAspectCount: reversalOrVolatile.length,
-      nextAspectText: nextEvt ? `${nextEvt.pair} ${nextEvt.aspectName} (${nextEvt.daysAway === 0 ? 'Hari Ini' : 'H-' + nextEvt.daysAway})` : 'Siklus Lunar Aktif'
+      nextAspectBias: nextEvt ? nextEvt.bias : 'REVERSAL',
+      nextAspectImpact: nextEvt ? nextEvt.impact : '',
+      nextAspectText: nextEvt ? `${nextEvt.pair} ${nextEvt.aspectName} (${formatDaysAwayLabel(nextEvt.daysAway)})` : 'Siklus Lunar Aktif'
     };
   }
 
