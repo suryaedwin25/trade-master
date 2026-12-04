@@ -231,12 +231,14 @@ window.TradeMasterEphemeris = (function() {
 
     const events = [];
     const lastSeenDay = {};
-    const totalDays = Math.max(1, Math.ceil((endDate.getTime() - startDate.getTime()) / 86400000));
+    const startMidnight = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+    const endMidnight = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+    const totalDays = Math.max(1, Math.ceil((endMidnight.getTime() - startMidnight.getTime()) / 86400000));
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
 
     for (let offset = 0; offset <= totalDays; offset++) {
-      const checkDate = new Date(startDate.getTime() + offset * 86400000);
+      const checkDate = new Date(startMidnight.getTime() + offset * 86400000);
       const pos = getAllPositions(checkDate);
 
       for (let i = 0; i < pos.length; i++) {
@@ -254,7 +256,8 @@ window.TradeMasterEphemeris = (function() {
               // Allow same aspect again only if >= 25 days apart
               if (lastSeenDay[key] === undefined || (offset - lastSeenDay[key]) >= 25) {
                 lastSeenDay[key] = offset;
-                const daysAway = Math.round((checkDate.getTime() - todayStart.getTime()) / 86400000);
+                const checkDayStart = new Date(checkDate.getFullYear(), checkDate.getMonth(), checkDate.getDate());
+                const daysAway = Math.round((checkDayStart.getTime() - todayStart.getTime()) / 86400000);
                 events.push({
                   date: checkDate,
                   daysAway,
@@ -463,6 +466,21 @@ window.TradeMasterEphemeris = (function() {
     };
   }
 
+  function getCycleWindowConfluence(date = new Date()) {
+    const mercury = getMercuryMotion(date);
+    const upcoming = getUpcomingAspects(date, 21);
+    const reversalOrVolatile = upcoming.filter(a => a.daysAway >= 0 && a.daysAway <= 10 && (a.bias === 'REVERSAL' || a.bias === 'VOLATILE' || a.bias === 'BULLISH'));
+    const nextEvt = upcoming.find(a => a.daysAway >= 0) || upcoming[0] || null;
+    const hasNearTrigger = Boolean(mercury.isStationary || mercury.isRetrograde || reversalOrVolatile.length > 0);
+    return {
+      hasNearTrigger,
+      mercuryStationary: mercury.isStationary,
+      mercuryRetrograde: mercury.isRetrograde,
+      nearAspectCount: reversalOrVolatile.length,
+      nextAspectText: nextEvt ? `${nextEvt.pair} ${nextEvt.aspectName} (${nextEvt.daysAway === 0 ? 'Hari Ini' : 'H-' + nextEvt.daysAway})` : 'Siklus Lunar Aktif'
+    };
+  }
+
   return {
     getAllPositions,
     getMercuryMotion,
@@ -470,6 +488,7 @@ window.TradeMasterEphemeris = (function() {
     getAspectsInRange,
     getNextTriggerSummary,
     getPortfolioTimingSignal,
+    getCycleWindowConfluence,
     computePortfolioMetrics
   };
 })();

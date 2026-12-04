@@ -19,6 +19,7 @@ window.TradeMasterWarRoom = (function() {
   const STORAGE_MIGRATE_V1017 = 'trademaster_migrated_v10_17b';
   const STORAGE_MIGRATE_V1019 = 'trademaster_migrated_v10_19';
   const STORAGE_MIGRATE_V1021 = 'trademaster_migrated_v10_21';
+  const STORAGE_MIGRATE_V1022 = 'trademaster_migrated_v10_22';
   const STORAGE_OFFICE_COMMS_KEY = 'trademaster_office_comms_v1';
   const STORAGE_EXPLORED_IDEAS_KEY = 'trademaster_explored_ideas_v1';
   let shiftConfig = { enabled: true, startHour: 8, endHour: 21, intervalMin: 60, lastAutoThinkAt: 0, usedIdeaTitles: [] };
@@ -29,7 +30,7 @@ window.TradeMasterWarRoom = (function() {
   let officeComms = [];
   let exploredIdeas = [];
   let showIdeasStrip = true;
-  const TM_APP_VERSION = 'v10.21';
+  const TM_APP_VERSION = 'v10.22';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let lastGeminiError = '';
 
@@ -160,7 +161,7 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '7/7 Modul Aktif',
-    pwaVersion: 'v10.21 (SW No-Store HTML · Auto-Activate · Handshake Versi)',
+    pwaVersion: 'v10.22 (Cycle Bottom Live + WS Auto-Reconnect Backoff)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -171,8 +172,8 @@ window.TradeMasterWarRoom = (function() {
     sentiment: { ok: false, label: 'Mengecek Sentimen...', detail: 'Fear & Greed + BTC Dominance' },
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
-    modules: { ok: true, label: '7/7 Modul + Checklist Anti-FOMO & Portfolio', detail: 'Checklist 4-Syarat + Skenario · Portfolio Crypto+BEI · Proteksi 429' },
-    cache: { ok: true, label: 'PWA v10.21 Auto-Update Aktif', detail: 'SW No-Store HTML + Version Handshake Tanpa Hard-Refresh' }
+    modules: { ok: true, label: '7/7 Modul + Cycle Bottom BTC/ETH/SOL Live', detail: 'WS Exponential Backoff · Multi-Exchange Candles · Auto-Recalculate' },
+    cache: { ok: true, label: 'PWA v10.22 Auto-Update Aktif', detail: 'SW No-Store HTML + Version Handshake Tanpa Hard-Refresh' }
   };
 
   // ==================== VIRTUAL OFFICE HQ FLOORPLAN SIMULATION STATE (840x410) ====================
@@ -536,6 +537,26 @@ window.TradeMasterWarRoom = (function() {
         });
         localStorage.setItem(STORAGE_MIGRATE_V1021, 'done');
         if (changed21) saveState();
+      }
+    } catch (e) {}
+
+    // One-time v10.22 backlog sync (WebSocket auto-reconnect backoff + Cycle & Astronacci bottom auto-recalculate)
+    try {
+      if (localStorage.getItem(STORAGE_MIGRATE_V1022) !== 'done') {
+        let changed22 = false;
+        tasks.forEach(t => {
+          if (!t) return;
+          const q = String(t.title || '').toLowerCase();
+          if (t.status !== 'DONE' && (q.includes('websocket') || q.includes('backoff') || q.includes('cycle') || q.includes('signal bottom'))) {
+            t.status = 'DONE';
+            t.isExecuting = false;
+            t.completedAt = '04 Des 2026';
+            t.result = 'Selesai di v10.22: WebSocket auto-reconnect exponential backoff + stale watchdog di api.js, multi-exchange candle race (OKX/Coinbase/HL) + Radar Signal Bottom Live (BTC, ETH, SOL) di cycle.js & auto-recalculate di astronacci.js/ephemeris.js.';
+            changed22 = true;
+          }
+        });
+        localStorage.setItem(STORAGE_MIGRATE_V1022, 'done');
+        if (changed22) saveState();
       }
     } catch (e) {}
 

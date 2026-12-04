@@ -517,7 +517,11 @@ window.TradeMasterAstronacci = (function() {
     const heroPriceEl = document.getElementById('astro-hero-btc-price');
 
     if (heroPriceEl && btcPrice > 0) {
-      heroPriceEl.textContent = `$${formatPrice(btcPrice)}`;
+      let zoneTag = '';
+      if (btcPrice <= 48500) zoneTag = ' · 🟢 DEEP BOTTOM ZONE';
+      else if (btcPrice <= 57300) zoneTag = ' · 🟢 BUY ZONE (9 DES)';
+      else if (btcPrice <= 60500) zoneTag = ' · 🟡 NYARIS BUY ZONE';
+      heroPriceEl.textContent = `$${formatPrice(btcPrice)}${zoneTag}`;
     }
 
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -1326,14 +1330,72 @@ window.TradeMasterAstronacci = (function() {
     }
   }
 
+  let astroTickBound = false;
+  let lastAstroTickRenderAt = 0;
+
+  function onLivePriceTick(tick) {
+    if (!tick || !tick.symbol || !(Number(tick.price) > 0)) return;
+    const sym = String(tick.symbol).toUpperCase();
+    const price = Number(tick.price);
+
+    if (sym === 'BTC') {
+      const heroPriceEl = document.getElementById('astro-hero-btc-price');
+      if (heroPriceEl) {
+        let zoneTag = '';
+        if (price <= 48500) zoneTag = ' · 🟢 DEEP BOTTOM ZONE';
+        else if (price <= 57300) zoneTag = ' · 🟢 BUY ZONE (9 DES)';
+        else if (price <= 60500) zoneTag = ' · 🟡 NYARIS BUY ZONE';
+        heroPriceEl.textContent = `$${formatPrice(price)}${zoneTag}`;
+      }
+    }
+
+    if (Array.isArray(lastKnownCryptoTickers) && lastKnownCryptoTickers.length > 0) {
+      const existing = lastKnownCryptoTickers.find(t => (t.symbol || '').toUpperCase() === sym);
+      if (existing) {
+        existing.price = price;
+        if (isFinite(Number(tick.change))) existing.change = Number(tick.change);
+      }
+    }
+
+    if (Array.isArray(latestForecasts) && latestForecasts.length > 0) {
+      const f = latestForecasts.find(x => x.symbol === sym);
+      if (f) {
+        f.live = price;
+        if (isFinite(Number(tick.change))) f.change = Number(tick.change);
+      }
+    }
+
+    // Re-render visible Astro table/portfolio at most every 2.5s when tab is active
+    const astroSec = document.getElementById('combo-section-astro');
+    const contrarianPage = document.getElementById('page-contrarian');
+    const isVisible = Boolean(contrarianPage && contrarianPage.classList.contains('active') && astroSec && astroSec.style.display !== 'none');
+    if (isVisible && (Date.now() - lastAstroTickRenderAt) > 2500) {
+      lastAstroTickRenderAt = Date.now();
+      if (latestForecasts.length > 0) applyAstroFiltersAndRender();
+      renderPortfolioSummary();
+    }
+  }
+
+  function bindAstroLiveTickListener() {
+    if (astroTickBound || typeof window === 'undefined') return;
+    astroTickBound = true;
+    window.addEventListener('trademaster:price-tick', (e) => {
+      if (e && e.detail) onLivePriceTick(e.detail);
+    });
+  }
+
   async function refresh() {
+    bindAstroLiveTickListener();
     const now = new Date();
     const lunar = getLunarInfo(now);
     const mercury = getMercuryStatus(now);
     const fibClusters = getUpcomingFibTimeClusters(now);
+    const cachedBtc = (typeof window !== 'undefined' && window.__tmLivePrices && window.__tmLivePrices.BTC && window.__tmLivePrices.BTC.price > 0)
+      ? window.__tmLivePrices.BTC.price
+      : 58900;
 
     // Render BTC Time Support Calendar, Planetary Ephemeris, Portfolio & astronomical cards immediately (0ms!)
-    renderBtcTimeSupportRoadmap(58900, now);
+    renderBtcTimeSupportRoadmap(cachedBtc, now);
     renderAstroHeader(lunar, mercury, fibClusters);
     renderPlanetaryEphemeris(now);
     renderPortfolioSummary();
@@ -1805,7 +1867,9 @@ window.TradeMasterAstronacci = (function() {
 
     const findPx = (sym, fallback) => {
       const tk = Array.isArray(tickers) ? tickers.find(t => (t.symbol || '').toUpperCase() === sym) : null;
-      return (tk && tk.price > 0) ? tk.price : fallback;
+      if (tk && tk.price > 0) return tk.price;
+      const cached = (typeof window !== 'undefined' && window.__tmLivePrices && window.__tmLivePrices[sym]) ? window.__tmLivePrices[sym].price : 0;
+      return cached > 0 ? cached : fallback;
     };
 
     const btcPx = findPx('BTC', 58900);

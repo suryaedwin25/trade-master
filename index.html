@@ -25,7 +25,7 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=10.21">
+  <link rel="stylesheet" href="src/styles/main.css?v=10.22">
 </head>
 <body>
   <div class="app-container">
@@ -1861,6 +1861,7 @@
                 <span style="font-size: 1.6rem;">⏳</span>
                 <h1 class="page-title" style="margin: 0; font-size: 1.45rem; color: var(--text-main);">BTC 4-Year Cycle & Bottom Estimator</h1>
                 <span id="cycle-phase-badge" class="whale-gold-badge">🎯 ZONA BEAR BOTTOM WINDOW (Q4 2026)</span>
+                <span id="cycle-feed-status" style="background: #ecfdf5; color: #047857; border: 1px solid #6ee7b7; padding: 3px 9px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; white-space: nowrap;">⏳ Menghubungkan Live Feed...</span>
               </div>
               <p class="page-subtitle" style="margin-top: 6px; font-size: 0.85rem; color: var(--text-muted);">
                 Pemetaan siklus 4 tahunan Bitcoin (Halving → ATH → Bear Bottom → Re-Accumulation) dan proyeksi harga bottom berbasis <b>Diminishing Drawdown</b> historis (2012–2026).
@@ -1912,6 +1913,15 @@
             </div>
           </div>
 
+          <!-- Live Multi-Asset Bottom Signal Radar (BTC, ETH, SOL — Auto-Recalculate on WS Tick) -->
+          <div style="margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+              <h3 style="font-size: 1.02rem; font-weight: 800; color: var(--text-main); margin: 0;">📡 Radar Signal Bottom Live (BTC • ETH • SOL)</h3>
+              <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">Otomatis hitung ulang tiap tik harga masuk</span>
+            </div>
+            <div id="cycle-multi-asset-radar" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px;"></div>
+          </div>
+
           <!-- 3 Tiers of Estimated Bottom -->
           <div style="margin-bottom: 10px;">
             <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin-bottom: 12px;">🎯 Estimasi Harga Bottom BTC Berdasarkan 4-Year Cycle</h3>
@@ -1926,7 +1936,7 @@
                   <span>🔬</span> Matriks Indikator Bottom Akurasi ~99% (On-Chain & Teknikal Live)
                 </h3>
                 <p style="font-size: 0.76rem; color: var(--text-muted); margin-top: 2px;">
-                  200-Week MA, 200-Day MA, Mayer Multiple, dan Weekly RSI(14) dihitung <b>langsung dari 250 candle mingguan & 220 candle harian live OKX</b>, dipadukan dengan MVRV &lt; 1.0, Power Law Floor, &amp; Biaya Miner.
+                  200-Week MA, 200-Day MA, Mayer Multiple, dan Weekly RSI(14) dihitung <b>langsung dari 200+ candle mingguan &amp; harian live (OKX / Coinbase / Hyperliquid) + auto-update per tik WebSocket</b>, dipadukan dengan MVRV &lt; 1.0, Power Law Floor, &amp; Biaya Miner.
                 </p>
               </div>
               <div style="padding: 6px 14px; border-radius: 10px; background: #f8fafc; border: 1px solid var(--card-border); font-size: 0.82rem; font-weight: 900;">
@@ -2648,13 +2658,13 @@
   </nav>
 
   <!-- Critical Boot Scripts Only (Non-Blocking defer; heavy charts & modules lazy-loaded on tab visit) -->
-  <script src="src/js/api.js?v=10.21" defer></script>
-  <script src="src/js/macro-news.js?v=10.21" defer></script>
+  <script src="src/js/api.js?v=10.22" defer></script>
+  <script src="src/js/macro-news.js?v=10.22" defer></script>
 
   <!-- Self-Contained Inline Telegram Controller, Lazy Module Loader & Bulletproof Navigator -->
   <script>
     (function() {
-      const TM_CACHE_VERSION = '10.21';
+      const TM_CACHE_VERSION = '10.22';
       const TM_BOOT_T0 = performance.now();
       window.__tmBootMetrics = {
         version: 'v' + TM_CACHE_VERSION,
@@ -2696,6 +2706,7 @@
           'src/js/warroom.js?v=' + TM_CACHE_VERSION
         ],
         'cycle': [
+          'src/js/ephemeris.js?v=' + TM_CACHE_VERSION,
           'src/js/cycle.js?v=' + TM_CACHE_VERSION
         ],
         'dashboard': [
@@ -2991,6 +3002,7 @@
             window.TradeMasterWarRoom.refresh();
           } else if (pageId === 'cycle' && window.TradeMasterCycle) {
             if (shouldRefreshTab('cycle')) window.TradeMasterCycle.refresh();
+            else if (typeof window.TradeMasterCycle.syncLivePrices === 'function') window.TradeMasterCycle.syncLivePrices();
           } else if (pageId === 'dashboard' && window.TradeMasterWhaleRadar) {
             if (shouldRefreshTab('dashboard')) window.TradeMasterWhaleRadar.refresh();
           }
@@ -4277,6 +4289,18 @@
             renderSingleTopbarTicker('top-sol-ticker', 'SOL', tickers.find(t => t.symbol === 'SOL'));
             renderSidebarWatchlist(tickers);
             checkLivePriceAlerts(tickers);
+            // If WebSocket hasn't ticked recently (e.g. mobile sleep or firewall), sync Cycle/Astronacci from REST poll
+            const wsInfo = (window.TradeMasterAPI && typeof window.TradeMasterAPI.getWSStatus === 'function')
+              ? window.TradeMasterAPI.getWSStatus()
+              : null;
+            if ((!wsInfo || !wsInfo.isHealthy) && window.TradeMasterAPI && typeof window.TradeMasterAPI.broadcastLiveTick === 'function') {
+              ['BTC', 'ETH', 'SOL'].forEach(sym => {
+                const tk = tickers.find(t => t.symbol === sym);
+                if (tk && tk.price > 0) {
+                  window.TradeMasterAPI.broadcastLiveTick({ ...tk, ts: Date.now() });
+                }
+              });
+            }
           }
 
           const domEl = document.getElementById('top-btc-dom');
