@@ -22,6 +22,8 @@ window.TradeMasterWarRoom = (function() {
   const STORAGE_MIGRATE_V1022 = 'trademaster_migrated_v10_22';
   const STORAGE_OFFICE_COMMS_KEY = 'trademaster_office_comms_v1';
   const STORAGE_EXPLORED_IDEAS_KEY = 'trademaster_explored_ideas_v1';
+  const STORAGE_EXT_WEBHOOK_KEY = 'trademaster_ext_webhook_v1';
+  const DEFAULT_EXT_WEBHOOK_URL = 'http://127.0.0.1:8765/api/trademaster/analysis';
   let shiftConfig = { enabled: true, startHour: 8, endHour: 21, intervalMin: 60, lastAutoThinkAt: 0, usedIdeaTitles: [] };
   let shiftTimerId = null;
   let officeChatterTimerId = null;
@@ -30,7 +32,7 @@ window.TradeMasterWarRoom = (function() {
   let officeComms = [];
   let exploredIdeas = [];
   let showIdeasStrip = true;
-  const TM_APP_VERSION = 'v10.23';
+  const TM_APP_VERSION = 'v10.24';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let lastGeminiError = '';
 
@@ -1811,7 +1813,10 @@ ${openBacklog}${mentionedAssetContext}`;
       if (agentId === 'analyst') {
         const hasSubstantiveMarketData = rawText.length > 180 || /\$|\brp\b|\bentry\b|\bsl\b|\btp\b|\bprz\b/i.test(rawText);
         if (hasSubstantiveMarketData) {
-          actions = [{ label: '✈️ Kirim ke Telegram', type: 'send_telegram' }];
+          actions = [
+            { label: '✈️ Kirim ke Telegram', type: 'send_telegram' },
+            { label: '🔗 Kirim ke App 8765', type: 'send_8765' }
+          ];
         }
       } else if (isActionableDevTopic && !isBatchBacklogCommand(userText) && !isBacklogQueryCommand(userText)) {
         const ctxTask = buildContextualTaskFromChat(agentId, userText, rawText);
@@ -1838,12 +1843,84 @@ ${openBacklog}${mentionedAssetContext}`;
       if (agentId === 'analyst') {
         lastAnalystReply = { prompt: userText, time: nowTimeStr(), html: formattedHtml };
         lastAnalystContext = { topic: truncText(userText, 50), plain: rawText, primary: primaryMetric };
+        publishAnalysisToBridge(truncText(userText, 64), rawText, formattedHtml, false);
       }
 
       return { tag: '🧠 AI LIVE', html: formattedHtml, actions };
     } catch (e) {
       lastGeminiError = e.message || 'Network error';
       return null;
+    }
+  }
+
+  function getExternalWebhookUrl() {
+    try { return (localStorage.getItem(STORAGE_EXT_WEBHOOK_KEY) || DEFAULT_EXT_WEBHOOK_URL).trim(); } catch (e) { return DEFAULT_EXT_WEBHOOK_URL; }
+  }
+
+  async function publishAnalysisToBridge(topic, plainText, htmlText, forward = false) {
+    const targetUrl = getExternalWebhookUrl();
+    const payload = {
+      agent: 'AstraQuant',
+      topic: topic || (lastAnalystContext ? lastAnalystContext.topic : 'Analisa Pasar Live'),
+      updatedAt: nowTimeStr(),
+      plain: plainText || (lastAnalystContext ? lastAnalystContext.plain : analysisReport.btcDetail),
+      html: htmlText || (lastAnalystReply ? lastAnalystReply.html : ''),
+      targetUrl,
+      forward: Boolean(forward),
+      assets: {
+        btc: { price: analysisReport.btcPrice || 0, change24h: analysisReport.btcChange || 0 },
+        hype: { price: analysisReport.hypePrice || 0 },
+        tao: { price: analysisReport.taoPrice || 0 },
+        gold: { price: analysisReport.paxgPrice || 0 },
+        ihsg: { price: analysisReport.ihsgPrice || 5338 },
+        nextAspect: analysisReport.nextAspect || ''
+      }
+    };
+    try {
+      const res = await fetch(`${activeBridgeUrl}/api/analysis/publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) return await res.json();
+      return { ok: false, saved: false, forwarded: false, targetUrl, forwardError: `Bridge HTTP ${res.status}` };
+    } catch (e) {
+      return { ok: false, saved: false, forwarded: false, targetUrl, forwardError: e.message || 'Bridge offline' };
+    }
+  }
+
+  async function sendAnalysisToExternalApp(forward = true) {
+    return await publishAnalysisToBridge(
+      lastAnalystContext ? lastAnalystContext.topic : 'Update Analisa AstraQuant',
+      lastAnalystContext ? lastAnalystContext.plain : analysisReport.btcDetail,
+      lastAnalystReply ? lastAnalystReply.html : '',
+      forward
+    );
+  }
+
+  async function configureExternalWebhook() {
+    const current = getExternalWebhookUrl();
+    const val = prompt(
+      '🔗 Koneksi Analisa AstraQuant ↔ App Eksternal (http://127.0.0.1:8765/)\n\n' +
+      '• Endpoint Pull TradeMaster (selalu aktif, CORS terbuka):\n' +
+      '  GET http://127.0.0.1:8787/api/analysis/latest\n\n' +
+      '• URL Webhook Push ke App 8765 Anda (POST JSON):',
+      current
+    );
+    if (val === null) return;
+    const clean = val.trim() || DEFAULT_EXT_WEBHOOK_URL;
+    try { localStorage.setItem(STORAGE_EXT_WEBHOOK_KEY, clean); } catch (e) {}
+    const testRes = await sendAnalysisToExternalApp(true);
+    if (testRes.forwarded) {
+      alert(`✅ Berhasil terhubung & mengirim analisa ke ${clean} (HTTP ${testRes.forwardStatus})!`);
+      pushOfficeComm('engineer', `Bridge analisa AstraQuant → ${clean} sudah terhubung (HTTP ${testRes.forwardStatus})!`, 'BRIDGE 8765');
+    } else {
+      alert(
+        `✅ URL Webhook disimpan: ${clean}\n` +
+        `✅ Endpoint Pull aktif: ${testRes.pullEndpoint || 'http://127.0.0.1:8787/api/analysis/latest'}\n\n` +
+        `⚠️ Push langsung belum diterima (${testRes.forwardError || 'endpoint belum ada di 8765'}).\n` +
+        `Pastikan app 8765 menerima POST di path tersebut, atau tarik data dari GET http://127.0.0.1:8787/api/analysis/latest.`
+      );
     }
   }
 
@@ -3786,6 +3863,7 @@ ${openBacklog}${mentionedAssetContext}`;
 
     lastAnalystReply = { prompt: userText, time: nowTimeStr(), html: dynamicReportHtml.replace(/\n/g, '<br>') };
     lastAnalystContext = { topic: truncText(userText, 50), plain, primary: primaryMetric };
+    publishAnalysisToBridge(truncText(userText, 64), plain, dynamicReportHtml.replace(/\n/g, '<br>'), false);
     setAgentState('analyst', 'DONE', `Siap lanjut diskusi dengan Bos`, 100, 'Gimana menurut Bos? 💬');
 
     const followUpQ = primaryMetric
@@ -3797,6 +3875,7 @@ ${openBacklog}${mentionedAssetContext}`;
       html: dynamicReportHtml.replace(/\n/g, '<br>') + followUpQ,
       actions: [
         { label: '✈️ Kirim ke Telegram', type: 'send_telegram' },
+        { label: '🔗 Kirim ke App 8765', type: 'send_8765' },
         { label: '📌 Catat ke Backlog PM', type: 'save_backlog_custom', payload: `Tindak lanjuti analisa: ${truncText(userText, 60)}` }
       ]
     };
@@ -4332,6 +4411,26 @@ ${openBacklog}${mentionedAssetContext}`;
           renderFocusPanel();
           scrollChatToBottom();
         }
+      } else if (act.type === 'send_8765') {
+        isTyping[selectedAgent] = true;
+        renderFocusPanel();
+        scrollChatToBottom();
+        try {
+          const res = await sendAnalysisToExternalApp(true);
+          appendChatMsg(selectedAgent, {
+            sender: 'agent',
+            agentId: selectedAgent,
+            tag: res.forwarded ? 'SYNC 8765 OK' : 'API READY',
+            html: res.forwarded
+              ? `🔗 Analisa AstraQuant berhasil dikirim ke <code>${escapeHtml(res.targetUrl)}</code> (HTTP ${res.forwardStatus}) dan tersedia live di <code>${escapeHtml(res.pullEndpoint)}</code>!`
+              : `✅ Analisa sudah dipublikasikan di endpoint Pull TradeMaster: <code>${escapeHtml(res.pullEndpoint || 'http://127.0.0.1:8787/api/analysis/latest')}</code>.<br>` +
+                `⚠️ Push ke <code>${escapeHtml(res.targetUrl || getExternalWebhookUrl())}</code> belum diterima (${escapeHtml(res.forwardError || 'endpoint penerima belum tersedia')}). Atur path endpoint-nya lewat <b>⚙️ Setup → 🔗 Webhook 8765</b> atau tarik langsung dari endpoint Pull di atas.`
+          });
+        } finally {
+          isTyping[selectedAgent] = false;
+          renderFocusPanel();
+          scrollChatToBottom();
+        }
       } else if (act.type === 'send_telegram') {
         isTyping[selectedAgent] = true;
         renderFocusPanel();
@@ -4798,6 +4897,9 @@ ${openBacklog}${mentionedAssetContext}`;
           </button>
           <button type="button" onclick="TradeMasterWarRoom.sendBriefToTelegram()" class="hq-ghost-btn">
             ✈️ Kirim Laporan TG
+          </button>
+          <button type="button" onclick="TradeMasterWarRoom.configureExternalWebhook()" class="hq-ghost-btn" title="Atur URL penerima analisa di http://127.0.0.1:8765/">
+            🔗 Webhook 8765
           </button>
           <button type="button" onclick="TradeMasterWarRoom.configureGitHubToken()" class="hq-ghost-btn ${getGitHubToken() ? 'active' : ''}">
             ${getGitHubToken() ? '🔗 GitHub PAT: ON' : '⚙️ Connect GitHub (HP)'}
@@ -6201,6 +6303,8 @@ ${openBacklog}${mentionedAssetContext}`;
     openExportImportModal,
     reloadConfigFromStorage,
     copyAntigravityPrompt,
+    configureExternalWebhook,
+    sendAnalysisToExternalApp,
     checkLocalBridge
   };
 })();

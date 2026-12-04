@@ -18,6 +18,9 @@ ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 GITHUB_REPO = "suryaedwin25/trade-master"
 STATE_FILE = os.path.join(tempfile.gettempdir(), "trademaster_dispatched_issues.json")
 ALERTS_STATE_FILE = os.path.join(tempfile.gettempdir(), "trademaster_bridge_alerts.json")
+ANALYSIS_STATE_FILE = os.path.join(tempfile.gettempdir(), "trademaster_latest_analysis.json")
+DEFAULT_EXT_TARGET = "http://127.0.0.1:8765/api/trademaster/analysis"
+analysis_lock = threading.Lock()
 watcher_lock = threading.Lock()
 watcher_status = {
     "lastCheck": "--:-- WIB",
@@ -66,6 +69,38 @@ def save_bridge_alerts(data):
     with watcher_lock:
         try:
             with open(ALERTS_STATE_FILE, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+        except Exception:
+            pass
+
+
+def load_latest_analysis():
+    with analysis_lock:
+        try:
+            if os.path.isfile(ANALYSIS_STATE_FILE):
+                with open(ANALYSIS_STATE_FILE, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                    if isinstance(data, dict):
+                        return data
+        except Exception:
+            pass
+    return {
+        "ok": True,
+        "source": "TradeMaster AstraQuant",
+        "agent": "AstraQuant",
+        "topic": "Menunggu analisa terbaru",
+        "updatedAt": "--:-- WIB",
+        "plain": "",
+        "html": "",
+        "assets": {},
+        "targetUrl": DEFAULT_EXT_TARGET,
+    }
+
+
+def save_latest_analysis(data):
+    with analysis_lock:
+        try:
+            with open(ANALYSIS_STATE_FILE, "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False, indent=2)
         except Exception:
             pass
@@ -381,6 +416,10 @@ class BridgeHandler(BaseHTTPRequestHandler):
             })
             return
 
+        if parsed.path == "/api/analysis/latest":
+            self._send_json(200, load_latest_analysis())
+            return
+
         if parsed.path == "/api/alerts/status":
             state = load_bridge_alerts()
             self._send_json(200, {
@@ -451,6 +490,61 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 self._send_json(e.code, {"ok": False, "error": f"Telegram HTTP {e.code}: {err_body}"})
             except Exception as e:
                 self._send_json(500, {"ok": False, "error": str(e)})
+            return
+
+        if parsed.path == "/api/analysis/publish":
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length).decode("utf-8", errors="replace") if length > 0 else "{}"
+            try:
+                body = json.loads(raw)
+            except Exception:
+                self._send_json(400, {"ok": False, "error": "Invalid JSON"})
+                return
+            existing = load_latest_analysis()
+            target_url = (body.get("targetUrl") or existing.get("targetUrl") or DEFAULT_EXT_TARGET).strip()
+            record = {
+                "ok": True,
+                "source": "TradeMaster AstraQuant",
+                "agent": body.get("agent") or "AstraQuant",
+                "topic": (body.get("topic") or existing.get("topic") or "Analisa Pasar Live").strip(),
+                "updatedAt": body.get("updatedAt") or time.strftime("%Y-%m-%d %H:%M:%S WIB"),
+                "plain": body.get("plain") if body.get("plain") is not None else existing.get("plain", ""),
+                "html": body.get("html") if body.get("html") is not None else existing.get("html", ""),
+                "assets": body.get("assets") if isinstance(body.get("assets"), dict) else existing.get("assets", {}),
+                "targetUrl": target_url,
+            }
+            save_latest_analysis(record)
+
+            forwarded = False
+            forward_status = 0
+            forward_error = ""
+            if bool(body.get("forward")) and target_url.startswith(("http://127.0.0.1:", "http://localhost:")):
+                try:
+                    fwd_payload = json.dumps(record, ensure_ascii=False).encode("utf-8")
+                    req = urllib.request.Request(
+                        target_url,
+                        data=fwd_payload,
+                        method="POST",
+                        headers={"Content-Type": "application/json", "User-Agent": "TradeMaster-Bridge"},
+                    )
+                    with urllib.request.urlopen(req, timeout=5) as resp:
+                        forward_status = getattr(resp, "status", 200)
+                        forwarded = 200 <= forward_status < 300
+                except urllib.error.HTTPError as e:
+                    forward_status = e.code
+                    forward_error = f"HTTP {e.code} dari {target_url}"
+                except Exception as e:
+                    forward_error = str(e)
+
+            self._send_json(200, {
+                "ok": True,
+                "saved": True,
+                "pullEndpoint": f"http://127.0.0.1:{PORT}/api/analysis/latest",
+                "targetUrl": target_url,
+                "forwarded": forwarded,
+                "forwardStatus": forward_status,
+                "forwardError": forward_error,
+            })
             return
 
         if parsed.path == "/api/alerts/sync":
