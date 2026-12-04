@@ -180,7 +180,7 @@ window.TradeMasterWarRoom = (function() {
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
     modules: { ok: true, label: '7/7 Modul + WS Auto-Reconnect Aktif', detail: 'Coinbase/OKX WS Exponential Backoff · Network Change Recovery · Watchdog' },
-    cache: { ok: true, label: 'PWA v10.28 Auto-Update Aktif', detail: 'SW No-Store HTML + Lie-Fi Timeout & Auto-Activate Tanpa Hard-Refresh' }
+    cache: { ok: true, label: 'PWA v10.29 Auto-Update Aktif', detail: 'SW No-Store HTML + Lie-Fi Timeout & Version-Aware Auto-Activate Tanpa Hard-Refresh' }
   };
   let swListenerBound = false;
 
