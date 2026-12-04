@@ -36,7 +36,7 @@ window.TradeMasterWarRoom = (function() {
   let officeComms = [];
   let exploredIdeas = [];
   let showIdeasStrip = true;
-  const TM_APP_VERSION = 'v10.29';
+  const TM_APP_VERSION = 'v10.30';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let lastGeminiError = '';
 
@@ -168,7 +168,7 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '7/7 Modul Aktif',
-    pwaVersion: 'v10.29 (7D Relative Strength 4 Aset Inti + Non-Binance Live)',
+    pwaVersion: 'v10.30 (Cycle Bottom Fix + WS Auto-Reconnect + 7D RS)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -179,8 +179,8 @@ window.TradeMasterWarRoom = (function() {
     sentiment: { ok: false, label: 'Mengecek Sentimen...', detail: 'Fear & Greed + BTC Dominance' },
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
-    modules: { ok: true, label: '7/7 Modul + WS Auto-Reconnect Aktif', detail: 'Coinbase/OKX WS Exponential Backoff · Network Change Recovery · Watchdog' },
-    cache: { ok: true, label: 'PWA v10.29 Auto-Update Aktif', detail: 'SW No-Store HTML + Lie-Fi Timeout & Version-Aware Auto-Activate Tanpa Hard-Refresh' }
+    modules: { ok: true, label: '7/7 Modul + Cycle Bottom & WS Auto-Reconnect Aktif', detail: 'Cycle MVRV/Multi-Asset Auto-Recalculate · Coinbase/OKX WS Failover · 7D RS' },
+    cache: { ok: true, label: 'PWA v10.30 Auto-Update Aktif', detail: 'SW No-Store HTML + Lie-Fi Timeout & Version-Aware Auto-Activate Tanpa Hard-Refresh' }
   };
   let swListenerBound = false;
 
