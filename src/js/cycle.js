@@ -597,9 +597,18 @@ window.TradeMasterCycle = (function() {
     const btc = assetStates.BTC;
     const chgSign = btc.change24h >= 0 ? '+' : '';
     const chgCol = btc.change24h >= 0 ? 'var(--success)' : 'var(--danger)';
+    const hasAnyLive = btc.isLivePrice || btc.isLiveCandles;
 
-    set('cycle-live-btc', `${fmtUsd(btc.spot)} <span style="font-size: 0.8rem; font-weight: 800; color: ${chgCol};">(${chgSign}${btc.change24h.toFixed(2)}%)</span>`);
-    set('cycle-live-dd', `Drawdown dari ATH ($126.2k): <b style="color: var(--danger);">${m.currentDrawdown.toFixed(1)}%</b>`);
+    if (!hasAnyLive && !hasAttemptedLiveFetch) {
+      set('cycle-live-btc', `<span style="font-size: 1.02rem; color: var(--text-muted);">⏳ Syncing live...</span>`);
+      set('cycle-live-dd', `Menghubungkan ke feed live (OKX / Coinbase / Hyperliquid)...`);
+    } else if (!hasAnyLive) {
+      set('cycle-live-btc', `${fmtUsd(btc.spot)} <span style="font-size: 0.72rem; font-weight: 700; color: #b45309;">(Offline)</span>`);
+      set('cycle-live-dd', `Drawdown dari ATH ($126.2k): <b style="color: var(--danger);">${m.currentDrawdown.toFixed(1)}%</b>`);
+    } else {
+      set('cycle-live-btc', `${fmtUsd(btc.spot)} <span style="font-size: 0.8rem; font-weight: 800; color: ${chgCol};">(${chgSign}${btc.change24h.toFixed(2)}%)</span>`);
+      set('cycle-live-dd', `Drawdown dari ATH ($126.2k): <b style="color: var(--danger);">${m.currentDrawdown.toFixed(1)}%</b>`);
+    }
     set('cycle-days-ath', `${m.daysSinceAth} Hari`);
     set('cycle-days-ath-sub', `Rata-rata historis bottom: <b>363 – 410 hari</b> pasca ATH`);
     set('cycle-next-halving', `${m.daysToNextHalving} Hari`);
@@ -613,17 +622,22 @@ window.TradeMasterCycle = (function() {
         ? window.TradeMasterAPI.getWSStatus()
         : { status: 'INIT', isHealthy: false };
       const tsStr = btc.updatedAt ? new Date(btc.updatedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '--:--:--';
-      if (wsInfo.isHealthy) {
+      if (wsInfo.isHealthy && hasAnyLive) {
         feedEl.textContent = `🟢 Live WS • ${btc.source} • ${tsStr}`;
         feedEl.style.background = '#ecfdf5';
         feedEl.style.color = '#047857';
         feedEl.style.borderColor = '#6ee7b7';
-      } else if (btc.isLivePrice || btc.isLiveCandles) {
+      } else if (hasAnyLive) {
         const wsTag = wsInfo.status === 'RECONNECTING' ? 'WS Reconnecting' : 'REST Live';
         feedEl.textContent = `🔄 ${wsTag} • ${btc.source} • ${tsStr}`;
         feedEl.style.background = '#f0f9ff';
         feedEl.style.color = '#0369a1';
         feedEl.style.borderColor = '#bae6fd';
+      } else if (hasAttemptedLiveFetch) {
+        feedEl.textContent = `⚠️ Offline • Snapshot Lokal`;
+        feedEl.style.background = '#fef2f2';
+        feedEl.style.color = '#b91c1c';
+        feedEl.style.borderColor = '#fca5a5';
       } else {
         feedEl.textContent = `⏳ Sinkronisasi Feed Live...`;
         feedEl.style.background = '#fffbeb';
@@ -652,7 +666,13 @@ window.TradeMasterCycle = (function() {
           style: 'background: #ecfdf5; color: #047857; border: 1px solid #6ee7b7;'
         };
       }
-      if (spot < low || alreadyTouchedHist) {
+      if (spot < low) {
+        return {
+          text: `🟢 SUDAH DITEMBUS (Spot ${fmtUsd(spot)} · Low ${fmtUsd(cycleLow)})`,
+          style: 'background: #ecfdf5; color: #047857; border: 1px solid #6ee7b7;'
+        };
+      }
+      if (alreadyTouchedHist) {
         return {
           text: `🟢 ZONA SUDAH TERSENTUH (Low: ${fmtUsd(cycleLow)})`,
           style: 'background: #ecfdf5; color: #047857; border: 1px solid #6ee7b7;'

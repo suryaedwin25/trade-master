@@ -25,7 +25,7 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=10.22">
+  <link rel="stylesheet" href="src/styles/main.css?v=10.23">
 </head>
 <body>
   <div class="app-container">
@@ -1699,7 +1699,7 @@
                 </p>
               </div>
               <div id="astro-hero-spot-pill" style="background: #f8fafc; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 10px; font-size: 0.84rem; font-weight: 800; color: var(--text-main);">
-                BTC Live: <span id="astro-hero-btc-price" style="color: var(--primary); font-family: monospace;">$58,900</span>
+                BTC Live: <span id="astro-hero-btc-price" style="color: var(--primary); font-family: monospace;">Syncing live...</span>
               </div>
             </div>
 
@@ -1881,7 +1881,7 @@
           <div class="cycle-kpi-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 20px;">
             <div class="whale-hub-card" style="padding: 18px;">
               <div style="font-size: 0.7rem; color: var(--text-muted); font-weight: 800; text-transform: uppercase;">BTC Spot Live & Drawdown</div>
-              <div id="cycle-live-btc" style="font-size: 1.5rem; font-weight: 900; color: var(--text-main); font-family: monospace; margin-top: 4px;">$58,900</div>
+              <div id="cycle-live-btc" style="font-size: 1.5rem; font-weight: 900; color: var(--text-main); font-family: monospace; margin-top: 4px;">Syncing live...</div>
               <div id="cycle-live-dd" style="font-size: 0.74rem; color: var(--text-muted); margin-top: 4px;">Menghitung drawdown dari ATH...</div>
             </div>
             <div class="whale-hub-card" style="padding: 18px;">
@@ -2658,13 +2658,13 @@
   </nav>
 
   <!-- Critical Boot Scripts Only (Non-Blocking defer; heavy charts & modules lazy-loaded on tab visit) -->
-  <script src="src/js/api.js?v=10.22" defer></script>
-  <script src="src/js/macro-news.js?v=10.22" defer></script>
+  <script src="src/js/api.js?v=10.23" defer></script>
+  <script src="src/js/macro-news.js?v=10.23" defer></script>
 
   <!-- Self-Contained Inline Telegram Controller, Lazy Module Loader & Bulletproof Navigator -->
   <script>
     (function() {
-      const TM_CACHE_VERSION = '10.22';
+      const TM_CACHE_VERSION = '10.23';
       const TM_BOOT_T0 = performance.now();
       window.__tmBootMetrics = {
         version: 'v' + TM_CACHE_VERSION,

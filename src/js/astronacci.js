@@ -1390,9 +1390,9 @@ window.TradeMasterAstronacci = (function() {
     const lunar = getLunarInfo(now);
     const mercury = getMercuryStatus(now);
     const fibClusters = getUpcomingFibTimeClusters(now);
-    const cachedBtc = (typeof window !== 'undefined' && window.__tmLivePrices && window.__tmLivePrices.BTC && window.__tmLivePrices.BTC.price > 0)
+    const cachedBtc = (typeof window !== 'undefined' && window.__tmLivePrices && window.__tmLivePrices.BTC && window.__tmLivePrices.BTC.price > 0 && !String(window.__tmLivePrices.BTC.source || '').toLowerCase().includes('fallback'))
       ? window.__tmLivePrices.BTC.price
-      : 58900;
+      : 0;
 
     // Render BTC Time Support Calendar, Planetary Ephemeris, Portfolio & astronomical cards immediately (0ms!)
     renderBtcTimeSupportRoadmap(cachedBtc, now);
@@ -1872,14 +1872,14 @@ window.TradeMasterAstronacci = (function() {
       return cached > 0 ? cached : fallback;
     };
 
-    const btcPx = findPx('BTC', 58900);
+    const btcPx = findPx('BTC', 52024);
     const hypePx = findPx('HYPE', 62.0);
     const taoPx = findPx('TAO', 179.0);
     const paxgPx = findPx('PAXG', 3680);
 
     // BTC uses the primary Astronacci Time Support 9 Des zones when live price is in range, otherwise dynamically scales to -4.5% PRZ
     const btcBuyTarget = (btcPx > 57800 && btcPx < 68000) ? 57300 : roundAlertPrice(btcPx * 0.955);
-    const btcBreakTarget = btcPx < 64500 ? 65400 : roundAlertPrice(btcPx * 1.055);
+    const btcBreakTarget = (btcPx >= 55000 && btcPx < 64500) ? 65400 : roundAlertPrice(btcPx * 1.055);
     const hypeBuyTarget = roundAlertPrice(hypePx * 0.935);
     const taoBuyTarget = roundAlertPrice(taoPx * 0.93);
     const paxgBuyTarget = roundAlertPrice(paxgPx * 0.972);

@@ -30,7 +30,7 @@ window.TradeMasterWarRoom = (function() {
   let officeComms = [];
   let exploredIdeas = [];
   let showIdeasStrip = true;
-  const TM_APP_VERSION = 'v10.22';
+  const TM_APP_VERSION = 'v10.23';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let lastGeminiError = '';
 
@@ -161,7 +161,7 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '7/7 Modul Aktif',
-    pwaVersion: 'v10.22 (Cycle Bottom Live + WS Auto-Reconnect Backoff)',
+    pwaVersion: 'v10.23 (Cycle Live Price Guard + Coinbase Spot Backup)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -173,7 +173,7 @@ window.TradeMasterWarRoom = (function() {
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
     modules: { ok: true, label: '7/7 Modul + Cycle Bottom BTC/ETH/SOL Live', detail: 'WS Exponential Backoff · Multi-Exchange Candles · Auto-Recalculate' },
-    cache: { ok: true, label: 'PWA v10.22 Auto-Update Aktif', detail: 'SW No-Store HTML + Version Handshake Tanpa Hard-Refresh' }
+    cache: { ok: true, label: 'PWA v10.23 Auto-Update Aktif', detail: 'SW No-Store HTML + Version Handshake Tanpa Hard-Refresh' }
   };
 
   // ==================== VIRTUAL OFFICE HQ FLOORPLAN SIMULATION STATE (840x410) ====================
