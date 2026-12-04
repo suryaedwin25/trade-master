@@ -25,7 +25,7 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=10.30">
+  <link rel="stylesheet" href="src/styles/main.css?v=10.31">
 </head>
 <body>
   <div class="app-container">
@@ -1407,6 +1407,9 @@
             </div>
           </details>
 
+          <!-- 7-Day Relative Strength Comparison (4 Core Assets: BTC, HYPE, TAO, Gold/PAXG) -->
+          <div id="contrarian-core4-rs" style="margin-bottom: 18px;"></div>
+
           <!-- Module 1: Harmonic PRZ & Contrarian Reversal Scanner -->
           <div class="whale-hub-card" style="padding: 22px; margin-bottom: 24px;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
@@ -2165,6 +2168,11 @@
             <!-- Hydrated by src/js/macro-news.js -->
           </div>
 
+          <!-- Section A2: 7-Day Relative Strength Comparison (4 Core Assets: BTC, HYPE, TAO, Gold/PAXG) -->
+          <div id="macro-news-core4-rs" style="margin-bottom: 20px;">
+            <!-- Hydrated by src/js/macro-news.js -->
+          </div>
+
           <!-- Filter Bar -->
           <div class="news-filter-bar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
             <div style="display: flex; align-items: center; gap: 8px;">
@@ -2668,13 +2676,13 @@
   </nav>
 
   <!-- Critical Boot Scripts Only (Non-Blocking defer; heavy charts & modules lazy-loaded on tab visit) -->
-  <script src="src/js/api.js?v=10.30" defer></script>
-  <script src="src/js/macro-news.js?v=10.30" defer></script>
+  <script src="src/js/api.js?v=10.31" defer></script>
+  <script src="src/js/macro-news.js?v=10.31" defer></script>
 
   <!-- Self-Contained Inline Telegram Controller, Lazy Module Loader & Bulletproof Navigator -->
   <script>
     (function() {
-      const TM_CACHE_VERSION = '10.30';
+      const TM_CACHE_VERSION = '10.31';
       window.TM_CACHE_VERSION = TM_CACHE_VERSION;
       const TM_BOOT_T0 = performance.now();
       window.__tmBootMetrics = {
