@@ -1,5 +1,5 @@
-/* TradeMaster PWA Service Worker v10.31 (Instant Auto-Activate + No-Store Fresh HTML + Lie-Fi & Redirect-Safe Cache) */
-const CACHE_VERSION = '10.31';
+/* TradeMaster PWA Service Worker v10.33 (Instant Auto-Activate + No-Store Fresh HTML + Lie-Fi & Redirect-Safe Cache) */
+const CACHE_VERSION = '10.33';
 const CACHE_NAME = 'trademaster-pwa-v' + CACHE_VERSION;
 const NAVIGATION_TIMEOUT_MS = 4500;
 const CORE_ASSETS = [

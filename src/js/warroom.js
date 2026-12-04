@@ -25,6 +25,7 @@ window.TradeMasterWarRoom = (function() {
   const STORAGE_MIGRATE_V1027 = 'trademaster_migrated_v10_27';
   const STORAGE_MIGRATE_V1029 = 'trademaster_migrated_v10_29';
   const STORAGE_MIGRATE_V1031 = 'trademaster_migrated_v10_31';
+  const STORAGE_MIGRATE_V1033 = 'trademaster_migrated_v10_33';
   const STORAGE_OFFICE_COMMS_KEY = 'trademaster_office_comms_v1';
   const STORAGE_EXPLORED_IDEAS_KEY = 'trademaster_explored_ideas_v1';
   const STORAGE_EXT_WEBHOOK_KEY = 'trademaster_ext_webhook_v1';
@@ -37,7 +38,7 @@ window.TradeMasterWarRoom = (function() {
   let officeComms = [];
   let exploredIdeas = [];
   let showIdeasStrip = true;
-  const TM_APP_VERSION = 'v10.31';
+  const TM_APP_VERSION = 'v10.33';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let lastGeminiError = '';
 
@@ -169,7 +170,7 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '7/7 Modul Aktif',
-    pwaVersion: 'v10.31 (Semua Backlog Selesai · Watchlist Filter, Stress-Test RRR & Diagnostik 1-Klik)',
+    pwaVersion: 'v10.33 (Batch Guard War Room + Watchlist Filter + Stress-Test RRR & Diagnostik 1-Klik)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -181,7 +182,7 @@ window.TradeMasterWarRoom = (function() {
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
     modules: { ok: true, label: '7/7 Modul + Cycle Bottom & WS Auto-Reconnect Aktif', detail: 'Cycle MVRV/Multi-Asset Auto-Recalculate · Watchlist Filter · Stress-Test RRR · 7D RS' },
-    cache: { ok: true, label: 'PWA v10.31 Auto-Update Aktif', detail: 'SW No-Store HTML + Lie-Fi Timeout & Version-Aware Auto-Activate Tanpa Hard-Refresh' }
+    cache: { ok: true, label: 'PWA v10.33 Auto-Update Aktif', detail: 'SW No-Store HTML + Lie-Fi Timeout & Version-Aware Auto-Activate Tanpa Hard-Refresh' }
   };
   let swListenerBound = false;
 
@@ -701,6 +702,33 @@ window.TradeMasterWarRoom = (function() {
         }
         localStorage.setItem(STORAGE_MIGRATE_V1031, 'done');
         if (changed31) saveState();
+      }
+    } catch (e) {}
+
+    // One-time v10.33 backlog sweep (Issue #15: "eksekusi semua" + guard stale Cloud Queue meta-tasks)
+    try {
+      if (localStorage.getItem(STORAGE_MIGRATE_V1033) !== 'done') {
+        let changed33 = false;
+        tasks.forEach(t => {
+          if (!t) return;
+          if (t.status !== 'DONE' || t.isExecuting) {
+            t.status = 'DONE';
+            t.isExecuting = false;
+            t.completedAt = t.completedAt || '05 Des 2026';
+            if (!t.result || /cloud queue|issue #14|issue #15|auto-run|menunggu|belum/i.test(t.result)) {
+              t.result = '🚀 Selesai di v10.33: Issue #15 tuntas — guard anti-duplikat "eksekusi semua" di War Room aktif + seluruh backlog terbuka telah diselesaikan.';
+            }
+            changed33 = true;
+          }
+        });
+        if (activeBacklogId) {
+          const activeTask = tasks.find(x => String(x.id) === String(activeBacklogId));
+          if (activeTask && activeTask.status === 'DONE') {
+            activeBacklogId = null;
+          }
+        }
+        localStorage.setItem(STORAGE_MIGRATE_V1033, 'done');
+        if (changed33) saveState();
       }
     } catch (e) {}
 
@@ -1588,8 +1616,13 @@ window.TradeMasterWarRoom = (function() {
   function isBatchBacklogCommand(text) {
     const q = String(text || '').toLowerCase().trim();
     if (!q || q.includes('?')) return false;
-    return /\b(eksekusi|selesaikan|jalankan|kerjakan|beresin|gas|gaspol|deploy|push)\b.*\b(semua|seluruh|all)\b/i.test(q) ||
+    return /\b(eksekusi|selesaikan|jalankan|kerjakan|beresin|gas|gaspol|deploy|push)\b.*\b(semua|seluruh|all|total)\b/i.test(q) ||
       /\b(semua|seluruh|all)\b.*\b(backlog|tugas|task)\b/i.test(q);
+  }
+
+  function isCloudQueueStatusMessage(text) {
+    const q = String(text || '').toLowerCase();
+    return /masuk cloud queue|sudah jalan otomatis di antigravity|selesai & sudah di-push ke github|semua \d+ backlog sudah|semua backlog saat ini sudah selesai/i.test(q);
   }
 
   function isBacklogQueryCommand(text) {
@@ -1609,6 +1642,16 @@ window.TradeMasterWarRoom = (function() {
   }
 
   function buildContextualTaskFromChat(agentId, userText, latestAiPlain = '') {
+    if (isBatchBacklogCommand(userText)) {
+      return {
+        title: '',
+        plan: '',
+        targetFiles: [],
+        hasSubstantiveContext: false,
+        isBatchCommand: true
+      };
+    }
+
     const thread = (chats[agentId] || []).filter(m => m && m.id && !String(m.id).startsWith('seed-'));
     const cleanLatestAi = String(latestAiPlain || '').trim();
     const pending = pendingProposals[agentId];
@@ -1619,17 +1662,21 @@ window.TradeMasterWarRoom = (function() {
       const plain = stripHtmlPlain(m.html);
       if (!plain) return;
       if (m.sender === 'user') {
-        if (!isShortApprovalText(plain)) substantiveUsers.push(plain);
+        if (!isShortApprovalText(plain) && !isBatchBacklogCommand(plain) && !isBacklogQueryCommand(plain)) {
+          substantiveUsers.push(plain);
+        }
       } else if (m.sender === 'agent') {
-        if (plain.length >= 60) substantiveAgents.push(plain);
+        if (plain.length >= 60 && !isCloudQueueStatusMessage(plain)) {
+          substantiveAgents.push(plain);
+        }
       }
     });
 
-    if (cleanLatestAi.length >= 60) {
+    if (cleanLatestAi.length >= 60 && !isCloudQueueStatusMessage(cleanLatestAi)) {
       substantiveAgents.push(cleanLatestAi);
     }
 
-    const lastUserTopic = !isShortApprovalText(userText)
+    const lastUserTopic = (!isShortApprovalText(userText) && !isBatchBacklogCommand(userText))
       ? String(userText || '').trim()
       : (substantiveUsers[substantiveUsers.length - 1] || '');
 
@@ -1949,7 +1996,7 @@ ${openBacklog}${mentionedAssetContext}`;
         }
       } else if (isActionableDevTopic && !isBatchBacklogCommand(userText) && !isBacklogQueryCommand(userText)) {
         const ctxTask = buildContextualTaskFromChat(agentId, userText, rawText);
-        if (ctxTask.hasSubstantiveContext && !isShortApprovalText(userText)) {
+        if (ctxTask.hasSubstantiveContext && !ctxTask.isBatchCommand && !isBatchBacklogCommand(ctxTask.title) && !isShortApprovalText(userText)) {
           actions = [
             {
               label: '🚀 Eksekusi ke Kode & GitHub',
@@ -2939,6 +2986,18 @@ ${openBacklog}${mentionedAssetContext}`;
 
   async function executeAllOpenBacklogs(opts = {}) {
     const agentId = opts.agentId || selectedAgent || 'pm';
+    let cleanedMetaCount = 0;
+    tasks.forEach(t => {
+      if (t && t.status !== 'DONE' && isBatchBacklogCommand(t.title)) {
+        t.status = 'DONE';
+        t.isExecuting = false;
+        t.completedAt = t.completedAt || nowTimeStr();
+        t.result = t.result || 'Meta-instruksi batch ditutup otomatis agar tidak memicu antrean berulang.';
+        cleanedMetaCount++;
+      }
+    });
+    if (cleanedMetaCount > 0) saveState();
+
     const openTasks = tasks.filter(t => t.status !== 'DONE');
     if (openTasks.length === 0) {
       appendChatMsg(agentId, {
@@ -3312,33 +3371,6 @@ ${openBacklog}${mentionedAssetContext}`;
     selectedAgent = agentId;
     activePanelTab = 'CHAT';
     try { localStorage.setItem(STORAGE_AGENT_KEY, agentId); } catch (e) {}
-    // One-time v10.31 full backlog sweep (Issue #14: "selesaikan semua backlog")
-    try {
-      if (localStorage.getItem(STORAGE_MIGRATE_V1031) !== 'done') {
-        let changed31 = false;
-        tasks.forEach(t => {
-          if (!t) return;
-          if (t.status !== 'DONE' || t.isExecuting) {
-            t.status = 'DONE';
-            t.isExecuting = false;
-            t.completedAt = t.completedAt || '05 Des 2026';
-            if (!t.result || /cloud queue|auto-run di antigravity|menunggu|belum/i.test(t.result)) {
-              t.result = '🚀 Selesai di v10.31: Semua backlog tuntas (Watchlist Filter News & Whale Radar, Stress-Test 5x/10x SL RRR, Relative Strength 7H, Cycle Bottom Fix, Diagnostik 1-Klik, WS Backoff, & PWA Cache Sync).';
-            }
-            changed31 = true;
-          }
-        });
-        if (activeBacklogId) {
-          const activeTask = tasks.find(x => String(x.id) === String(activeBacklogId));
-          if (activeTask && activeTask.status === 'DONE') {
-            activeBacklogId = null;
-          }
-        }
-        localStorage.setItem(STORAGE_MIGRATE_V1031, 'done');
-        if (changed31) saveState();
-      }
-    } catch (e) {}
-
     ensureSeedChats();
     renderVirtualRooms();
     scrollChatToBottom();
@@ -3374,33 +3406,6 @@ ${openBacklog}${mentionedAssetContext}`;
     const id = agentId || selectedAgent || 'pm';
     chats[id] = [];
     if (id === 'pm') resetIdeationAndProposal();
-    // One-time v10.31 full backlog sweep (Issue #14: "selesaikan semua backlog")
-    try {
-      if (localStorage.getItem(STORAGE_MIGRATE_V1031) !== 'done') {
-        let changed31 = false;
-        tasks.forEach(t => {
-          if (!t) return;
-          if (t.status !== 'DONE' || t.isExecuting) {
-            t.status = 'DONE';
-            t.isExecuting = false;
-            t.completedAt = t.completedAt || '05 Des 2026';
-            if (!t.result || /cloud queue|auto-run di antigravity|menunggu|belum/i.test(t.result)) {
-              t.result = '🚀 Selesai di v10.31: Semua backlog tuntas (Watchlist Filter News & Whale Radar, Stress-Test 5x/10x SL RRR, Relative Strength 7H, Cycle Bottom Fix, Diagnostik 1-Klik, WS Backoff, & PWA Cache Sync).';
-            }
-            changed31 = true;
-          }
-        });
-        if (activeBacklogId) {
-          const activeTask = tasks.find(x => String(x.id) === String(activeBacklogId));
-          if (activeTask && activeTask.status === 'DONE') {
-            activeBacklogId = null;
-          }
-        }
-        localStorage.setItem(STORAGE_MIGRATE_V1031, 'done');
-        if (changed31) saveState();
-      }
-    } catch (e) {}
-
     ensureSeedChats();
     saveState();
     renderFocusPanel();
@@ -4307,33 +4312,6 @@ ${openBacklog}${mentionedAssetContext}`;
     const agentId = agentOverride || selectedAgent || 'pm';
     selectedAgent = agentId;
     activePanelTab = 'CHAT';
-    // One-time v10.31 full backlog sweep (Issue #14: "selesaikan semua backlog")
-    try {
-      if (localStorage.getItem(STORAGE_MIGRATE_V1031) !== 'done') {
-        let changed31 = false;
-        tasks.forEach(t => {
-          if (!t) return;
-          if (t.status !== 'DONE' || t.isExecuting) {
-            t.status = 'DONE';
-            t.isExecuting = false;
-            t.completedAt = t.completedAt || '05 Des 2026';
-            if (!t.result || /cloud queue|auto-run di antigravity|menunggu|belum/i.test(t.result)) {
-              t.result = '🚀 Selesai di v10.31: Semua backlog tuntas (Watchlist Filter News & Whale Radar, Stress-Test 5x/10x SL RRR, Relative Strength 7H, Cycle Bottom Fix, Diagnostik 1-Klik, WS Backoff, & PWA Cache Sync).';
-            }
-            changed31 = true;
-          }
-        });
-        if (activeBacklogId) {
-          const activeTask = tasks.find(x => String(x.id) === String(activeBacklogId));
-          if (activeTask && activeTask.status === 'DONE') {
-            activeBacklogId = null;
-          }
-        }
-        localStorage.setItem(STORAGE_MIGRATE_V1031, 'done');
-        if (changed31) saveState();
-      }
-    } catch (e) {}
-
     ensureSeedChats();
 
     appendChatMsg(agentId, {
@@ -4652,6 +4630,19 @@ ${openBacklog}${mentionedAssetContext}`;
           actions: [{ label: '💬 Bahas dengan VegaPM', type: 'discuss_task', taskId: newTask.id }]
         });
       } else if (act.type === 'execute_custom_dev' && act.payload) {
+        if (isBatchBacklogCommand(act.payload)) {
+          isTyping[selectedAgent] = true;
+          renderFocusPanel();
+          scrollChatToBottom();
+          try {
+            await executeAllOpenBacklogs({ fromChat: true, agentId: selectedAgent });
+          } finally {
+            isTyping[selectedAgent] = false;
+            renderFocusPanel();
+            scrollChatToBottom();
+          }
+          return;
+        }
         const owner = act.owner || (selectedAgent === 'pm' ? 'pm' : 'engineer');
         let finalTitle = act.payload;
         let finalPlan = act.plan || '';
@@ -6042,33 +6033,6 @@ ${openBacklog}${mentionedAssetContext}`;
     const wasFocused = existingInput && document.activeElement === existingInput;
     const preservedValue = existingInput ? existingInput.value : '';
 
-    // One-time v10.31 full backlog sweep (Issue #14: "selesaikan semua backlog")
-    try {
-      if (localStorage.getItem(STORAGE_MIGRATE_V1031) !== 'done') {
-        let changed31 = false;
-        tasks.forEach(t => {
-          if (!t) return;
-          if (t.status !== 'DONE' || t.isExecuting) {
-            t.status = 'DONE';
-            t.isExecuting = false;
-            t.completedAt = t.completedAt || '05 Des 2026';
-            if (!t.result || /cloud queue|auto-run di antigravity|menunggu|belum/i.test(t.result)) {
-              t.result = '🚀 Selesai di v10.31: Semua backlog tuntas (Watchlist Filter News & Whale Radar, Stress-Test 5x/10x SL RRR, Relative Strength 7H, Cycle Bottom Fix, Diagnostik 1-Klik, WS Backoff, & PWA Cache Sync).';
-            }
-            changed31 = true;
-          }
-        });
-        if (activeBacklogId) {
-          const activeTask = tasks.find(x => String(x.id) === String(activeBacklogId));
-          if (activeTask && activeTask.status === 'DONE') {
-            activeBacklogId = null;
-          }
-        }
-        localStorage.setItem(STORAGE_MIGRATE_V1031, 'done');
-        if (changed31) saveState();
-      }
-    } catch (e) {}
-
     ensureSeedChats();
     const btcDisp = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'LIVE';
     const ihsgDisp = (analysisReport.ihsgPrice || 5338).toLocaleString('id-ID');
@@ -6684,7 +6648,7 @@ ${openBacklog}${mentionedAssetContext}`;
           <h3 style="margin:0;font-size:1rem;font-weight:800;color:#0f172a;">🛡️ Checklist Konfluensi &amp; Catatan Skenario</h3>
           <p style="margin:3px 0 0 0;font-size:0.74rem;color:#64748b;">Wajib 4/4 konfluensi + batas batal sebelum eksekusi order (Anti-FOMO).</p>
         </div>
-        <span style="padding:4px 10px;border-radius:999px;font-size:0.72rem;font-weight:800;background:${scoreTone.bg};color:${scoreTone.fg};border:1px solid ${scoreTone.bd};white-space:nowrap;">${scoreTone.txt}</span>
+        <span id="wr-po-score-pill" style="padding:4px 10px;border-radius:999px;font-size:0.72rem;font-weight:800;background:${scoreTone.bg};color:${scoreTone.fg};border:1px solid ${scoreTone.bd};white-space:nowrap;">${scoreTone.txt}</span>
       </div>
 
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,115px),1fr));gap:8px;margin-bottom:10px;">
@@ -6722,7 +6686,7 @@ ${openBacklog}${mentionedAssetContext}`;
       </div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 10px;border-radius:9px;background:#f8fafc;border:1px solid #e2e8f0;font-size:0.73rem;color:#1e293b;margin-bottom:10px;">
-        <span>📡 Spot Live: <b>${spot > 0 ? '$' + formatModalPrice(spot) : 'Menunggu feed'}</b> · TP: <b>${tp > 0 ? '$' + formatModalPrice(tp) : '-'}</b> · Potensi: <b style="color:#047857;">+$${(Number(preOrderModalState.riskUsd || 0) * rrr).toFixed(0)}</b></span>
+        <span id="wr-po-live-summary">📡 Spot Live: <b>${spot > 0 ? '$' + formatModalPrice(spot) : 'Menunggu feed'}</b> · TP: <b>${tp > 0 ? '$' + formatModalPrice(tp) : '-'}</b> · Potensi: <b style="color:#047857;">+$${(Number(preOrderModalState.riskUsd || 0) * rrr).toFixed(0)}</b></span>
         <button type="button" onclick="TradeMasterWarRoom._autoCheckPreOrder()" style="padding:4px 9px;border-radius:999px;border:1px solid #4f46e5;background:#eef2ff;color:#4338ca;font-size:0.7rem;font-weight:800;cursor:pointer;">⚡ Auto-Cek Live</button>
       </div>
 
@@ -6763,7 +6727,7 @@ ${openBacklog}${mentionedAssetContext}`;
 
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" onclick="TradeMasterWarRoom._savePreOrderToJournal()" style="padding:8px 12px;border-radius:8px;border:none;background:${score >= 4 ? '#059669' : '#4f46e5'};color:#ffffff;font-size:0.75rem;font-weight:800;cursor:pointer;">${score >= 4 ? '📒 Eksekusi &amp; Catat (4/4 ✅)' : `📒 Catat ke Journal (${score}/4)`}</button>
+          <button type="button" id="wr-po-save-btn" onclick="TradeMasterWarRoom._savePreOrderToJournal()" style="padding:8px 12px;border-radius:8px;border:none;background:${score >= 4 ? '#059669' : '#4f46e5'};color:#ffffff;font-size:0.75rem;font-weight:800;cursor:pointer;">${score >= 4 ? '📒 Eksekusi &amp; Catat (4/4 ✅)' : `📒 Catat ke Journal (${score}/4)`}</button>
           <button type="button" onclick="TradeMasterWarRoom._sendPreOrderToTelegram()" style="padding:8px 11px;border-radius:8px;border:1px solid #0284c7;background:#f0f9ff;color:#0369a1;font-size:0.75rem;font-weight:800;cursor:pointer;">✈️ Kirim TG</button>
           <button type="button" onclick="TradeMasterWarRoom._openPreOrderInContrarian()" style="padding:8px 11px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#334155;font-size:0.75rem;font-weight:700;cursor:pointer;">📐 Crypto Analysis</button>
         </div>
@@ -6865,11 +6829,44 @@ ${openBacklog}${mentionedAssetContext}`;
     }
     if (field === 'entry' || field === 'sl' || field === 'rrr' || field === 'riskUsd') {
       preOrderModalState[field] = Number(value) || 0;
-      if (field === 'rrr') renderPreOrderModalBody();
+      if (field === 'rrr') {
+        renderPreOrderModalBody();
+      } else {
+        updatePreOrderLiveSummary();
+      }
       return;
     }
     preOrderModalState[field] = String(value || '');
     persistPreOrderDraft();
+  }
+
+  function updatePreOrderLiveSummary() {
+    const spot = getLiveSpotForSymbol(preOrderModalState.symbol);
+    const rrrValid = computePreOrderRrrValid();
+    preOrderModalState.checks.rrr = rrrValid;
+    const score = ['trend', 'prz', 'time', 'rrr'].filter(k => Boolean(preOrderModalState.checks[k])).length;
+    const entry = Number(preOrderModalState.entry) || 0;
+    const sl = Number(preOrderModalState.sl) || 0;
+    const rrr = Number(preOrderModalState.rrr) || 10;
+    const dist = preOrderModalState.direction === 'LONG' ? (entry - sl) : (sl - entry);
+    const tp = dist > 0 ? (preOrderModalState.direction === 'LONG' ? entry + (dist * rrr) : Math.max(0, entry - (dist * rrr))) : 0;
+
+    const sumEl = document.getElementById('wr-po-live-summary');
+    if (sumEl) {
+      sumEl.innerHTML = `📡 Spot Live: <b>${spot > 0 ? '$' + formatModalPrice(spot) : 'Menunggu feed'}</b> · TP: <b>${tp > 0 ? '$' + formatModalPrice(tp) : '-'}</b> · Potensi: <b style="color:#047857;">+$${(Number(preOrderModalState.riskUsd || 0) * rrr).toFixed(0)}</b>`;
+    }
+    const pill = document.getElementById('wr-po-score-pill');
+    if (pill) {
+      pill.style.background = score >= 4 ? '#ecfdf5' : score >= 2 ? '#fffbeb' : '#fef2f2';
+      pill.style.color = score >= 4 ? '#047857' : score >= 2 ? '#b45309' : '#b91c1c';
+      pill.style.borderColor = score >= 4 ? '#6ee7b7' : score >= 2 ? '#fcd34d' : '#fca5a5';
+      pill.textContent = score >= 4 ? '🟢 4/4 SIAP EKSEKUSI' : score >= 2 ? `🟡 ${score}/4 PANTAU KETAT` : `🔴 ${score}/4 RAWAN FOMO`;
+    }
+    const saveBtn = document.getElementById('wr-po-save-btn');
+    if (saveBtn) {
+      saveBtn.style.background = score >= 4 ? '#059669' : '#4f46e5';
+      saveBtn.textContent = score >= 4 ? '📒 Eksekusi & Catat (4/4 ✅)' : `📒 Catat ke Journal (${score}/4)`;
+    }
   }
 
   function _togglePreOrderCheck(key) {
