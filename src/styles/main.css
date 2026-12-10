@@ -6533,3 +6533,172 @@ button,
     font-size: 0.64rem;
   }
 }
+
+/* ================= AUTO-DETECT ELLIOTT WAVE & ASTRO TIME SYNC CARDS (CLEAN WHITE, MOBILE ZERO-SCROLL) ================= */
+.tm-wave-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-left: 4px solid #4f46e5;
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.tm-wave-strip-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.tm-wave-strip-text {
+  font-size: 0.76rem;
+  color: #334155;
+  line-height: 1.4;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.tm-wave-strip-btn {
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid #c7d2fe;
+  background: #eef2ff;
+  color: #4338ca;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tm-wave-sync-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 13px 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+.tm-wave-sync-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.tm-wave-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.69rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.tm-wave-astro-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.69rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.tm-wave-sync-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tm-wave-prz-box,
+.tm-wave-astro-box {
+  border-radius: 10px;
+  padding: 10px 12px;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.tm-wave-prz-box {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+
+.tm-wave-astro-box {
+  border: 1px solid #c7d2fe;
+}
+
+.tm-wave-box-lbl {
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.tm-wave-prz-val {
+  font-size: 1rem;
+  font-weight: 900;
+  color: #064e3b;
+  font-family: monospace;
+  margin: 4px 0 3px 0;
+}
+
+.tm-wave-box-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 0.71rem;
+  color: #1e293b;
+  line-height: 1.4;
+}
+
+.tm-wave-trace {
+  margin-top: 5px;
+  font-size: 0.68rem;
+  color: #475569;
+}
+
+.tm-wave-astro-pair {
+  font-size: 0.88rem;
+  font-weight: 900;
+  margin: 4px 0 3px 0;
+}
+
+.tm-wave-astro-desc {
+  font-size: 0.72rem;
+  color: #334155;
+  line-height: 1.45;
+}
+
+@media (max-width: 680px) {
+  .tm-wave-sync-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .tm-wave-sync-card {
+    padding: 11px 12px;
+  }
+  .tm-wave-strip {
+    padding: 9px 11px;
+  }
+  .tm-wave-strip-btn {
+    width: 100%;
+    text-align: center;
+  }
+}

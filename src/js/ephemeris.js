@@ -230,9 +230,9 @@ window.TradeMasterEphemeris = (function() {
     }
 
     const events = [];
-    const lastSeenDay = {};
-    const startMidnight = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-    const endMidnight = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+    const activeClusters = {};
+    const startMidnight = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate(), 12, 0, 0);
+    const endMidnight = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate(), 12, 0, 0);
     const totalDays = Math.max(1, Math.ceil((endMidnight.getTime() - startMidnight.getTime()) / 86400000));
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
@@ -251,25 +251,34 @@ window.TradeMasterEphemeris = (function() {
           const diff = angleDiff(p1.lon, p2.lon);
           for (const asp of MAJOR_ASPECTS) {
             const orb = Math.abs(diff - asp.angle);
-            if (orb <= 1.0) {
+            if (orb <= 1.15) {
               const key = `${p1.name}-${p2.name}-${asp.name}`;
-              // Allow same aspect again only if >= 25 days apart
-              if (lastSeenDay[key] === undefined || (offset - lastSeenDay[key]) >= 25) {
-                lastSeenDay[key] = offset;
-                const checkDayStart = new Date(checkDate.getFullYear(), checkDate.getMonth(), checkDate.getDate());
-                const daysAway = Math.round((checkDayStart.getTime() - todayStart.getTime()) / 86400000);
-                events.push({
-                  date: checkDate,
-                  daysAway,
-                  pair: `${p1.emoji} ${p1.name} ${asp.symbol} ${p2.emoji} ${p2.name}`,
-                  aspectName: `${asp.name} (${asp.angle}°)`,
-                  bias: asp.bias,
-                  orb: orb.toFixed(1),
-                  impact: asp.impact,
-                  priceAnalysis: getPriceActionAnalysis(p1.name, p2.name, asp),
-                  color: asp.color,
-                  bg: asp.bg
-                });
+              const checkDayStart = new Date(checkDate.getFullYear(), checkDate.getMonth(), checkDate.getDate());
+              const daysAway = Math.round((checkDayStart.getTime() - todayStart.getTime()) / 86400000);
+              const candidate = {
+                date: checkDate,
+                daysAway,
+                pair: `${p1.emoji} ${p1.name} ${asp.symbol} ${p2.emoji} ${p2.name}`,
+                aspectName: `${asp.name} (${asp.angle}°)`,
+                bias: asp.bias,
+                orb: orb.toFixed(1),
+                orbNum: orb,
+                impact: asp.impact,
+                priceAnalysis: getPriceActionAnalysis(p1.name, p2.name, asp),
+                color: asp.color,
+                bg: asp.bg
+              };
+
+              const existing = activeClusters[key];
+              if (!existing || (offset - existing.offset) >= 25) {
+                const idx = events.length;
+                events.push(candidate);
+                activeClusters[key] = { offset, orbNum: orb, idx };
+              } else if (orb < existing.orbNum) {
+                // Keep the tightest exact orb day within the active aspect window (e.g., Dec 10 Mercury Square Mars 0.5°)
+                events[existing.idx] = candidate;
+                existing.offset = offset;
+                existing.orbNum = orb;
               }
             }
           }
@@ -489,6 +498,103 @@ window.TradeMasterEphemeris = (function() {
     };
   }
 
+  function getWaveAstroTimeSync(waveCode = 'W2', date = new Date()) {
+    const mercury = getMercuryMotion(date);
+    const scanStart = new Date(date.getTime() - 2 * 86400000);
+    const scanEnd = new Date(date.getTime() + 38 * 86400000);
+    const windowAspects = getAspectsInRange(scanStart, scanEnd, 16);
+
+    // Prioritize active ±2 day window first, then nearest upcoming aspect
+    const activeWindow = windowAspects.filter(a => Math.abs(a.daysAway) <= 2);
+    const futureAspects = windowAspects.filter(a => a.daysAway >= 0);
+
+    let targetAspect = null;
+    if (activeWindow.length > 0) {
+      if (waveCode === 'W3' || waveCode === 'W5' || waveCode === 'WC') {
+        targetAspect = activeWindow.find(a => a.bias === 'VOLATILE' || a.bias === 'REVERSAL') || activeWindow[0];
+      } else {
+        targetAspect = activeWindow[0];
+      }
+    } else if (futureAspects.length > 0) {
+      if (waveCode === 'W5' || waveCode === 'WC') {
+        targetAspect = futureAspects.find(a => a.bias === 'REVERSAL' || a.bias === 'VOLATILE') || futureAspects[0];
+      } else {
+        targetAspect = futureAspects[0];
+      }
+    } else {
+      targetAspect = windowAspects[0] || null;
+    }
+
+    if (!targetAspect) {
+      return {
+        hasAspect: false,
+        aspectPair: 'Siklus Lunar',
+        aspectName: 'Lunar Window',
+        shortTag: '🌙 Lunar Window',
+        dateLabel: date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }),
+        daysAway: 0,
+        daysAwayLabel: 'Aktif',
+        isActiveWindow: false,
+        bias: 'REVERSAL',
+        color: '#4f46e5',
+        bg: '#eef2ff',
+        syncHeadline: 'Pantau jendela Lunar & Mercury terdekat.',
+        syncAdvice: 'Gunakan konfirmasi penutupan candle harian di zona PRZ sebelum entry.',
+        mercuryRetrograde: mercury.isRetrograde || mercury.isStationary
+      };
+    }
+
+    const dStr = targetAspect.date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+    const daysTag = formatDaysAwayLabel(targetAspect.daysAway);
+    const isActiveWindow = Math.abs(targetAspect.daysAway) <= 2;
+
+    let syncHeadline = '';
+    let syncAdvice = '';
+    if (waveCode === 'W3') {
+      syncHeadline = `Titik jenuh / akselerasi Wave 3 tersinkron dengan ${targetAspect.pair} (${dStr}, ${daysTag})`;
+      syncAdvice = isActiveWindow
+        ? 'Jendela aspek aktif (±2 hari): waspadai spike volatilitas & potensi puncak sementara Wave 3 menuju pullback Wave 4.'
+        : `Pantau potensi kelelahan impuls Wave 3 (1.618x) mendekati ${dStr} (${daysTag}) untuk amankan profit bertahap.`;
+    } else if (waveCode === 'WC') {
+      syncHeadline = `Titik jenuh koreksi Wave C mengarah ke ${targetAspect.pair} (${dStr}, ${daysTag})`;
+      syncAdvice = isActiveWindow
+        ? 'Jendela pembalikan aktif (±2 hari): cari sinyal kapitulasi / pantulan Wave C di area PRZ sebelum masuk Wave 1 baru.'
+        : `Siapkan pantauan reversal bottom Wave C menjelang ${dStr} (${daysTag}); jangan kejar sebelum ada konfirmasi struktur.`;
+    } else if (waveCode === 'W5') {
+      syncHeadline = `Zona jenuh Wave 5 selaras dengan ${targetAspect.pair} (${dStr}, ${daysTag})`;
+      syncAdvice = 'Potensi berakhirnya 5 gelombang naik sangat tinggi di sekitar tanggal aspek ini — prioritaskan Take Profit & waspadai koreksi A-B-C.';
+    } else if (waveCode === 'W4') {
+      syncHeadline = `Konsolidasi Wave 4 menuju pemicu ${targetAspect.pair} (${dStr}, ${daysTag})`;
+      syncAdvice = 'Selama harga bertahan di atas puncak Wave 1, jendela aspek ini berpotensi memicu dorongan akhir Wave 5.';
+    } else {
+      syncHeadline = `Pemicu lanjutan Wave 2 → Wave 3 tersinkron dengan ${targetAspect.pair} (${dStr}, ${daysTag})`;
+      syncAdvice = isActiveWindow
+        ? 'Jendela waktu Astronacci sedang aktif (±2 hari): area PRZ Wave 2 menjadi titik akumulasi ideal sebelum konfirmasi Wave 3.'
+        : `Perhatikan reaksi harga di Golden Pocket menjelang ${dStr} (${daysTag}) sebagai pemicu impuls Wave 3.`;
+    }
+
+    const cleanShortPair = targetAspect.pair.replace(/\s+/g, ' ').trim();
+    return {
+      hasAspect: true,
+      aspectPair: targetAspect.pair,
+      aspectName: targetAspect.aspectName,
+      shortTag: `${cleanShortPair} (${dStr})`,
+      date: targetAspect.date,
+      dateLabel: dStr,
+      daysAway: targetAspect.daysAway,
+      daysAwayLabel: daysTag,
+      isActiveWindow,
+      orb: targetAspect.orb,
+      bias: targetAspect.bias,
+      color: targetAspect.color,
+      bg: targetAspect.bg,
+      impact: targetAspect.impact,
+      syncHeadline,
+      syncAdvice,
+      mercuryRetrograde: mercury.isRetrograde || mercury.isStationary
+    };
+  }
+
   return {
     getAllPositions,
     getMercuryMotion,
@@ -497,6 +603,7 @@ window.TradeMasterEphemeris = (function() {
     getNextTriggerSummary,
     getPortfolioTimingSignal,
     getCycleWindowConfluence,
+    getWaveAstroTimeSync,
     computePortfolioMetrics
   };
 })();
