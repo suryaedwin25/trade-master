@@ -38,7 +38,7 @@ window.TradeMasterWarRoom = (function() {
   let officeComms = [];
   let exploredIdeas = [];
   let showIdeasStrip = true;
-  const TM_APP_VERSION = 'v10.33';
+  const TM_APP_VERSION = 'v10.36';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let lastGeminiError = '';
 
@@ -170,7 +170,7 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '7/7 Modul Aktif',
-    pwaVersion: 'v10.33 (Batch Guard War Room + Watchlist Filter + Stress-Test RRR & Diagnostik 1-Klik)',
+    pwaVersion: 'v10.36 (Auto-Detect Elliott Wave + Astro Time Window Sync + Mobile PRZ Card)',
     lastDeploySync: '--:-- WIB'
   };
 
@@ -182,7 +182,7 @@ window.TradeMasterWarRoom = (function() {
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
     modules: { ok: true, label: '7/7 Modul + Cycle Bottom & WS Auto-Reconnect Aktif', detail: 'Cycle MVRV/Multi-Asset Auto-Recalculate · Watchlist Filter · Stress-Test RRR · 7D RS' },
-    cache: { ok: true, label: 'PWA v10.33 Auto-Update Aktif', detail: 'SW No-Store HTML + Lie-Fi Timeout & Version-Aware Auto-Activate Tanpa Hard-Refresh' }
+    cache: { ok: true, label: 'PWA v10.36 Auto-Update Aktif', detail: 'SW No-Store HTML + Lie-Fi Timeout & Version-Aware Auto-Activate Tanpa Hard-Refresh' }
   };
   let swListenerBound = false;
 

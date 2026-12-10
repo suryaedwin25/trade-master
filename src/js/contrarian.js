@@ -695,6 +695,12 @@ window.TradeMasterContrarian = (function () {
 
   function getAstronacciTimeChipText() {
     try {
+      if (window.TradeMasterEphemeris && typeof window.TradeMasterEphemeris.getWaveAstroTimeSync === 'function') {
+        const sync = window.TradeMasterEphemeris.getWaveAstroTimeSync('W2', new Date());
+        if (sync && sync.hasAspect && sync.isActiveWindow) {
+          return `🪐 ${sync.shortTag}`;
+        }
+      }
       if (window.TradeMasterAstronacci && typeof window.TradeMasterAstronacci.getLunarInfo === 'function') {
         const lunar = window.TradeMasterAstronacci.getLunarInfo();
         if (lunar) {
