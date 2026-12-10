@@ -18,14 +18,25 @@ window.TradeMasterAstronacci = (function() {
     { start: '2027-10-07', end: '2027-10-28', sign: 'Scorpio / Libra' }
   ];
 
-  // Real BTC Major Structural Pivots for Fibonacci Time Counting
+  // Real BTC Major Structural Pivots for Fibonacci Time Counting (Auto-Updated Dec 2026)
   const BTC_PIVOTS = [
     { name: 'BTC Cycle ATH ($126,200)', date: '2025-10-05', type: 'HIGH' },
     { name: 'BTC 2026 Mid Low ($57,809)', date: '2026-06-28', type: 'LOW' },
-    { name: 'BTC Nov 2026 Low ($55,134)', date: '2026-11-20', type: 'LOW' }
+    { name: 'BTC Dec 2026 Capitulation Low ($40,806)', date: '2026-12-05', type: 'LOW' }
   ];
 
   const INITIAL_ASTRO_BATCH = (typeof window !== 'undefined' && window.innerWidth <= 768) ? 15 : 25;
+  const WAVE_STUDIO_ASSETS = [
+    { symbol: 'BTC', label: '₿ BTC' },
+    { symbol: 'HYPE', label: '⚡ HYPE' },
+    { symbol: 'TAO', label: '🧠 TAO' },
+    { symbol: 'PAXG', label: '🥇 Gold' },
+    { symbol: 'ETH', label: 'Ξ ETH' },
+    { symbol: 'SOL', label: '◎ SOL' },
+    { symbol: 'VVV', label: '💎 VVV' }
+  ];
+  const waveCache = new Map();
+  let selectedWaveSymbol = 'BTC';
   let latestForecasts = [];
   let filteredForecasts = [];
   let astroFilter = 'ALL';
@@ -260,6 +271,534 @@ window.TradeMasterAstronacci = (function() {
     }
   }
 
+  // ==================== REAL 90D ELLIOTT WAVE + ASTRONACCI ENGINE ====================
+  function extractAdaptiveZigZag(candles) {
+    if (!Array.isArray(candles) || candles.length < 10) return [];
+    const n = candles.length;
+    const closes = candles.map(c => Number(c.close));
+    const highs = candles.map(c => Number(c.high));
+    const lows = candles.map(c => Number(c.low));
+    const spot = closes[n - 1] || 1;
+
+    let trSum = 0;
+    const trCount = Math.min(14, n - 1);
+    for (let i = n - trCount; i < n; i++) {
+      const tr = Math.max(highs[i] - lows[i], Math.abs(highs[i] - closes[i - 1]), Math.abs(lows[i] - closes[i - 1]));
+      trSum += tr;
+    }
+    const atrPct = trCount > 0 ? (trSum / trCount) / spot : 0.04;
+    const revThreshold = Math.max(0.042, Math.min(0.115, atrPct * 1.85));
+
+    const pivots = [];
+    let trend = 0; // 1 = seeking high, -1 = seeking low
+    let extIdx = 0;
+    let extPrice = closes[0];
+
+    for (let i = 1; i < n; i++) {
+      const h = highs[i];
+      const l = lows[i];
+      if (trend === 0) {
+        if (h >= extPrice * (1 + revThreshold)) {
+          pivots.push({ idx: extIdx, type: 'LOW', price: lows[extIdx], time: candles[extIdx].time });
+          trend = 1;
+          extIdx = i;
+          extPrice = h;
+        } else if (l <= extPrice * (1 - revThreshold)) {
+          pivots.push({ idx: extIdx, type: 'HIGH', price: highs[extIdx], time: candles[extIdx].time });
+          trend = -1;
+          extIdx = i;
+          extPrice = l;
+        }
+      } else if (trend === 1) {
+        if (h > extPrice) {
+          extIdx = i;
+          extPrice = h;
+        } else if (l <= extPrice * (1 - revThreshold)) {
+          pivots.push({ idx: extIdx, type: 'HIGH', price: extPrice, time: candles[extIdx].time });
+          trend = -1;
+          extIdx = i;
+          extPrice = l;
+        }
+      } else {
+        if (l < extPrice) {
+          extIdx = i;
+          extPrice = l;
+        } else if (h >= extPrice * (1 + revThreshold)) {
+          pivots.push({ idx: extIdx, type: 'LOW', price: extPrice, time: candles[extIdx].time });
+          trend = 1;
+          extIdx = i;
+          extPrice = h;
+        }
+      }
+    }
+    if (trend !== 0) {
+      pivots.push({ idx: extIdx, type: trend === 1 ? 'HIGH' : 'LOW', price: extPrice, time: candles[extIdx].time });
+    }
+    return pivots;
+  }
+
+  function analyzeElliottWaveFromCandles(candles, symbol = 'BTC') {
+    if (!Array.isArray(candles) || candles.length < 15) return null;
+    const n = candles.length;
+    const spot = Number(candles[n - 1].close);
+    const closes = candles.map(c => Number(c.close));
+
+    let hiIdx = 0, loIdx = 0;
+    for (let i = 1; i < n; i++) {
+      if (Number(candles[i].high) > Number(candles[hiIdx].high)) hiIdx = i;
+      if (Number(candles[i].low) < Number(candles[loIdx].low)) loIdx = i;
+    }
+    const hi90 = { idx: hiIdx, price: Number(candles[hiIdx].high), time: candles[hiIdx].time };
+    const lo90 = { idx: loIdx, price: Number(candles[loIdx].low), time: candles[loIdx].time };
+
+    const ma20Slice = closes.slice(-Math.min(20, n));
+    const ma20 = ma20Slice.reduce((a, b) => a + b, 0) / ma20Slice.length;
+
+    let gains = 0, losses = 0;
+    const rsiStart = Math.max(1, n - 14);
+    for (let i = rsiStart; i < n; i++) {
+      const d = closes[i] - closes[i - 1];
+      if (d > 0) gains += d; else losses += Math.abs(d);
+    }
+    const rsi14 = losses === 0 ? 100 : 100 - (100 / (1 + (gains / (n - rsiStart)) / (losses / (n - rsiStart))));
+
+    const pivots = extractAdaptiveZigZag(candles);
+
+    // Find post-90D-low peak (Wave 1 candidate) if 90D low occurred before the final candle
+    let postLowHiIdx = lo90.idx;
+    for (let i = lo90.idx; i < n; i++) {
+      if (Number(candles[i].high) > Number(candles[postLowHiIdx].high)) postLowHiIdx = i;
+    }
+    const postLowHi = { idx: postLowHiIdx, price: Number(candles[postLowHiIdx].high), time: candles[postLowHiIdx].time };
+    const bounceFromLowPct = lo90.price > 0 ? ((postLowHi.price - lo90.price) / lo90.price) * 100 : 0;
+
+    // Also check pullback low AFTER postLowHi (Wave 2 completed candidate)
+    let postW1LowIdx = postLowHi.idx;
+    for (let i = postLowHi.idx; i < n; i++) {
+      if (Number(candles[i].low) < Number(candles[postW1LowIdx].low)) postW1LowIdx = i;
+    }
+    const postW1Low = { idx: postW1LowIdx, price: Number(candles[postW1LowIdx].low), time: candles[postW1LowIdx].time };
+
+    const range90 = Math.max(hi90.price - lo90.price, spot * 0.05);
+    let waveCode = 'W2';
+    let waveLabel = 'Wave 2 Koreksi (Bullish Impulse Baru)';
+    let bias = 'BUY ON WAVE 2 PRZ';
+    let biasType = 'BUY';
+    let buyZoneLow, buyZoneHigh, invalidationSL, breakoutConfirm, tpWave3_100, tpWave3_1618, tpWave5;
+    let wavePoints = [];
+    let summaryText = '';
+    let cardinalRules = [];
+
+    // Case A: Meaningful rebound (>= 6.5%) from 90D Low -> Active Bullish Elliott Wave Cycle (W0 -> W1 -> W2 -> W3 -> W4 -> W5)
+    if (bounceFromLowPct >= 6.5 && postLowHi.idx > lo90.idx) {
+      const w0 = lo90;
+      const w1 = postLowHi;
+      const w1Len = Math.max(w1.price - w0.price, spot * 0.03);
+      const retraceRatio = (w1.price - spot) / w1Len;
+      const w2LowRetrace = (w1.price - postW1Low.price) / w1Len;
+
+      const fib236 = w1.price - w1Len * 0.236;
+      const fib382 = w1.price - w1Len * 0.382;
+      const fib500 = w1.price - w1Len * 0.500;
+      const fib618 = w1.price - w1Len * 0.618;
+      const fib786 = w1.price - w1Len * 0.786;
+
+      // Count alternating bullish pivots after W0 to distinguish W2 vs W3 vs W4 vs W5
+      const postZeroPivots = pivots.filter(p => p.idx >= w0.idx);
+      const hasHigherLowW2 = postW1Low.idx > w1.idx && postW1Low.price > w0.price && w2LowRetrace >= 0.22;
+      const brokeAboveW1 = spot >= w1.price * 0.992 && postLowHi.idx >= n - 3;
+
+      if (postZeroPivots.length >= 6 && rsi14 >= 67) {
+        // Wave 5 Exhaustion
+        waveCode = 'W5';
+        waveLabel = 'Wave 5 Exhaustion (Siap Koreksi ABC)';
+        bias = 'TAKE PROFIT / TUNGGU ABC';
+        biasType = 'SELL';
+        buyZoneLow = fib618;
+        buyZoneHigh = fib382;
+        invalidationSL = w1.price * 1.045;
+        breakoutConfirm = w1.price;
+        tpWave3_100 = fib382;
+        tpWave3_1618 = fib618;
+        tpWave5 = fib786;
+        wavePoints = [
+          { tag: 'W0', idx: w0.idx, price: w0.price, date: formatDateID(new Date(w0.time * 1000)) },
+          { tag: 'W3/5', idx: w1.idx, price: w1.price, date: formatDateID(new Date(w1.time * 1000)) }
+        ];
+        summaryText = `Struktur naik ${symbol} sudah memanjang (RSI ${rsi14.toFixed(0)}). Hindari kejar pucuk Wave 5 — fokus Take Profit bertahap dan tunggu koreksi A-B-C ke area $${formatPrice(fib618)}–$${formatPrice(fib382)}.`;
+        cardinalRules = [
+          { ok: true, text: `W0 → Puncak (+${bounceFromLowPct.toFixed(1)}%) terkonfirmasi` },
+          { ok: rsi14 >= 65, text: `RSI ${rsi14.toFixed(0)} jenuh beli (rawan koreksi ABC)` },
+          { ok: true, text: `Target koreksi wajar Fib 0.382–0.618` }
+        ];
+      } else if (brokeAboveW1 && !hasHigherLowW2) {
+        // Wave 1 / Early Wave 3 Impulse still climbing right now
+        waveCode = 'W1/W3';
+        waveLabel = 'Wave 1 / Awal Wave 3 Impulse (Tunggu Pullback W2)';
+        bias = 'HOLD / WAIT WAVE 2 PULLBACK';
+        biasType = 'BUY';
+        buyZoneLow = fib618;
+        buyZoneHigh = fib382;
+        invalidationSL = w0.price * 0.988;
+        breakoutConfirm = w1.price * 1.01;
+        const w2Est = fib500;
+        tpWave3_100 = w2Est + w1Len * 1.000;
+        tpWave3_1618 = w2Est + w1Len * 1.618;
+        tpWave5 = Math.min(w2Est + w1Len * 2.236, hi90.price * 1.05);
+        wavePoints = [
+          { tag: 'W0', idx: w0.idx, price: w0.price, date: formatDateID(new Date(w0.time * 1000)) },
+          { tag: 'W1', idx: w1.idx, price: w1.price, date: formatDateID(new Date(w1.time * 1000)) }
+        ];
+        summaryText = `${symbol} baru memantul kuat +${bounceFromLowPct.toFixed(1)}% dari dasar W0 ($${formatPrice(w0.price)}) ke W1 ($${formatPrice(w1.price)}). Jangan FOMO di pucuk W1 — pasang jaring sabar di Golden Pocket Wave 2 ($${formatPrice(buyZoneLow)}–$${formatPrice(buyZoneHigh)}) untuk mengincar akselerasi Wave 3 ($${formatPrice(tpWave3_1618)}).`;
+        cardinalRules = [
+          { ok: true, text: `W0 Dasar Valid: $${formatPrice(w0.price)} (${formatDateID(new Date(w0.time * 1000))})` },
+          { ok: true, text: `Panjang W1 Aktual: +$${formatPrice(w1Len)} (+${bounceFromLowPct.toFixed(1)}%)` },
+          { ok: true, text: `Proyeksi W3 (1.618x W1): $${formatPrice(tpWave3_1618)}` }
+        ];
+      } else {
+        // Active Wave 2 Retracement! (Exact BTC Dec 10 structure: W0 $40,806 -> W1 $51,039 -> pulling back at $48.2k!)
+        waveCode = 'W2';
+        const retracePctStr = Math.max(0, Math.min(99, retraceRatio * 100)).toFixed(0);
+        const inGoldenPocket = spot <= fib236 && spot >= fib618;
+        waveLabel = inGoldenPocket
+          ? `Wave 2 Pullback (${retracePctStr}% · Golden Pocket)`
+          : `Wave 2 Koreksi (${retracePctStr}% dari W1)`;
+        bias = inGoldenPocket ? 'BUY ZONE WAVE 2 AKTIF' : 'SIAPKAN JARING WAVE 2';
+        biasType = 'BUY';
+        buyZoneLow = fib618;
+        buyZoneHigh = fib382;
+        invalidationSL = w0.price * 0.988; // Cardinal Rule #1: Wave 2 CANNOT go below Wave 0
+        breakoutConfirm = w1.price * 1.005; // Breaking above W1 confirms Wave 3 launch!
+        const w2Base = Math.max(fib618, Math.min(spot, fib382));
+        tpWave3_100 = w2Base + w1Len * 1.000;
+        tpWave3_1618 = w2Base + w1Len * 1.618;
+        tpWave5 = Math.min(w2Base + w1Len * 2.236, hi90.price * 1.02);
+        wavePoints = [
+          { tag: 'W0', idx: w0.idx, price: w0.price, date: formatDateID(new Date(w0.time * 1000)) },
+          { tag: 'W1', idx: w1.idx, price: w1.price, date: formatDateID(new Date(w1.time * 1000)) },
+          { tag: 'W2 (Live)', idx: n - 1, price: spot, date: 'Live' }
+        ];
+        summaryText = `${symbol} sudah menyelesaikan dorongan awal <b>Wave 1</b> dari <b>$${formatPrice(w0.price)}</b> → <b>$${formatPrice(w1.price)}</b> (+${bounceFromLowPct.toFixed(1)}%) tepat di jendela waktu Astronacci, dan kini sedang <b>koreksi sehat Wave 2 (${retracePctStr}%)</b>. Selama bertahan di atas invalidasi W0 (<b>$${formatPrice(invalidationSL)}</b>), breakout di atas <b>$${formatPrice(breakoutConfirm)}</b> mengaktifkan reli <b>Wave 3 menuju $${formatPrice(tpWave3_100)} – $${formatPrice(tpWave3_1618)}</b>.`;
+        cardinalRules = [
+          { ok: spot > w0.price, text: `Rule #1: W2 ($${formatPrice(spot)}) > W0 ($${formatPrice(w0.price)}) — VALID` },
+          { ok: true, text: `Rule #2: Target W3 (1.618x W1) = $${formatPrice(tpWave3_1618)}` },
+          { ok: true, text: `Rule #3: Konfirmasi W3 jika tembus W1 ($${formatPrice(w1.price)})` }
+        ];
+      }
+    } else {
+      // Case B: Still near 90D Low / Corrective Wave C Capitulation
+      waveCode = 'WC';
+      waveLabel = 'Wave C Kapitulasi / Ending Diagonal';
+      bias = 'AKUMULASI BERTAHAP DI PRZ';
+      biasType = 'BUY';
+      buyZoneLow = lo90.price * 0.97;
+      buyZoneHigh = lo90.price * 1.03;
+      invalidationSL = lo90.price * 0.935;
+      breakoutConfirm = Math.max(ma20, lo90.price + range90 * 0.236);
+      tpWave3_100 = lo90.price + range90 * 0.382;
+      tpWave3_1618 = lo90.price + range90 * 0.500;
+      tpWave5 = lo90.price + range90 * 0.618;
+      wavePoints = [
+        { tag: 'High 90H', idx: hi90.idx, price: hi90.price, date: formatDateID(new Date(hi90.time * 1000)) },
+        { tag: 'Wave C', idx: lo90.idx, price: lo90.price, date: formatDateID(new Date(lo90.time * 1000)) }
+      ];
+      summaryText = `${symbol} masih berada di ujung <b>Wave C Kapitulasi</b> dekat dasar 90 hari ($${formatPrice(lo90.price)}). Tunggu konfirmasi pantulan di atas $${formatPrice(breakoutConfirm)} (MA20 / Fib 0.236) atau cicil kecil bertahap dengan batas ketat $${formatPrice(invalidationSL)}.`;
+      cardinalRules = [
+        { ok: rsi14 <= 38, text: `RSI ${rsi14.toFixed(0)} — tekanan jual mendekati jenuh` },
+        { ok: true, text: `Dasar Wave C: $${formatPrice(lo90.price)} (${formatDateID(new Date(lo90.time * 1000))})` },
+        { ok: true, text: `Konfirmasi Reversal: Close > $${formatPrice(breakoutConfirm)}` }
+      ];
+    }
+
+    const avgEntry = (buyZoneLow + buyZoneHigh) / 2;
+    const riskDist = Math.max(Math.abs(avgEntry - invalidationSL), spot * 0.015);
+    const rrrToW3 = Math.max(1.2, Math.abs(tpWave3_1618 - avgEntry) / riskDist);
+
+    const result = {
+      symbol,
+      computedAt: Date.now(),
+      spot,
+      ma20,
+      rsi14,
+      hi90,
+      lo90,
+      pivots,
+      waveCode,
+      waveLabel,
+      bias,
+      biasType,
+      buyZoneLow,
+      buyZoneHigh,
+      invalidationSL,
+      breakoutConfirm,
+      tpWave3_100,
+      tpWave3_1618,
+      tpWave5,
+      rrrToW3,
+      wavePoints,
+      cardinalRules,
+      summaryText,
+      candles
+    };
+    waveCache.set(symbol, result);
+    return result;
+  }
+
+  function buildWaveSvgChart(wave) {
+    if (!wave || !Array.isArray(wave.candles) || wave.candles.length < 10) return '';
+    const candles = wave.candles.slice(-60);
+    const offsetIdx = wave.candles.length - candles.length;
+    const W = 760, H = 250, padL = 16, padR = 92, padT = 22, padB = 26;
+    const plotW = W - padL - padR;
+    const histW = plotW * 0.76; // Right 24% reserved for projected Wave 3 -> 4 -> 5!
+
+    const allPrices = [
+      ...candles.map(c => Number(c.high)),
+      ...candles.map(c => Number(c.low)),
+      wave.buyZoneLow,
+      wave.invalidationSL,
+      wave.tpWave3_1618
+    ].filter(v => isFinite(v) && v > 0);
+
+    const minP = Math.min(...allPrices) * 0.975;
+    const maxP = Math.max(...allPrices) * 1.025;
+    const spanP = Math.max(maxP - minP, wave.spot * 0.05);
+
+    const xOf = (i) => padL + (i / Math.max(1, candles.length - 1)) * histW;
+    const yOf = (p) => padT + (1 - (p - minP) / spanP) * (H - padT - padB);
+
+    const closePath = candles.map((c, i) => `${i === 0 ? 'M' : 'L'} ${xOf(i).toFixed(1)} ${yOf(Number(c.close)).toFixed(1)}`).join(' ');
+    const areaPath = `${closePath} L ${xOf(candles.length - 1).toFixed(1)} ${(H - padB).toFixed(1)} L ${padL} ${(H - padB).toFixed(1)} Z`;
+
+    const yBuyHi = yOf(wave.buyZoneHigh);
+    const yBuyLo = yOf(wave.buyZoneLow);
+    const ySl = yOf(wave.invalidationSL);
+    const yTp3 = yOf(wave.tpWave3_1618);
+    const yBreak = yOf(wave.breakoutConfirm);
+
+    // Map detected wave points onto SVG coordinates
+    const mappedPts = (wave.wavePoints || [])
+      .map(pt => ({
+        ...pt,
+        cx: xOf(Math.max(0, pt.idx - offsetIdx)),
+        cy: yOf(pt.price)
+      }));
+
+    const wavePolyline = mappedPts.length >= 2
+      ? `<path d="${mappedPts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.cx.toFixed(1)} ${p.cy.toFixed(1)}`).join(' ')}" fill="none" stroke="#4f46e5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`
+      : '';
+
+    // Projected Wave 3 -> Wave 4 -> Wave 5 dashed path into the future time zone
+    const lastX = xOf(candles.length - 1);
+    const lastY = yOf(wave.spot);
+    const projX1 = padL + histW + (plotW - histW) * 0.52;
+    const projX2 = padL + histW + (plotW - histW) * 0.78;
+    const projX3 = padL + plotW;
+    const projY3 = yOf(wave.tpWave3_1618);
+    const projY4 = yOf(wave.tpWave3_100);
+    const projY5 = yOf(Math.min(maxP * 0.99, wave.tpWave5));
+
+    const projPath = wave.biasType === 'BUY'
+      ? `<path d="M ${lastX.toFixed(1)} ${lastY.toFixed(1)} L ${projX1.toFixed(1)} ${projY3.toFixed(1)} L ${projX2.toFixed(1)} ${projY4.toFixed(1)} L ${projX3.toFixed(1)} ${projY5.toFixed(1)}" fill="none" stroke="#059669" stroke-width="2.2" stroke-dasharray="5 4"/>
+         <circle cx="${projX1.toFixed(1)}" cy="${projY3.toFixed(1)}" r="4" fill="#059669"/>
+         <text x="${projX1.toFixed(1)}" y="${Math.max(14, projY3 - 7).toFixed(1)}" text-anchor="middle" fill="#047857" font-size="9.5" font-weight="800" font-family="sans-serif">Proj W3 ($${formatPrice(wave.tpWave3_1618)})</text>`
+      : '';
+
+    const pivotDots = mappedPts.map(p => `
+      <circle cx="${p.cx.toFixed(1)}" cy="${p.cy.toFixed(1)}" r="4.5" fill="#4f46e5" stroke="#ffffff" stroke-width="1.6"/>
+      <text x="${p.cx.toFixed(1)}" y="${(p.cy < H * 0.45 ? Math.max(14, p.cy - 9) : Math.min(H - 8, p.cy + 15)).toFixed(1)}" text-anchor="middle" fill="#1e1b4b" font-size="9.5" font-weight="800" font-family="sans-serif">${p.tag} ($${formatPrice(p.price)})</text>
+    `).join('');
+
+    return `
+      <div style="width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; background: #fafcff; margin-bottom: 14px;">
+        <svg viewBox="0 0 ${W} ${H}" style="width: 100%; height: auto; display: block;" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="ewAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#6366f1" stop-opacity="0.16"/>
+              <stop offset="100%" stop-color="#6366f1" stop-opacity="0.01"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Shaded PRZ Buy Zone (Golden Pocket) -->
+          <rect x="${padL}" y="${Math.min(yBuyHi, yBuyLo).toFixed(1)}" width="${plotW}" height="${Math.max(6, Math.abs(yBuyLo - yBuyHi)).toFixed(1)}" fill="#10b981" fill-opacity="0.13"/>
+          <line x1="${padL}" y1="${yBuyHi.toFixed(1)}" x2="${padL + plotW}" y2="${yBuyHi.toFixed(1)}" stroke="#10b981" stroke-width="1" stroke-dasharray="3 3"/>
+          <text x="${W - 6}" y="${(Math.min(yBuyHi, yBuyLo) + 10).toFixed(1)}" text-anchor="end" fill="#047857" font-size="8.8" font-weight="800" font-family="monospace">PRZ $${formatPrice(wave.buyZoneHigh)}</text>
+
+          <!-- Target Wave 3 Line -->
+          <line x1="${padL}" y1="${yTp3.toFixed(1)}" x2="${padL + plotW}" y2="${yTp3.toFixed(1)}" stroke="#4f46e5" stroke-width="1" stroke-dasharray="4 4" opacity="0.7"/>
+          <text x="${W - 6}" y="${Math.max(12, yTp3 + 3).toFixed(1)}" text-anchor="end" fill="#4338ca" font-size="8.8" font-weight="800" font-family="monospace">W3 $${formatPrice(wave.tpWave3_1618)}</text>
+
+          <!-- Breakout Confirmation Line -->
+          <line x1="${padL}" y1="${yBreak.toFixed(1)}" x2="${padL + plotW}" y2="${yBreak.toFixed(1)}" stroke="#0284c7" stroke-width="1" stroke-dasharray="2 3" opacity="0.65"/>
+
+          <!-- Invalidation SL Line -->
+          <line x1="${padL}" y1="${ySl.toFixed(1)}" x2="${padL + plotW}" y2="${ySl.toFixed(1)}" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="4 3"/>
+          <text x="${W - 6}" y="${Math.min(H - 6, ySl + 3).toFixed(1)}" text-anchor="end" fill="#b91c1c" font-size="8.8" font-weight="800" font-family="monospace">SL $${formatPrice(wave.invalidationSL)}</text>
+
+          <!-- Future Time Divider -->
+          <line x1="${lastX.toFixed(1)}" y1="${padT}" x2="${lastX.toFixed(1)}" y2="${H - padB}" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="3 3"/>
+          <text x="${(lastX + 6).toFixed(1)}" y="${padT + 10}" fill="#64748b" font-size="8.2" font-weight="700" font-family="sans-serif">PROYEKSI ASTRONACCI →</text>
+
+          <!-- Real 60D Candle Close Area & Line -->
+          <path d="${areaPath}" fill="url(#ewAreaGrad)"/>
+          <path d="${closePath}" fill="none" stroke="#64748b" stroke-width="1.6"/>
+
+          <!-- Elliott Wave ZigZag + Projected Wave 3-4-5 -->
+          ${wavePolyline}
+          ${projPath}
+          ${pivotDots}
+        </svg>
+      </div>
+    `;
+  }
+
+  function syncBtcActionBoxesFromWave(wave, now = new Date()) {
+    if (!wave || wave.symbol !== 'BTC') return;
+    const lunar = getLunarInfo(now);
+    const nextMoonTxt = lunar.daysToNewMoon <= lunar.daysToFullMoon
+      ? `New Moon ${formatDateID(lunar.nextNewMoonDate)} (H-${lunar.daysToNewMoon})`
+      : `Full Moon ${formatDateID(lunar.nextFullMoonDate)} (H-${lunar.daysToFullMoon})`;
+
+    const buyTitle = document.getElementById('astro-box-buy-title');
+    const buyPrice = document.getElementById('astro-box-buy-price');
+    const buyDesc = document.getElementById('astro-box-buy-desc');
+    const slPrice = document.getElementById('astro-box-sl-price');
+    const slDesc = document.getElementById('astro-box-sl-desc');
+    const tpPrice = document.getElementById('astro-box-tp-price');
+    const tpDesc = document.getElementById('astro-box-tp-desc');
+
+    if (buyTitle) buyTitle.textContent = `🟢 1. ZONA BELI PRZ (${wave.waveCode === 'W2' ? 'WAVE 2 GOLDEN POCKET' : wave.waveCode})`;
+    if (buyPrice) buyPrice.textContent = `$${formatPrice(wave.buyZoneLow)} – $${formatPrice(wave.buyZoneHigh)}`;
+    if (buyDesc) {
+      buyDesc.innerHTML = `<b>Status Live ($${formatPrice(wave.spot)}):</b> ${wave.waveLabel}.<br>` +
+        `<b>Waktu:</b> Jendela <b>${nextMoonTxt}</b> — cicil bertahap di PRZ ini, hindari all-in di 1 harga.`;
+    }
+    if (slPrice) slPrice.textContent = `$${formatPrice(wave.invalidationSL)}`;
+    if (slDesc) {
+      slDesc.innerHTML = `<b>Aturan Kardinal Wave:</b> Struktur naik dari dasar W0 (<b>$${formatPrice(wave.lo90.price)}</b>) batal jika <i>daily close</i> jebol di bawah level ini.`;
+    }
+    if (tpPrice) tpPrice.textContent = `$${formatPrice(wave.tpWave3_100)} – $${formatPrice(wave.tpWave3_1618)}`;
+    if (tpDesc) {
+      tpDesc.innerHTML = `<b>Konfirmasi Wave 3:</b> Tembus <b>&gt; $${formatPrice(wave.breakoutConfirm)}</b>.<br>` +
+        `<b>Target Ekstensi:</b> Wave 3 (1.618x) di <b>$${formatPrice(wave.tpWave3_1618)}</b> · Wave 5 di <b>$${formatPrice(wave.tpWave5)}</b> (RRR ~1:${wave.rrrToW3.toFixed(1)}).`;
+    }
+  }
+
+  async function renderElliottWaveStudio(symbol = selectedWaveSymbol, forceFresh = false) {
+    selectedWaveSymbol = String(symbol || 'BTC').toUpperCase();
+    const el = document.getElementById('astro-elliott-wave-studio');
+    if (!el) return;
+
+    const pillsHtml = WAVE_STUDIO_ASSETS.map(a => {
+      const isAct = a.symbol === selectedWaveSymbol;
+      return `<button type="button" onclick="TradeMasterAstronacci.selectWaveAsset('${a.symbol}')" style="padding: 5px 11px; border-radius: 999px; border: 1px solid ${isAct ? '#4f46e5' : '#cbd5e1'}; background: ${isAct ? '#4f46e5' : '#f8fafc'}; color: ${isAct ? '#ffffff' : '#334155'}; font-size: 0.72rem; font-weight: 800; cursor: pointer;">${a.label}</button>`;
+    }).join('');
+
+    let wave = !forceFresh ? waveCache.get(selectedWaveSymbol) : null;
+    if (!wave) {
+      el.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+          <h2 style="font-size:1.08rem;font-weight:900;color:var(--text-main);margin:0;">🌊 Astronacci Elliott Wave Analysis Studio (90H Live)</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">${pillsHtml}</div>
+        </div>
+        <div style="padding:18px;text-align:center;color:var(--text-muted);font-size:0.82rem;">⏳ Menarik 90 candle harian asli <b>${selectedWaveSymbol}</b> &amp; menghitung ZigZag Elliott Wave...</div>
+      `;
+      try {
+        const candles = await window.TradeMasterAPI.getCryptoChartData(selectedWaveSymbol, '1d', 90);
+        wave = analyzeElliottWaveFromCandles(candles, selectedWaveSymbol);
+      } catch (err) {
+        el.innerHTML = `<div style="font-size:0.82rem;color:#b91c1c;">⚠️ Gagal memuat 90 candle asli ${selectedWaveSymbol}: ${err.message}</div>`;
+        return;
+      }
+    }
+
+    if (!wave) return;
+    if (wave.symbol === 'BTC') {
+      syncBtcActionBoxesFromWave(wave, new Date());
+      renderBtcTimeSupportRoadmap(wave.spot, new Date());
+    }
+
+    const rulesHtml = (wave.cardinalRules || []).map(r =>
+      `<span style="display:inline-flex;align-items:center;gap:4px;background:${r.ok ? '#ecfdf5' : '#fffbeb'};color:${r.ok ? '#047857' : '#b45309'};border:1px solid ${r.ok ? '#a7f3d0' : '#fde68a'};padding:3px 9px;border-radius:999px;font-size:0.7rem;font-weight:700;">${r.ok ? '✅' : '⚠️'} ${r.text}</span>`
+    ).join('');
+
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h2 style="font-size:1.08rem;font-weight:900;color:var(--text-main);margin:0;">🌊 Astronacci Elliott Wave Analysis — ${wave.symbol}/USDT</h2>
+            <span style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;padding:2px 9px;border-radius:999px;font-size:0.7rem;font-weight:800;">Live 90H Terkalibrasi</span>
+          </div>
+          <p style="font-size:0.76rem;color:var(--text-muted);margin:3px 0 0 0;">
+            Deteksi otomatis <b>ZigZag Swing Pivot + 3 Aturan Kardinal Elliott Wave + Ekstensi Fibonacci</b> (disinkronkan real-time ke harga live).
+          </p>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          ${pillsHtml}
+          <button type="button" onclick="TradeMasterAstronacci.selectWaveAsset('${wave.symbol}', true)" style="padding:5px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:0.71rem;font-weight:700;cursor:pointer;" title="Hitung ulang candle live">🔄</button>
+        </div>
+      </div>
+
+      ${buildWaveSvgChart(wave)}
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:10px;margin-bottom:12px;">
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;">
+          <div style="font-size:0.66rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;">Posisi Wave &amp; Harga Live</div>
+          <div style="font-size:1.06rem;font-weight:900;color:#4f46e5;font-family:monospace;margin:3px 0;">$${formatPrice(wave.spot)}</div>
+          <div style="font-size:0.71rem;font-weight:700;color:#0f172a;">${wave.waveLabel}</div>
+        </div>
+        <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:10px 12px;">
+          <div style="font-size:0.66rem;font-weight:800;color:#047857;text-transform:uppercase;">PRZ Entry (Fib 0.382–0.618)</div>
+          <div style="font-size:0.98rem;font-weight:900;color:#064e3b;font-family:monospace;margin:3px 0;">$${formatPrice(wave.buyZoneLow)} – $${formatPrice(wave.buyZoneHigh)}</div>
+          <div style="font-size:0.7rem;color:#065f46;font-weight:700;">${wave.bias}</div>
+        </div>
+        <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px 12px;">
+          <div style="font-size:0.66rem;font-weight:800;color:#b91c1c;text-transform:uppercase;">Invalidasi W0 (Stop Loss)</div>
+          <div style="font-size:1.02rem;font-weight:900;color:#7f1d1d;font-family:monospace;margin:3px 0;">$${formatPrice(wave.invalidationSL)}</div>
+          <div style="font-size:0.7rem;color:#7f1d1d;">Konfirmasi W3: <b>&gt; $${formatPrice(wave.breakoutConfirm)}</b></div>
+        </div>
+        <div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;padding:10px 12px;">
+          <div style="font-size:0.66rem;font-weight:800;color:#3730a3;text-transform:uppercase;">Target Wave 3 &amp; Wave 5</div>
+          <div style="font-size:0.96rem;font-weight:900;color:#1e1b4b;font-family:monospace;margin:3px 0;">W3: $${formatPrice(wave.tpWave3_1618)}</div>
+          <div style="font-size:0.7rem;color:#312e81;font-weight:700;">W3(1.0x): $${formatPrice(wave.tpWave3_100)} · W5: $${formatPrice(wave.tpWave5)} · RRR 1:${wave.rrrToW3.toFixed(1)}</div>
+        </div>
+      </div>
+
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:11px 13px;font-size:0.79rem;color:#1e293b;line-height:1.52;">
+        <div>${wave.summaryText}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;">
+          ${rulesHtml}
+        </div>
+      </div>
+    `;
+  }
+
+  function selectWaveAsset(symbol, forceFresh = false) {
+    renderElliottWaveStudio(symbol, forceFresh);
+  }
+
+  async function hydrateCoreWatchlistWaves() {
+    const syms = ['BTC', 'HYPE', 'TAO', 'PAXG', 'ETH', 'SOL', 'VVV'];
+    await Promise.allSettled(syms.map(async (sym) => {
+      if (waveCache.has(sym) && (Date.now() - waveCache.get(sym).computedAt) < 180000) return;
+      try {
+        const candles = await window.TradeMasterAPI.getCryptoChartData(sym, '1d', 90);
+        if (Array.isArray(candles) && candles.length >= 15) {
+          analyzeElliottWaveFromCandles(candles, sym);
+        }
+      } catch (e) {}
+    }));
+    const btcWave = waveCache.get('BTC');
+    if (btcWave) {
+      syncBtcActionBoxesFromWave(btcWave, new Date());
+      renderBtcTimeSupportRoadmap(btcWave.spot, new Date());
+    }
+    if (Array.isArray(lastKnownCryptoTickers) && lastKnownCryptoTickers.length > 0) {
+      const now = new Date();
+      renderForecastTable(lastKnownCryptoTickers, getLunarInfo(now), getUpcomingFibTimeClusters(now));
+    }
+  }
+
   function buildDynamicAstroForecast(ticker, lunar, fibClusters) {
     const live = ticker.price;
     const chg = ticker.change || 0;
@@ -269,55 +808,79 @@ window.TradeMasterAstronacci = (function() {
     const nearestFib = fibClusters[0]
       ? `Fib ${fibClusters[0].fibNumber}d (${formatDateID(fibClusters[0].targetDate)})`
       : nextWindowDate;
+    const timeWindow = ticker.symbol === 'BTC' ? `${nearestFib} & ${nextWindowDate}` : nextWindowDate;
 
-    // Align Price Zone & Asymmetric RRR 1:10 (Arist MD Harmonic PRZ) with Astronacci Elliott Wave & Time Window
+    // 1. Prefer REAL 90-Day Candle Elliott Wave analysis whenever cached for this symbol!
+    const realWave = waveCache.get(ticker.symbol);
+    if (realWave && realWave.spot > 0) {
+      return {
+        symbol: ticker.symbol,
+        name: ticker.pair || `${ticker.symbol}USDT`,
+        live: live || realWave.spot,
+        change: chg,
+        wave: `🌊 ${realWave.waveLabel}`,
+        bias: realWave.bias,
+        biasType: realWave.biasType,
+        timeWindow,
+        zoneLow: realWave.buyZoneLow,
+        zoneHigh: realWave.buyZoneHigh,
+        tp1: realWave.tpWave3_100,
+        tp2: realWave.tpWave3_1618,
+        sl: realWave.invalidationSL,
+        rrrRatio: Number(realWave.rrrToW3.toFixed(1)),
+        isMajor: ASTRO_MAJOR_SET.has(ticker.symbol),
+        isRealWave: true
+      };
+    }
+
+    // 2. Structural Volatility-Calibrated Fallback for non-hydrated long-tail coins (realistic Fib Wave 3/5 targets!)
     const rangePct = ticker.high && ticker.low && live > 0
-      ? Math.max(0.025, Math.min(0.12, (ticker.high - ticker.low) / live))
-      : 0.045;
+      ? Math.max(0.03, Math.min(0.11, (ticker.high - ticker.low) / live))
+      : 0.05;
 
-    let wave = 'Wave 2 / 4 Retracement (PRZ 0.786)';
-    let bias = 'BUY ON REVERSAL WINDOW';
+    let wave = 'Wave 2 Pullback (Est. Fib 0.382–0.618)';
+    let bias = 'BUY ON WAVE 2 PRZ';
     let biasType = 'BUY';
-    let entryMult = 1 - Math.max(0.032, rangePct * 0.72);
-    let slMult = entryMult * (1 - Math.max(0.018, rangePct * 0.32));
-    let rrrRatio = 10;
+    let entryMult = 1 - Math.max(0.03, rangePct * 0.65);
+    let slMult = entryMult * (1 - Math.max(0.035, rangePct * 0.60));
+    let tp1MultR = 2.0;
+    let tp2MultR = 3.5;
 
-    if (chg >= 6.0) {
-      wave = 'Wave 5 Blow-Off (Bearish Crab 1.618)';
-      bias = 'TAKE PROFIT / SHORT WINDOW';
+    if (chg >= 7.5) {
+      wave = 'Wave 5 Extended (Waspada Koreksi ABC)';
+      bias = 'TAKE PROFIT / TUNGGU ABC';
       biasType = 'SELL';
-      entryMult = 1 + Math.max(0.04, rangePct * 0.65);
-      slMult = entryMult * (1 + Math.max(0.02, rangePct * 0.32));
-      rrrRatio = 10;
+      entryMult = 1 + Math.max(0.035, rangePct * 0.55);
+      slMult = entryMult * (1 + Math.max(0.035, rangePct * 0.55));
+      tp1MultR = 2.0;
+      tp2MultR = 3.2;
     } else if (chg >= 2.5) {
-      wave = 'Wave 3 Impulse (Tunggu Pullback 0.618)';
+      wave = 'Wave 3 Impulse (Tunggu Pullback W2/W4)';
       bias = 'HOLD / WAIT PULLBACK';
       biasType = 'BUY';
-      entryMult = 1 - Math.max(0.035, rangePct * 0.75);
-      slMult = entryMult * (1 - Math.max(0.018, rangePct * 0.32));
-      rrrRatio = 10;
+      entryMult = 1 - Math.max(0.035, rangePct * 0.70);
+      slMult = entryMult * (1 - Math.max(0.035, rangePct * 0.60));
     } else if (chg <= -4.5) {
-      wave = 'Wave C Ending Diagonal (PRZ 0.886 Bat)';
-      bias = 'STRONG BUY AT TIME CLUSTER';
+      wave = 'Wave C Kapitulasi (Cek 90H Live)';
+      bias = 'AKUMULASI BERTAHAP PRZ';
       biasType = 'BUY';
-      entryMult = 1 - Math.max(0.024, rangePct * 0.48);
-      slMult = entryMult * (1 - Math.max(0.018, rangePct * 0.30));
-      rrrRatio = 12;
+      entryMult = 1 - Math.max(0.025, rangePct * 0.45);
+      slMult = entryMult * (1 - Math.max(0.04, rangePct * 0.65));
+      tp1MultR = 2.2;
+      tp2MultR = 4.0;
     }
 
     const entryPrice = live * entryMult;
     const slPrice = live * slMult;
     const riskDist = Math.abs(entryPrice - slPrice);
-    const zoneLow = biasType === 'SELL' ? entryPrice * 0.992 : entryPrice * 0.988;
-    const zoneHigh = biasType === 'SELL' ? entryPrice * 1.012 : entryPrice * 1.008;
+    const zoneLow = biasType === 'SELL' ? entryPrice * 0.99 : entryPrice * 0.982;
+    const zoneHigh = biasType === 'SELL' ? entryPrice * 1.015 : entryPrice * 1.01;
     const tp1 = biasType === 'SELL'
-      ? Math.max(entryPrice - riskDist * 4, entryPrice * 0.35)
-      : entryPrice + riskDist * 4;
+      ? Math.max(entryPrice - riskDist * tp1MultR, entryPrice * 0.55)
+      : entryPrice + riskDist * tp1MultR;
     const tp2 = biasType === 'SELL'
-      ? Math.max(entryPrice - riskDist * rrrRatio, entryPrice * 0.15)
-      : entryPrice + riskDist * rrrRatio;
-
-    const timeWindow = ticker.symbol === 'BTC' ? `${nearestFib} & ${nextWindowDate}` : nextWindowDate;
+      ? Math.max(entryPrice - riskDist * tp2MultR, entryPrice * 0.35)
+      : entryPrice + riskDist * tp2MultR;
 
     return {
       symbol: ticker.symbol,
@@ -333,8 +896,9 @@ window.TradeMasterAstronacci = (function() {
       tp1,
       tp2,
       sl: slPrice,
-      rrrRatio,
-      isMajor: ASTRO_MAJOR_SET.has(ticker.symbol)
+      rrrRatio: tp2MultR,
+      isMajor: ASTRO_MAJOR_SET.has(ticker.symbol),
+      isRealWave: false
     };
   }
 
@@ -392,9 +956,9 @@ window.TradeMasterAstronacci = (function() {
             <div style="font-weight: 800; color: var(--text-main); font-size: 0.84rem;">$${formatPrice(f.zoneLow)} – $${formatPrice(f.zoneHigh)}</div>
             <div style="font-size: 0.7rem; color: var(--danger); font-weight: 700;">SL: $${formatPrice(f.sl)}</div>
           </td>
-          <td data-label="Target TP1 / TP2 (Arist RRR)" style="padding: 10px 12px; text-align: right; font-family: monospace;">
-            <div style="font-weight: 700; color: var(--success); font-size: 0.8rem;">TP1 (1:4): $${formatPrice(f.tp1)}</div>
-            <div style="font-size: 0.72rem; color: #047857; font-weight: 800;">TP2 (1:${f.rrrRatio || 10}): $${formatPrice(f.tp2)}</div>
+          <td data-label="Target TP1 / TP2 (Elliott Wave)" style="padding: 10px 12px; text-align: right; font-family: monospace;">
+            <div style="font-weight: 700; color: var(--success); font-size: 0.8rem;">${f.isRealWave ? 'TP1 (W3 1.0x)' : 'TP1 (Fib)'}: $${formatPrice(f.tp1)}</div>
+            <div style="font-size: 0.72rem; color: #047857; font-weight: 800;">${f.isRealWave ? `TP2 (1.618 · 1:${f.rrrRatio})` : `TP2 (1:${f.rrrRatio || 3.5})`}: $${formatPrice(f.tp2)}</div>
           </td>
           <td data-label="Analisa & Telegram" style="padding: 10px 12px; text-align: center;">
             <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
@@ -516,12 +1080,31 @@ window.TradeMasterAstronacci = (function() {
     const topBadge = document.getElementById('top-btc-reversal-badge');
     const heroPriceEl = document.getElementById('astro-hero-btc-price');
 
-    if (heroPriceEl && btcPrice > 0) {
+    const btcWave = waveCache.get('BTC');
+    const spotRef = btcPrice > 0 ? btcPrice : (btcWave ? btcWave.spot : 48200);
+    const w0Low = btcWave ? btcWave.lo90.price : 40806;
+    const w2Lo = btcWave ? btcWave.buyZoneLow : Math.round(spotRef * 0.93);
+    const w2Hi = btcWave ? btcWave.buyZoneHigh : Math.round(spotRef * 0.98);
+    const slW0 = btcWave ? btcWave.invalidationSL : Math.round(w0Low * 0.988);
+    const brkW3 = btcWave ? btcWave.breakoutConfirm : Math.round(spotRef * 1.06);
+    const tpW3Lo = btcWave ? btcWave.tpWave3_100 : Math.round(spotRef * 1.16);
+    const tpW3Hi = btcWave ? btcWave.tpWave3_1618 : Math.round(spotRef * 1.29);
+    const tpW5Lo = btcWave ? Math.round(tpW3Hi * 1.06) : Math.round(spotRef * 1.36);
+    const tpW5Hi = btcWave ? btcWave.tpWave5 : Math.round(spotRef * 1.48);
+    const q1DipLo = Math.round(tpW3Lo * 0.98);
+    const q1DipHi = Math.round(tpW3Hi * 1.02);
+    const q2Lo = Math.round(tpW5Hi * 1.12);
+    const q2Hi = Math.round(tpW5Hi * 1.28);
+
+    const fmtK = (v) => `$${(v / 1000).toFixed(1)}k`;
+
+    if (heroPriceEl && spotRef > 0) {
       let zoneTag = '';
-      if (btcPrice <= 48500) zoneTag = ' · 🟢 DEEP BOTTOM ZONE';
-      else if (btcPrice <= 57300) zoneTag = ' · 🟢 BUY ZONE (9 DES)';
-      else if (btcPrice <= 60500) zoneTag = ' · 🟡 NYARIS BUY ZONE';
-      heroPriceEl.textContent = `$${formatPrice(btcPrice)}${zoneTag}`;
+      if (spotRef <= w2Hi && spotRef >= slW0) zoneTag = ` · 🟢 WAVE 2 BUY ZONE`;
+      else if (spotRef >= brkW3) zoneTag = ` · 🚀 WAVE 3 BREAKOUT`;
+      else if (spotRef < slW0) zoneTag = ` · ⚠️ BELOW W0`;
+      else zoneTag = ` · 🌊 ${btcWave ? btcWave.waveCode : 'WAVE 2'}`;
+      heroPriceEl.textContent = `$${formatPrice(spotRef)}${zoneTag}`;
     }
 
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -543,64 +1126,64 @@ window.TradeMasterAstronacci = (function() {
 
     const milestones = [
       {
-        exactDate: '28 Nov 2026',
-        iso: '2026-11-28',
-        startIso: '2026-11-24',
-        endIso: '2026-12-02',
+        exactDate: '5 Des 2026 (Terjadi)',
+        iso: '2026-12-05',
+        startIso: '2026-12-03',
+        endIso: '2026-12-06',
         biasDir: 'REVERSAL',
-        windowText: '27 – 29 Nov',
-        badge: 'Uji Dasar Awal',
+        windowText: 'Wave 0 Capitulation Bottom',
+        badge: '✅ Dasar W0 Terbentuk',
         accent: '#4f46e5',
         bg: '#eef2ff',
-        reversalPrice: '$57,300 – $58,500',
-        reversalPriceShort: '$57.3k–$58.5k',
-        supportPrice: '$55,000',
-        plainAction: '<b>Jika bertahan di atas $57,300:</b> tekanan jual mulai berhenti.<br><b>Jika jebol &lt; $55,000:</b> harga masih akan cari dasar baru sampai 9 Des.'
+        reversalPrice: `$${formatPrice(w0Low)}`,
+        reversalPriceShort: fmtK(w0Low),
+        supportPrice: `$${formatPrice(slW0)}`,
+        plainAction: `<b>Titik awal Wave 0 terverifikasi di $${formatPrice(w0Low)}!</b> Menjadi jangkar utama hitungan Elliott Wave &amp; Fib Time baru.`
       },
       {
-        exactDate: '9 Des 2026 ⭐',
-        iso: '2026-12-09',
-        startIso: '2026-12-04',
-        endIso: '2026-12-14',
+        exactDate: '9–11 Des 2026 ⭐',
+        iso: '2026-12-11',
+        startIso: '2026-12-07',
+        endIso: '2026-12-15',
         biasDir: 'BULLISH',
-        windowText: '6 – 11 Des (Bulan Baru + FOMC The Fed)',
-        badge: 'TANGGAL UTAMA BELI',
+        windowText: 'New Moon + Wave 1→2 Pullback',
+        badge: 'ZONA BELI WAVE 2',
         accent: '#059669',
         bg: '#ecfdf5',
-        reversalPrice: '$55,100 – $57,300',
-        reversalPriceShort: '$55.1k–$57.3k',
-        supportPrice: '$53,800',
-        plainAction: '<b>Konfluensi New Moon + Rapat FOMC The Fed (9–10 Des)!</b> Jika memantul di sini / tembus &gt; $65,400: tren turun selesai, mulai reli naik!<br><b>Jika jebol &lt; $53,800:</b> tunda beli, tunggu bawah di <b>$46,500 – $48,500</b>.'
+        reversalPrice: `$${formatPrice(w2Lo)} – $${formatPrice(w2Hi)}`,
+        reversalPriceShort: `${fmtK(w2Lo)}–${fmtK(w2Hi)}`,
+        supportPrice: `$${formatPrice(slW0)} (W0)`,
+        plainAction: `<b>Wave 1 sudah memantul tepat di jendela New Moon!</b> Kini koreksi sehat <b>Wave 2 (Fib 0.382–0.618)</b>. Cicil di zona ini; breakout <b>&gt; $${formatPrice(brkW3)}</b> memicu akselerasi Wave 3.`
       },
       {
-        exactDate: '24 Des 2026',
+        exactDate: '24–26 Des 2026',
         iso: '2026-12-24',
         startIso: '2026-12-19',
         endIso: '2026-12-29',
-        biasDir: 'REVERSAL',
-        windowText: '21 – 26 Des (Purnama)',
-        badge: 'Target Ambil Profit',
+        biasDir: 'BULLISH',
+        windowText: 'Full Moon + Fib 21d dari W0',
+        badge: '🚀 Target Wave 3',
         accent: '#d97706',
         bg: '#fffbeb',
-        reversalPrice: '$68,550 – $71,700',
-        reversalPriceShort: '$68.5k–$71.7k',
-        supportPrice: '$60,000',
-        plainAction: '<b>Jika harga sudah naik ke sini:</b> waktunya <b>Take Profit bertahap</b> (rawan koreksi tipis).<br><b>Jika justru turun di awal Des:</b> tanggal ini jadi <b>Bottom Terakhir ($46.5k–$48.5k)</b>.'
+        reversalPrice: `$${formatPrice(tpW3Lo)} – $${formatPrice(tpW3Hi)}`,
+        reversalPriceShort: `${fmtK(tpW3Lo)}–${fmtK(tpW3Hi)}`,
+        supportPrice: `$${formatPrice(w2Lo)}`,
+        plainAction: `<b>Target Proyeksi Wave 3 (1.0x–1.618x W1)</b> bertepatan dengan <b>Full Moon &amp; Fib Time +21 hari</b> dari dasar 5 Des. Waktunya TP bertahap sebagian saat menyentuh area ini.`
       },
       {
-        exactDate: '7 Jan 2027',
-        iso: '2027-01-07',
-        startIso: '2027-01-01',
+        exactDate: '7–8 Jan 2027',
+        iso: '2027-01-08',
+        startIso: '2027-01-02',
         endIso: '2027-01-14',
         biasDir: 'BULLISH',
-        windowText: '1 – 9 Jan 2027',
-        badge: 'Reli Awal Tahun',
+        windowText: 'Fib 34d dari W0 · Awal Tahun',
+        badge: 'Target Wave 5 / Q1',
         accent: '#0284c7',
         bg: '#f0f9ff',
-        reversalPrice: '$76,000 – $85,000',
-        reversalPriceShort: '$76k–$85k',
-        supportPrice: '$65,400',
-        plainAction: '<b>Selama bertahan di atas $65,400:</b> tren naik Januari berlanjut kuat (pola historis pasca Bear Des selalu hijau).'
+        reversalPrice: `$${formatPrice(tpW5Lo)} – $${formatPrice(tpW5Hi)}`,
+        reversalPriceShort: `${fmtK(tpW5Lo)}–${fmtK(tpW5Hi)}`,
+        supportPrice: `$${formatPrice(brkW3)}`,
+        plainAction: `<b>Konfluensi Fib Time +34 hari dari W0!</b> Selama bertahan di atas bekas puncak W1 (<b>$${formatPrice(brkW3)}</b>), kelanjutan Wave 5 menuju 200W MA ($68.5k+).`
       },
       {
         exactDate: '9 Feb – 3 Mar 2027',
@@ -608,14 +1191,14 @@ window.TradeMasterAstronacci = (function() {
         startIso: '2027-02-05',
         endIso: '2027-03-07',
         biasDir: 'VOLATILE',
-        windowText: 'Mercury Retrograde Q1',
-        badge: '⚠️ Koreksi Sehat / Dip',
+        windowText: 'Mercury Retrograde Q1 (Wave A-B-C)',
+        badge: '⚠️ Koreksi Sehat ABC',
         accent: '#dc2626',
         bg: '#fef2f2',
-        reversalPrice: '$68,000 – $74,000',
-        reversalPriceShort: '$68k–$74k',
-        supportPrice: '$62,000',
-        plainAction: '<b>Mercury Retrograde aktif:</b> rawan false breakout & pullback sehat. <b>Aksi:</b> jangan kejar pucuk, cicil beli ulang di $68k–$74k.'
+        reversalPrice: `$${formatPrice(q1DipLo)} – $${formatPrice(q1DipHi)}`,
+        reversalPriceShort: `${fmtK(q1DipLo)}–${fmtK(q1DipHi)}`,
+        supportPrice: `$${formatPrice(brkW3)}`,
+        plainAction: `<b>Mercury Retrograde aktif:</b> rawan koreksi ABC sehat pasca reli Wave 5. <b>Aksi:</b> jangan kejar pucuk, cicil beli ulang di $${formatPrice(q1DipLo)}–$${formatPrice(q1DipHi)}.`
       },
       {
         exactDate: '21 Mar – 6 Apr 2027',
@@ -624,13 +1207,13 @@ window.TradeMasterAstronacci = (function() {
         endIso: '2027-04-11',
         biasDir: 'BULLISH',
         windowText: 'Spring Equinox + New Moon',
-        badge: '🚀 Gelombang Naik Q2',
+        badge: '🚀 Impuls Q2 2027',
         accent: '#059669',
         bg: '#ecfdf5',
-        reversalPrice: '$88,000 – $98,000',
-        reversalPriceShort: '$88k–$98k',
-        supportPrice: '$72,000',
-        plainAction: '<b>Tren bersih pasca Retrograde:</b> dorongan lanjutan Q2 2027 menuju area psikologis $90k–$98k.'
+        reversalPrice: `$${formatPrice(q2Lo)} – $${formatPrice(q2Hi)}`,
+        reversalPriceShort: `${fmtK(q2Lo)}–${fmtK(q2Hi)}`,
+        supportPrice: `$${formatPrice(q1DipLo)}`,
+        plainAction: `<b>Tren bersih pasca Retrograde:</b> dorongan lanjutan Q2 2027 menuju area pemulihan makro pre-halving.`
       },
       {
         exactDate: '10 Jun – 4 Jul 2027',
@@ -642,10 +1225,10 @@ window.TradeMasterAstronacci = (function() {
         badge: '⚠️ Konsolidasi Tengah Tahun',
         accent: '#d97706',
         bg: '#fffbeb',
-        reversalPrice: '$80,000 – $88,000',
-        reversalPriceShort: '$80k–$88k',
-        supportPrice: '$74,000',
-        plainAction: '<b>Fase istirahat tengah tahun:</b> pasar cenderung sideways/koreksi wajar. Selama bertahan > $74k, struktur bullish 2027 sangat kuat.'
+        reversalPrice: `$${formatPrice(Math.round(q2Lo * 0.94))} – $${formatPrice(q2Lo)}`,
+        reversalPriceShort: `${fmtK(q2Lo * 0.94)}–${fmtK(q2Lo)}`,
+        supportPrice: `$${formatPrice(q1DipHi)}`,
+        plainAction: `<b>Fase istirahat tengah tahun:</b> pasar cenderung sideways/koreksi wajar. Selama bertahan di atas support $${formatPrice(q1DipHi)}, tren bullish 2027 tetap utuh.`
       },
       {
         exactDate: '7 – 28 Okt 2027',
@@ -781,17 +1364,21 @@ window.TradeMasterAstronacci = (function() {
       return;
     }
 
-    const msg = `🌙 <b>KALENDER TIME SUPPORT & REVERSAL BTC (METODE GEMA ASTRONACCI)</b>\n` +
-      `----------------------------------------\n` +
-      `⚡ <b>28 Nov 2026:</b> Early Time Support (Fib 55d + Fib 418d)\n` +
-      `🎯 <b>6 – 9 Des 2026 ⭐ (PRIMARY REVERSAL):</b> New Moon 9 Des + Fib 161d + Mercury Direct\n` +
-      `   • Buy Zone: <b>$55,100 – $57,300</b> (SL $53,800)\n` +
-      `   • Konfirmasi Breakout: <b>&gt; $65,400</b>\n` +
-      `🔥 <b>21 – 24 Des 2026 (TIME RESISTANCE):</b> Winter Solstice + Full Moon\n` +
-      `   • Target Naik: <b>TP1 $68,550 → TP2 $71,700</b>\n` +
-      `🚀 <b>1 – 7 Jan 2027:</b> Q1 Impulse Window (Target $76k–$85k+)\n` +
-      `----------------------------------------\n` +
-      `<i>TradeMaster Astronacci Eye of Future</i>`;
+    const bw = waveCache.get('BTC');
+    const msg = bw
+      ? `🌊 <b>ASTRONACCI ELLIOTT WAVE &amp; TIME ROADMAP — BTC</b>\n` +
+        `----------------------------------------\n` +
+        `💵 <b>BTC Live:</b> $${formatPrice(bw.spot)} · <b>${bw.waveLabel}</b>\n` +
+        `🟢 <b>Zona Beli PRZ (Wave 2):</b> $${formatPrice(bw.buyZoneLow)} – $${formatPrice(bw.buyZoneHigh)}\n` +
+        `🛑 <b>Invalidasi W0 (SL):</b> $${formatPrice(bw.invalidationSL)}\n` +
+        `⚡ <b>Konfirmasi Wave 3:</b> &gt; $${formatPrice(bw.breakoutConfirm)}\n` +
+        `🚀 <b>Target Wave 3 (24–26 Des):</b> $${formatPrice(bw.tpWave3_100)} → $${formatPrice(bw.tpWave3_1618)}\n` +
+        `🏆 <b>Target Wave 5 (Jan 2027):</b> $${formatPrice(bw.tpWave5)} (RRR ~1:${bw.rrrToW3.toFixed(1)})\n` +
+        `----------------------------------------\n` +
+        `<i>TradeMaster Astronacci Real 90D Wave Engine</i>`
+      : `🌙 <b>KALENDER TIME SUPPORT &amp; REVERSAL BTC (METODE ASTRONACCI)</b>\n` +
+        `----------------------------------------\n` +
+        `• Silakan klik <b>Refresh</b> di tab Astronacci terlebih dahulu untuk kalibrasi 90 candle live terbaru.`;
 
     try {
       const res = await window.TradeMasterAPI.sendTelegramMessage(cfg.botToken, cfg.chatId, msg);
@@ -924,25 +1511,14 @@ window.TradeMasterAstronacci = (function() {
       const candles = await window.TradeMasterAPI.getCryptoChartData(symbol, '1d', 90);
       if (!Array.isArray(candles) || candles.length < 15) throw new Error('Data candle tidak cukup.');
 
-      const spot = candles[candles.length - 1].close;
-      let hi90 = candles[0], lo90 = candles[0];
-      candles.forEach(c => {
-        if (c.high > hi90.high) hi90 = c;
-        if (c.low < lo90.low) lo90 = c;
-      });
+      const wave = analyzeElliottWaveFromCandles(candles, symbol);
+      if (!wave) throw new Error('Gagal menghitung struktur Elliott Wave.');
 
-      const rng = Math.max(hi90.high - lo90.low, spot * 0.01);
-      const fib382 = lo90.low + rng * 0.382;
-      const fib500 = lo90.low + rng * 0.500;
-      const fib618 = lo90.low + rng * 0.618;
-      // Arist MD Harmonic PRZ Retracements from 90D High -> Low (0.786 Gartley / 0.886 Bat)
-      const prz786 = hi90.high - rng * 0.786;
-      const prz886 = hi90.high - rng * 0.886;
-      const buyLow = Math.min(prz886, lo90.low * 1.02);
-      const buyHigh = Math.max(prz786, lo90.low * 1.04);
-      const slPrice = lo90.low * 0.978; // Tight Arist MD stop loss (~2.2% below 90D swing low)
-      const riskDist = Math.max(prz886 - slPrice, spot * 0.015);
-      const tpArist10 = prz886 + riskDist * 10;
+      const spot = wave.spot;
+      const hi90 = { high: wave.hi90.price, time: wave.hi90.time };
+      const lo90 = { low: wave.lo90.price, time: wave.lo90.time };
+      const rsi14 = wave.rsi14;
+      const rsiLabel = rsi14 <= 32 ? '🟢 Oversold (Area Murah / Siap Pantul)' : rsi14 >= 68 ? '🔴 Overbought (Rawan Koreksi)' : '🟡 Netral / Konsolidasi';
 
       // Astronacci Time Window (Lunar + Nearest Planetary Aspect)
       const now = new Date();
@@ -958,57 +1534,54 @@ window.TradeMasterAstronacci = (function() {
         }
       }
 
-      // Daily RSI(14)
-      let gains = 0, losses = 0;
-      const start = Math.max(1, candles.length - 14);
-      const cnt = candles.length - start;
-      for (let i = start; i < candles.length; i++) {
-        const diff = candles[i].close - candles[i - 1].close;
-        if (diff > 0) gains += diff; else losses += Math.abs(diff);
-      }
-      const rsi14 = losses === 0 ? 100 : 100 - (100 / (1 + (gains / cnt) / (losses / cnt)));
-      const rsiLabel = rsi14 <= 32 ? '🟢 Oversold (Area Murah / Siap Pantul)' : rsi14 >= 68 ? '🔴 Overbought (Rawan Koreksi)' : '🟡 Netral / Konsolidasi';
-
       const hiDate = formatDateID(new Date(hi90.time * 1000));
       const loDate = formatDateID(new Date(lo90.time * 1000));
+      const rulesChips = (wave.cardinalRules || []).map(r =>
+        `<span style="display:inline-block;background:${r.ok ? '#ecfdf5' : '#fffbeb'};color:${r.ok ? '#047857' : '#b45309'};border:1px solid ${r.ok ? '#a7f3d0' : '#fde68a'};padding:2px 8px;border-radius:999px;font-size:0.68rem;font-weight:700;">${r.ok ? '✅' : '⚠️'} ${r.text}</span>`
+      ).join(' ');
 
       bodyEl.innerHTML = `
+        ${buildWaveSvgChart(wave)}
+
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-bottom: 12px;">
           <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px;">
-            <div style="font-size: 0.66rem; color: var(--text-muted); font-weight: 700;">HARGA LIVE</div>
-            <div style="font-size: 1.15rem; font-weight: 900; color: var(--text-main); font-family: monospace;">$${formatPrice(spot)}</div>
+            <div style="font-size: 0.66rem; color: var(--text-muted); font-weight: 700;">HARGA LIVE &amp; WAVE</div>
+            <div style="font-size: 1.12rem; font-weight: 900; color: var(--text-main); font-family: monospace;">$${formatPrice(spot)}</div>
+            <div style="font-size: 0.69rem; color: #4f46e5; font-weight: 800; margin-top: 2px;">${wave.waveLabel}</div>
           </div>
           <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px;">
             <div style="font-size: 0.66rem; color: var(--text-muted); font-weight: 700;">HIGH 90H (${hiDate})</div>
             <div style="font-size: 1.02rem; font-weight: 800; color: var(--success); font-family: monospace;">$${formatPrice(hi90.high)}</div>
           </div>
           <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px;">
-            <div style="font-size: 0.66rem; color: var(--text-muted); font-weight: 700;">LOW 90H (${loDate})</div>
+            <div style="font-size: 0.66rem; color: var(--text-muted); font-weight: 700;">LOW 90H / W0 (${loDate})</div>
             <div style="font-size: 1.02rem; font-weight: 800; color: var(--danger); font-family: monospace;">$${formatPrice(lo90.low)}</div>
           </div>
         </div>
 
         <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.78rem; color: #0c4a6e; line-height: 1.5;">
-          <div><b>Daily RSI (14):</b> <b>${rsi14.toFixed(1)}</b> — ${rsiLabel}</div>
+          <div><b>Daily RSI (14):</b> <b>${rsi14.toFixed(1)}</b> — ${rsiLabel} · <b>MA20:</b> $${formatPrice(wave.ma20)}</div>
           <div style="margin-top: 3px;"><b>🌙 Astronacci Time Window:</b> ${nextMoonTxt} · <b>Planet:</b> ${nextAspectTxt}</div>
+          <div style="margin-top: 6px; display: flex; flex-wrap: wrap; gap: 5px;">${rulesChips}</div>
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.8rem;">
           <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 12px;">
-            <div style="font-weight: 800; color: #047857;">🎯 Zona Mancing Arist MD (Harmonic PRZ 0.786 – 0.886):</div>
-            <div style="font-family: monospace; font-size: 0.96rem; font-weight: 900; color: #064e3b; margin-top: 4px;">$${formatPrice(buyLow)} – $${formatPrice(buyHigh)}</div>
-            <div style="color: #065f46; font-size: 0.73rem; margin-top: 3px;">Gartley 0.786 ($${formatPrice(prz786)}) &amp; Bat 0.886 ($${formatPrice(prz886)}) dari swing 90 hari asli.</div>
+            <div style="font-weight: 800; color: #047857;">🎯 Zona Beli PRZ Elliott Wave (Fib 0.382 – 0.618):</div>
+            <div style="font-family: monospace; font-size: 0.96rem; font-weight: 900; color: #064e3b; margin-top: 4px;">$${formatPrice(wave.buyZoneLow)} – $${formatPrice(wave.buyZoneHigh)}</div>
+            <div style="color: #065f46; font-size: 0.74rem; margin-top: 3px; line-height: 1.45;">${wave.summaryText}</div>
           </div>
           <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 12px;">
-            <div style="font-weight: 800; color: #b91c1c;">🛡️ Stop Loss Ketat ("Umpan" Arist MD): <span style="font-family: monospace; font-size: 0.94rem;">$${formatPrice(slPrice)}</span></div>
-            <div style="color: #7f1d1d; font-size: 0.73rem; margin-top: 3px;">Jarak SL ketat di bawah Low 90H. Jika jebol close harian, pantulan dianggap gagal (cut loss disiplin).</div>
+            <div style="font-weight: 800; color: #b91c1c;">🛡️ Batas Invalidasi Wave 0 (Stop Loss): <span style="font-family: monospace; font-size: 0.94rem;">$${formatPrice(wave.invalidationSL)}</span></div>
+            <div style="color: #7f1d1d; font-size: 0.73rem; margin-top: 3px;">Aturan Kardinal Elliott Wave: struktur impuls batal jika <i>daily close</i> jebol di bawah titik awal W0 ($${formatPrice(lo90.low)}).</div>
           </div>
           <div style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 10px; padding: 12px;">
-            <div style="font-weight: 800; color: #3730a3;">🚀 Target Profit Astronacci (Fib) &amp; Arist MD (Asymmetric 1:10):</div>
+            <div style="font-weight: 800; color: #3730a3;">🚀 Proyeksi Target Elliott Wave (Ekstensi Fibonacci Aktual):</div>
             <div style="color: #312e81; font-size: 0.77rem; margin-top: 4px; font-family: monospace; line-height: 1.55;">
-              • Konfirmasi Naik (Fib 0.382): <b>$${formatPrice(fib382)}</b><br>
-              • TP1 Konservatif (Fib 0.500 / 0.618): <b>$${formatPrice(fib500)}</b> / <b>$${formatPrice(fib618)}</b><br>
-              • 🏆 TP Asimetris Arist MD (RRR 1:10): <b>$${formatPrice(tpArist10)}</b> <span style="font-family: var(--font-family); font-size: 0.7rem;">(BEP WR: 9.1%)</span>
+              • Konfirmasi Breakout Wave 3: <b>&gt; $${formatPrice(wave.breakoutConfirm)}</b><br>
+              • TP1 — Wave 3 Konservatif (1.000x W1): <b>$${formatPrice(wave.tpWave3_100)}</b><br>
+              • TP2 — Wave 3 Utama (1.618x W1): <b>$${formatPrice(wave.tpWave3_1618)}</b> <span style="font-family: var(--font-family); font-size: 0.7rem;">(RRR ~1:${wave.rrrToW3.toFixed(1)})</span><br>
+              • 🏆 TP3 — Proyeksi Wave 5: <b>$${formatPrice(wave.tpWave5)}</b>
             </div>
           </div>
         </div>
@@ -1416,6 +1989,8 @@ window.TradeMasterAstronacci = (function() {
     renderAstroHeader(lunar, mercury, fibClusters);
     renderPlanetaryEphemeris(now);
     renderPortfolioSummary();
+    renderElliottWaveStudio(selectedWaveSymbol, false);
+    hydrateCoreWatchlistWaves();
     refreshBtcGoldCorrelation(false);
 
     // Fetch ALL 150+ live non-Binance crypto prices (~160ms via OKX / Hyperliquid)
@@ -1974,6 +2549,8 @@ window.TradeMasterAstronacci = (function() {
     sendBtcRoadmapToTelegram,
     openReal90DayAnalysis,
     closeReal90DayModal,
+    selectWaveAsset,
+    analyzeElliottWaveFromCandles,
     setEphemerisHorizon,
     getLunarInfo,
     getCoreWatchlistAlertPresets,

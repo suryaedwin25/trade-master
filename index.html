@@ -25,7 +25,7 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=10.33">
+  <link rel="stylesheet" href="src/styles/main.css?v=10.34">
 </head>
 <body>
   <div class="app-container">
@@ -1701,13 +1701,18 @@
           <!-- Ringkasan Portfolio PnL Pribadi (Crypto + Saham BEI) -->
           <div id="astro-portfolio-pnl-widget" style="margin-bottom: 20px;"></div>
 
-          <!-- Super Simple 5-Second Action Summary (Zero Jargon, Ultra Readable) -->
+          <!-- Interactive Live Elliott Wave + Astronacci Price-Time Studio (Real 90D Candle Pivots) -->
+          <div id="astro-elliott-wave-studio" class="whale-hub-card" style="padding: 22px; margin-bottom: 22px; background: #ffffff; border: 1px solid #e2e8f0;">
+            <div style="font-size: 0.84rem; color: var(--text-muted);">⏳ Menghitung struktur Elliott Wave (90 candle harian asli) &amp; kalibrasi target Fibonacci...</div>
+          </div>
+
+          <!-- Super Simple 5-Second Action Summary (Live Auto-Calibrated from Elliott Wave + Astronacci) -->
           <div class="whale-hub-card" style="padding: 24px; margin-bottom: 22px; background: #ffffff; border: 1px solid #e2e8f0;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9;">
               <div>
-                <h2 style="font-size: 1.18rem; font-weight: 900; color: var(--text-main); margin: 0;">🚦 Ringkasan Aksi Cepat BTC (Mudah Dibaca)</h2>
+                <h2 style="font-size: 1.18rem; font-weight: 900; color: var(--text-main); margin: 0;">🚦 Ringkasan Aksi Cepat BTC (Auto-Kalibrasi Elliott Wave)</h2>
                 <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 4px;">
-                  Panduan praktis kapan waktu terbaik <b>Beli</b>, batas <b>Hati-Hati</b>, dan target <b>Ambil Profit</b> berdasarkan siklus waktu Astronacci.
+                  Seluruh level <b>Beli (PRZ Wave)</b>, <b>Invalidasi (SL)</b>, dan <b>Target Profit (Wave 3/5)</b> dihitung otomatis dari swing 90 hari asli + waktu Astronacci.
                 </p>
               </div>
               <div id="astro-hero-spot-pill" style="background: #f8fafc; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 10px; font-size: 0.84rem; font-weight: 800; color: var(--text-main);">
@@ -1715,32 +1720,29 @@
               </div>
             </div>
 
-            <!-- 3 Big Clean Action Boxes -->
+            <!-- 3 Big Clean Action Boxes (100% Live Calibrated via JS) -->
             <div class="astro-guide-grid" style="margin-bottom: 22px;">
               <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 18px;">
-                <div style="font-size: 0.78rem; font-weight: 800; color: #047857;">🟢 1. HARGA BELI TERBAIK (Reversal)</div>
-                <div style="font-size: 1.45rem; font-weight: 900; color: #064e3b; font-family: monospace; margin: 8px 0 6px 0;">$55,100 – $57,300</div>
-                <div style="font-size: 0.8rem; color: #065f46; line-height: 1.5;">
-                  <b>Kapan:</b> Sekitar <b>6 – 11 Des 2026</b> (puncak 9 Des).<br>
-                  <b>Artinya:</b> Jika harga menyentuh area ini lalu memantul naik, ini momen cicil beli terbaik.
+                <div id="astro-box-buy-title" style="font-size: 0.78rem; font-weight: 800; color: #047857;">🟢 1. ZONA BELI PRZ (WAVE RETRACEMENT)</div>
+                <div id="astro-box-buy-price" style="font-size: 1.45rem; font-weight: 900; color: #064e3b; font-family: monospace; margin: 8px 0 6px 0;">Menghitung live...</div>
+                <div id="astro-box-buy-desc" style="font-size: 0.8rem; color: #065f46; line-height: 1.5;">
+                  Menarik swing 90 hari asli untuk memetakan Golden Pocket (Fib 0.382–0.618).
                 </div>
               </div>
 
               <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 18px;">
-                <div style="font-size: 0.78rem; font-weight: 800; color: #b91c1c;">🔴 2. BATAS AMAN (Support / Cut Loss)</div>
-                <div style="font-size: 1.45rem; font-weight: 900; color: #7f1d1d; font-family: monospace; margin: 8px 0 6px 0;">$53,800</div>
-                <div style="font-size: 0.8rem; color: #7f1d1d; line-height: 1.5;">
-                  <b>Akibat jika jebol ke bawah:</b> Pantulan dianggap gagal sementara.<br>
-                  <b>Langkah:</b> Jangan paksa beli — tunggu di jaring bawah berikutnya di <b>$46,500 – $48,500</b>.
+                <div style="font-size: 0.78rem; font-weight: 800; color: #b91c1c;">🔴 2. BATAS INVALIDASI WAVE (STOP LOSS)</div>
+                <div id="astro-box-sl-price" style="font-size: 1.45rem; font-weight: 900; color: #7f1d1d; font-family: monospace; margin: 8px 0 6px 0;">Menghitung live...</div>
+                <div id="astro-box-sl-desc" style="font-size: 0.8rem; color: #7f1d1d; line-height: 1.5;">
+                  Aturan Kardinal Elliott Wave: struktur tren naik batal jika harga jebol di bawah titik asal Wave 0.
                 </div>
               </div>
 
               <div style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 12px; padding: 18px;">
-                <div style="font-size: 0.78rem; font-weight: 800; color: #3730a3;">🚀 3. KONFIRMASI NAIK &amp; TARGET PROFIT</div>
-                <div style="font-size: 1.45rem; font-weight: 900; color: #1e1b4b; font-family: monospace; margin: 8px 0 6px 0;">$68,550 – $71,700</div>
-                <div style="font-size: 0.8rem; color: #312e81; line-height: 1.5;">
-                  <b>Tanda aman beli susulan:</b> Jika BTC naik lewat <b>$65,400</b>.<br>
-                  <b>Akibatnya:</b> Tren turun resmi selesai &amp; target ambil profit di area ini sekitar <b>24 Des 2026</b>.
+                <div id="astro-box-tp-title" style="font-size: 0.78rem; font-weight: 800; color: #3730a3;">🚀 3. KONFIRMASI &amp; TARGET WAVE 3 / WAVE 5</div>
+                <div id="astro-box-tp-price" style="font-size: 1.45rem; font-weight: 900; color: #1e1b4b; font-family: monospace; margin: 8px 0 6px 0;">Menghitung live...</div>
+                <div id="astro-box-tp-desc" style="font-size: 0.8rem; color: #312e81; line-height: 1.5;">
+                  Target ekstensi Fibonacci 1.000x – 1.618x dihitung langsung dari panjang Wave 1 aktual.
                 </div>
               </div>
             </div>
@@ -2676,8 +2678,8 @@
   </nav>
 
   <!-- Critical Boot Scripts Only (Non-Blocking defer; heavy charts & modules lazy-loaded on tab visit) -->
-  <script src="src/js/api.js?v=10.33" defer></script>
-  <script src="src/js/macro-news.js?v=10.33" defer></script>
+  <script src="src/js/api.js?v=10.34" defer></script>
+  <script src="src/js/macro-news.js?v=10.34" defer></script>
 
   <!-- Self-Contained Inline Telegram Controller, Lazy Module Loader & Bulletproof Navigator -->
   <script>
