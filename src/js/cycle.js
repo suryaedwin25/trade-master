@@ -27,25 +27,25 @@ window.TradeMasterCycle = (function() {
       symbol: 'BTC',
       label: 'Bitcoin (BTC)',
       athPrice: 126200,
-      cycleLowRef: 52024,
-      defaultSpot: 52024,
-      defaultTech: { ma200w: 68315, ma100w: 88031, ma50w: 73910, ma200d: 71787, weeklyRsi14: 27.9 }
+      cycleLowRef: 40806,
+      defaultSpot: 47450,
+      defaultTech: { ma200w: 68180, ma100w: 86900, ma50w: 71900, ma200d: 69800, weeklyRsi14: 26.8 }
     },
     ETH: {
       symbol: 'ETH',
       label: 'Ethereum (ETH)',
       athPrice: 4955,
-      cycleLowRef: 1520,
-      defaultSpot: 1645,
-      defaultTech: { ma200w: 2450, ma100w: 2780, ma50w: 2560, ma200d: 2420, weeklyRsi14: 29.5 }
+      cycleLowRef: 1360,
+      defaultSpot: 1460,
+      defaultTech: { ma200w: 2390, ma100w: 2690, ma50w: 2440, ma200d: 2290, weeklyRsi14: 27.4 }
     },
     SOL: {
       symbol: 'SOL',
       label: 'Solana (SOL)',
       athPrice: 295,
-      cycleLowRef: 65.0,
-      defaultSpot: 70.0,
-      defaultTech: { ma200w: 112, ma100w: 145, ma50w: 128, ma200d: 118, weeklyRsi14: 30.2 }
+      cycleLowRef: 52.5,
+      defaultSpot: 57.7,
+      defaultTech: { ma200w: 109, ma100w: 140, ma50w: 121, ma200d: 112, weeklyRsi14: 28.1 }
     }
   };
 
@@ -209,6 +209,34 @@ window.TradeMasterCycle = (function() {
     return updated;
   }
 
+  async function fetchHyperliquidFallbackCloses(sym, bar, limit) {
+    const hlBar = bar === '1W' ? '1w' : '1d';
+    const msStep = bar === '1W' ? 7 * 86400000 : 86400000;
+    const endTime = Date.now();
+    const startTime = endTime - Math.min(limit, 240) * msStep;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const res = await fetch('https://api.hyperliquid.xyz/info', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'candleSnapshot',
+          req: { coin: sym, interval: hlBar, startTime, endTime }
+        }),
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error(`HL HTTP ${res.status}`);
+      const list = await res.json();
+      if (!Array.isArray(list) || list.length < 30) throw new Error('Insufficient HL candles');
+      return { closes: list.map(c => parseFloat(c.c)).filter(v => v > 0 && isFinite(v)), source: 'Hyperliquid Live' };
+    } catch (e) {
+      clearTimeout(timer);
+      throw e;
+    }
+  }
+
   async function fetchOKXDirectCloses(sym, bar, limit) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3500);
@@ -222,7 +250,7 @@ window.TradeMasterCycle = (function() {
       return { closes: [...list].reverse().map(c => parseFloat(c[4])).filter(v => v > 0), source: 'OKX Live' };
     } catch (e) {
       clearTimeout(timer);
-      throw e;
+      return await fetchHyperliquidFallbackCloses(sym, bar, limit);
     }
   }
 

@@ -38,7 +38,7 @@ window.TradeMasterWarRoom = (function() {
   let officeComms = [];
   let exploredIdeas = [];
   let showIdeasStrip = true;
-  const TM_APP_VERSION = 'v10.36';
+  const TM_APP_VERSION = 'v10.37';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let lastGeminiError = '';
 
@@ -157,10 +157,10 @@ window.TradeMasterWarRoom = (function() {
     hypePrice: 0,
     taoPrice: 0,
     paxgPrice: 0,
-    ihsgPrice: 5338,
+    ihsgPrice: 5194,
     nextAspect: 'Menunggu scan Ephemeris...',
-    btcDetail: 'Klik "Jalankan Cek Lintas Ruangan" untuk menarik analisa detail BTC, Ephemeris, dan IHSG.',
-    idxDetail: 'IHSG tutup 27 Nov 2026 di 5.338 (+1,84%). Big Banks (BBCA 6.000, BBRI 3.100, BMRI 4.020) berada di area diskon pantauan Time Support 9–15 Des.',
+    btcDetail: 'Klik "Jalankan Cek Lintas Ruangan" untuk menarik analisa detail BTC (Elliott Wave 90H), Ephemeris, dan IHSG.',
+    idxDetail: 'IHSG tutup 11 Des 2026 di 5.194 (-3,05%). Big Banks (BBCA 5.900, BBRI 2.900, BMRI 3.780, BBNI 3.400) berada di zona diskon Time Support.',
     needsDashboardUpdate: false,
     updateReason: 'Belum ada pengecekan terbaru.',
     core4Rs: null
@@ -180,7 +180,7 @@ window.TradeMasterWarRoom = (function() {
     crypto: { ok: false, label: 'Mengecek OKX/HL...', detail: 'Menarik harga BTC, HYPE, TAO, Gold (PAXG), ETH, SOL' },
     sentiment: { ok: false, label: 'Mengecek Sentimen...', detail: 'Fear & Greed + BTC Dominance' },
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
-    idx: { ok: false, label: 'BEI Tutup 27 Nov', detail: 'IHSG 5.338 · 16 Big Caps siap sync' },
+    idx: { ok: false, label: 'BEI Tutup 11 Des', detail: 'IHSG 5.194 · 16 Big Caps siap sync' },
     modules: { ok: true, label: '7/7 Modul + Cycle Bottom & WS Auto-Reconnect Aktif', detail: 'Cycle MVRV/Multi-Asset Auto-Recalculate · Watchlist Filter · Stress-Test RRR · 7D RS' },
     cache: { ok: true, label: 'PWA v10.36 Auto-Update Aktif', detail: 'SW No-Store HTML + Lie-Fi Timeout & Version-Aware Auto-Activate Tanpa Hard-Refresh' }
   };
@@ -975,7 +975,7 @@ window.TradeMasterWarRoom = (function() {
           ok: Boolean(idxSnap && idxSnap.ihsg && idxSnap.ihsg.isLive),
           label: idxSnap && idxSnap.ihsg.isLive
             ? `Live (${idxSnap.lastSyncMeta?.source || 'IDX'})`
-            : 'Penutupan BEI 27 Nov',
+            : 'Penutupan BEI 11 Des',
           detail: `IHSG ${ihsgPrice.toLocaleString('id-ID')} (${idxSnap?.ihsg?.changePct >= 0 ? '+' : ''}${(idxSnap?.ihsg?.changePct || 1.84).toFixed(2)}%) · ${idxSnap?.stocks?.length || 16} Big Caps`
         },
         modules: {
@@ -1005,17 +1005,17 @@ window.TradeMasterWarRoom = (function() {
       const reasons = [];
       let btcDetail = '';
       if (btcPrice > 0) {
-        if (btcPrice >= 65400) {
-          btcDetail = `BTC di ${formatUsd(btcPrice)} (${btcChange >= 0 ? '+' : ''}${btcChange.toFixed(2)}%) — sudah di atas konfirmasi $65,400. Tren naik aktif menuju $68,550–$71,700.`;
-          reasons.push('BTC di atas konfirmasi breakout $65,400');
-        } else if (btcPrice <= 57300 && btcPrice >= 53800) {
-          btcDetail = `BTC di ${formatUsd(btcPrice)} — masuk ZONA BELI UTAMA ($55,100–$57,300)! Jaga batas risiko ketat di $53,800.`;
-          reasons.push('BTC masuk Zona Beli Utama ($55.1k–$57.3k)');
-        } else if (btcPrice < 53800) {
-          btcDetail = `⚠️ BTC di ${formatUsd(btcPrice)} — di bawah support $53,800! Tahan beli agresif, geser jaring ke $46,500–$48,500.`;
-          reasons.push('PERINGATAN: BTC di bawah support $53,800');
+        if (btcPrice >= 51300) {
+          btcDetail = `BTC di ${formatUsd(btcPrice)} (${btcChange >= 0 ? '+' : ''}${btcChange.toFixed(2)}%) — konfirmasi breakout Wave 3 di atas $51,300 menuju target $56,200–$62,500.`;
+          reasons.push('BTC breakout Wave 3 > $51,300');
+        } else if (btcPrice <= 47500 && btcPrice >= 44500) {
+          btcDetail = `BTC di ${formatUsd(btcPrice)} — berada di ZONA BELI WAVE 2 GOLDEN POCKET ($44,700–$47,130)! Batas invalidasi W0 di $40,300.`;
+          reasons.push('BTC masuk Zona Beli Wave 2 ($44.7k–$47.1k)');
+        } else if (btcPrice < 40800) {
+          btcDetail = `⚠️ BTC di ${formatUsd(btcPrice)} — menguji ulang di bawah dasar W0 ($40,806)! Tahan beli agresif, tunggu stabilisasi candle harian.`;
+          reasons.push('PERINGATAN: BTC jebol dasar W0 ($40,806)');
         } else {
-          btcDetail = `BTC di ${formatUsd(btcPrice)} (${btcChange >= 0 ? '+' : ''}${btcChange.toFixed(2)}%) — bergerak di zona tengah antara support $57,300 dan konfirmasi naik $65,400.`;
+          btcDetail = `BTC di ${formatUsd(btcPrice)} (${btcChange >= 0 ? '+' : ''}${btcChange.toFixed(2)}%) — konsolidasi sehat Wave 2 antara PRZ $44,700–$47,130 dan konfirmasi Wave 3 di $51,300.`;
         }
       } else {
         btcDetail = 'Menunggu feed harga spot BTC terbaru dari OKX/Hyperliquid.';
@@ -1918,7 +1918,7 @@ ATURAN KOMUNIKASI WAJIB (ANTI-NGASAL & HUMANIS):
 
 KONTEKS LIVE TRADEMASTER (${nowTimeStr()}, ${TM_APP_VERSION}):
 • Harga Live: ${liveMarketStr}
-• IHSG BEI (27 Nov 2026): ${(analysisReport.ihsgPrice || 5338).toLocaleString('id-ID')} (+1,84%) | BBCA 6.000, BBRI 3.100, BMRI 4.020, BBNI 3.610, ANTM 2.720, TLKM 2.040
+• IHSG BEI (11 Des 2026): ${(analysisReport.ihsgPrice || 5194).toLocaleString('id-ID')} (-3,05%) | BBCA 5.900, BBRI 2.900, BMRI 3.780, BBNI 3.400, ANTM 2.710, TLKM 2.090
 • Aspek Planet Terdekat: ${analysisReport.nextAspect}
 • Status Sistem: ${bridgeLine} | Price Alert Aktif: ${activeAlertsCount} | Latensi API: ~${devTelemetry.apiLatencyMs || 165}ms
 • ${activeTopicLine}
@@ -3284,14 +3284,14 @@ ${openBacklog}${mentionedAssetContext}`;
           : '') +
         `• 🔔 Price Alert Aktif: <b>${activeAlerts} Target</b> (BTC, HYPE, TAO &amp; Gold dipantau tiap 15 detik)\n` +
         `• Analisa: ${analysisReport.btcDetail}\n` +
-        `• 🎯 Area Beli Aman BTC: <b>$55,100 – $57,300</b> (SL &lt; $53,800)\n` +
-        `• 🚀 Konfirmasi Naik: Tembus &gt; $65,400 → TP $68.5k – $71.7k\n` +
+        `• 🎯 Zona Beli Wave 2 BTC (Golden Pocket): <b>$44,700 – $47,130</b> (Invalidasi W0 &lt; $40,300)\n` +
+        `• 🚀 Konfirmasi Wave 3: Tembus &gt; $51,300 → TP Wave 3 $56.2k – $62.5k\n` +
         `• 🪐 Aspek Planet: ${analysisReport.nextAspect}\n` +
         `----------------------------------------\n` +
         `🇮🇩 <b>INDO STOCK ANALYSIS (IHSG &amp; BIG CAPS):</b>\n` +
-        `• IHSG: <b>${ihsgStr}</b> (Support 5.100 · Bahaya &lt; 4.980)\n` +
-        `• 🟢 Diskon Beli: BBCA ${(getIdxRefWithLive('BBCA')?.price || 6000).toLocaleString('id-ID')} · BBRI ${(getIdxRefWithLive('BBRI')?.price || 3100).toLocaleString('id-ID')} · BMRI ${(getIdxRefWithLive('BMRI')?.price || 4020).toLocaleString('id-ID')} · BBNI ${(getIdxRefWithLive('BBNI')?.price || 3610).toLocaleString('id-ID')}\n` +
-        `• 📊 Pantauan: TLKM ${(getIdxRefWithLive('TLKM')?.price || 2040).toLocaleString('id-ID')} · ANTM ${(getIdxRefWithLive('ANTM')?.price || 2720).toLocaleString('id-ID')} · ASII ${(getIdxRefWithLive('ASII')?.price || 5750).toLocaleString('id-ID')}\n` +
+        `• IHSG: <b>${ihsgStr}</b> (Support 5.050 · Bahaya &lt; 4.980)\n` +
+        `• 🟢 Diskon Beli: BBCA ${(getIdxRefWithLive('BBCA')?.price || 5900).toLocaleString('id-ID')} · BBRI ${(getIdxRefWithLive('BBRI')?.price || 2900).toLocaleString('id-ID')} · BMRI ${(getIdxRefWithLive('BMRI')?.price || 3780).toLocaleString('id-ID')} · BBNI ${(getIdxRefWithLive('BBNI')?.price || 3400).toLocaleString('id-ID')}\n` +
+        `• 📊 Pantauan: TLKM ${(getIdxRefWithLive('TLKM')?.price || 2090).toLocaleString('id-ID')} · ANTM ${(getIdxRefWithLive('ANTM')?.price || 2710).toLocaleString('id-ID')} · ASII ${(getIdxRefWithLive('ASII')?.price || 5525).toLocaleString('id-ID')}\n` +
         (customNote ? `----------------------------------------\n📝 <b>Catatan Khusus:</b> ${customNote}\n` : '') +
         `----------------------------------------\n` +
         `<i>Auto-sent by AstraQuant · TradeMaster AI War Room</i>`;
@@ -6405,14 +6405,14 @@ ${openBacklog}${mentionedAssetContext}`;
         analysisReport.btcPrice = btc.price;
         analysisReport.btcChange = btc.change || 0;
         analysisReport.updatedAt = nowTimeStr();
-        if (btc.price >= 65400) {
-          analysisReport.btcDetail = `BTC di ${formatUsd(btc.price)} (${btc.change >= 0 ? '+' : ''}${btc.change.toFixed(2)}%) — berada di atas konfirmasi breakout $65,400 menuju target $68,550–$71,700.`;
-        } else if (btc.price <= 57300 && btc.price >= 53800) {
-          analysisReport.btcDetail = `BTC di ${formatUsd(btc.price)} — sedang di ZONA BELI UTAMA ($55,100–$57,300)! Cicil bertahap dengan batas ketat $53,800.`;
-        } else if (btc.price < 53800) {
-          analysisReport.btcDetail = `⚠️ BTC di ${formatUsd(btc.price)} — di bawah support $53,800. Tahan beli agresif, geser jaring ke $46,500–$48,500.`;
+        if (btc.price >= 51300) {
+          analysisReport.btcDetail = `BTC di ${formatUsd(btc.price)} (${btc.change >= 0 ? '+' : ''}${btc.change.toFixed(2)}%) — konfirmasi breakout Wave 3 di atas $51,300 menuju target $56,200–$62,500.`;
+        } else if (btc.price <= 47500 && btc.price >= 44500) {
+          analysisReport.btcDetail = `BTC di ${formatUsd(btc.price)} — berada di ZONA BELI WAVE 2 GOLDEN POCKET ($44,700–$47,130)! Batas invalidasi W0 di $40,300.`;
+        } else if (btc.price < 40800) {
+          analysisReport.btcDetail = `⚠️ BTC di ${formatUsd(btc.price)} — di bawah dasar W0 ($40,806). Tahan beli agresif, tunggu stabilisasi candle harian.`;
         } else {
-          analysisReport.btcDetail = `BTC di ${formatUsd(btc.price)} (${btc.change >= 0 ? '+' : ''}${btc.change.toFixed(2)}%) — bergerak di zona pantauan antara support $57,300 dan konfirmasi naik $65,400.`;
+          analysisReport.btcDetail = `BTC di ${formatUsd(btc.price)} (${btc.change >= 0 ? '+' : ''}${btc.change.toFixed(2)}%) — konsolidasi Wave 2 antara PRZ $44,700–$47,130 dan konfirmasi Wave 3 di $51,300.`;
         }
       }
       if (eth) analysisReport.ethPrice = eth.price;
@@ -6459,7 +6459,7 @@ ${openBacklog}${mentionedAssetContext}`;
           ok: Boolean(idxSnap && idxSnap.ihsg && idxSnap.ihsg.isLive),
           label: idxSnap && idxSnap.ihsg.isLive
             ? `Live (${idxSnap.lastSyncMeta?.source || 'IDX'})`
-            : 'Penutupan BEI 27 Nov',
+            : 'Penutupan BEI 11 Des',
           detail: `IHSG ${(analysisReport.ihsgPrice || 5338).toLocaleString('id-ID')} · ${idxSnap?.stocks?.length || 16} Big Caps`
         },
         modules: {

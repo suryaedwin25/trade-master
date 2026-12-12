@@ -48,7 +48,7 @@ window.TradeMasterWhaleRadar = (function() {
       lossesCount: 2,
       status: 'LONG ACTIVE',
       statusClass: 'badge-success',
-      actionNote: 'Swing Long 3x aktif di Hyperliquid, target breakout > $65,400'
+      actionNote: 'Swing Long 3x aktif di Hyperliquid, pantau breakout Wave 3 > $51,300'
     },
     {
       id: 'w-btc-3',
@@ -376,7 +376,7 @@ window.TradeMasterWhaleRadar = (function() {
         </div>
         <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.78rem; color: #334155; line-height: 1.5;">
           <div style="padding: 8px 10px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px;">
-            <b>🟢 Dominasi LONG / SPOT (${longWhales} dari ${qualified.length} Whale):</b> Mayoritas smart money WR ≥ 90% sedang mengakumulasi BTC, ETH, SOL & SUI menjelang Time Support 9 Des.
+            <b>🟢 Dominasi LONG / SPOT (${longWhales} dari ${qualified.length} Whale):</b> Mayoritas smart money WR ≥ 90% sedang mengakumulasi BTC, ETH, SOL & SUI di zona Wave 2 pasca dasar Desember.
           </div>
           <div style="padding: 8px 10px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px;">
             <b>🔴 SHORT Hedging (${shortWhales} dari ${qualified.length} Whale):</b> Institusi memasang short proteksi jangka pendek dari area resistensi — waspada volatilitas sebelum breakout bersih.
@@ -390,7 +390,7 @@ window.TradeMasterWhaleRadar = (function() {
       const items = (Array.isArray(newsItems) && newsItems.length > 0) ? newsItems.slice(0, 5) : [
         { title: 'Whale BTC jangka panjang terus memindahkan aset ke cold storage menjelang Desember 2026', source: 'On-Chain Monitor', pubDate: 'Hari ini' },
         { title: 'Likuiditas pasar derivatif OKX & Hyperliquid meningkat di area support psikologis', source: 'Market Pulse', pubDate: 'Hari ini' },
-        { title: 'IHSG rebound ke 5.338 (+1,84%); investor institusi memantau valuasi diskon Big Banks', source: 'BEI Macro', pubDate: '27 Nov 2026' }
+        { title: 'IHSG ditutup di 5.194 (11 Des); investor institusi memantau area diskon Big Banks (BBCA 5.900, BBRI 2.900)', source: 'BEI Macro', pubDate: '11 Des 2026' }
       ];
       newsEl.innerHTML = items.map(n => `
         <div style="padding: 10px 0; border-bottom: 1px solid #e2e8f0;">

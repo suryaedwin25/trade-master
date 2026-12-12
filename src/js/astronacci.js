@@ -2779,14 +2779,15 @@ window.TradeMasterAstronacci = (function() {
       return cached > 0 ? cached : fallback;
     };
 
-    const btcPx = findPx('BTC', 52024);
-    const hypePx = findPx('HYPE', 62.0);
-    const taoPx = findPx('TAO', 179.0);
-    const paxgPx = findPx('PAXG', 3680);
+    const btcPx = findPx('BTC', 47450);
+    const hypePx = findPx('HYPE', 59.8);
+    const taoPx = findPx('TAO', 147.0);
+    const paxgPx = findPx('PAXG', 3704);
 
-    // BTC uses the primary Astronacci Time Support 9 Des zones when live price is in range, otherwise dynamically scales to -4.5% PRZ
-    const btcBuyTarget = (btcPx > 57800 && btcPx < 68000) ? 57300 : roundAlertPrice(btcPx * 0.955);
-    const btcBreakTarget = (btcPx >= 55000 && btcPx < 64500) ? 65400 : roundAlertPrice(btcPx * 1.055);
+    // Calibrate from live BTC Elliott Wave (W2 PRZ / W3 Breakout) whenever cached, else dynamic %
+    const btcWave = waveCache.get('BTC');
+    const btcBuyTarget = btcWave ? roundAlertPrice(btcWave.buyZoneHigh) : roundAlertPrice(btcPx * 0.955);
+    const btcBreakTarget = btcWave ? roundAlertPrice(btcWave.breakoutConfirm) : roundAlertPrice(btcPx * 1.075);
     const hypeBuyTarget = roundAlertPrice(hypePx * 0.935);
     const taoBuyTarget = roundAlertPrice(taoPx * 0.93);
     const paxgBuyTarget = roundAlertPrice(paxgPx * 0.972);
@@ -2798,7 +2799,7 @@ window.TradeMasterAstronacci = (function() {
         displayName: 'BTC',
         condition: 'LTE',
         targetPrice: btcBuyTarget,
-        note: `Area Beli Utama BTC (Time Support 9 Des · ${timeTag})`,
+        note: `Area Beli PRZ Wave 2 BTC (${timeTag})`,
         coreAsset: true,
         autoCalibrated: true
       },
