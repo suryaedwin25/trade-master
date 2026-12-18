@@ -418,12 +418,13 @@ window.TradeMasterAPI = (function() {
     normalizeCryptoSymbol(symbol) {
       const upper = String(symbol || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (upper === 'GOLD' || upper === 'XAU' || upper === 'XAUUSD' || upper === 'EMAS') return 'PAXG';
+      if (upper === 'NVDA' || upper === 'NVDAX' || upper === 'WNVDAX' || upper === 'NVIDIA') return 'NVDAX';
       return upper;
     },
 
     async getCryptoTickers(forceFresh = true) {
-      const targetSymbols = ['BTC', 'ETH', 'SOL', 'BNB', 'ADA', 'XRP', 'DOGE', 'DOT', 'SUI', 'PAXG', 'HYPE', 'TAO', 'PEPE'];
-      const coreWatchlist = ['BTC', 'HYPE', 'TAO', 'PAXG'];
+      const targetSymbols = ['BTC', 'ETH', 'SOL', 'BNB', 'ADA', 'XRP', 'DOGE', 'DOT', 'SUI', 'PAXG', 'HYPE', 'NVDAX', 'PEPE'];
+      const coreWatchlist = ['BTC', 'HYPE', 'NVDAX', 'PAXG'];
 
       const fetchOKX = async () => {
         const url = 'https://www.okx.com/api/v5/market/tickers?instType=SPOT';
@@ -456,17 +457,27 @@ window.TradeMasterAPI = (function() {
 
       const fetchHyperliquid = async () => {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 3000);
+        const timer = setTimeout(() => controller.abort(), 3500);
         try {
-          const response = await fetch('https://api.hyperliquid.xyz/info', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ type: 'metaAndAssetCtxs' }),
-            signal: controller.signal
-          });
+          const [mainRes, xyzRes] = await Promise.allSettled([
+            fetch('https://api.hyperliquid.xyz/info', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ type: 'metaAndAssetCtxs' }),
+              signal: controller.signal
+            }),
+            fetch('https://api.hyperliquid.xyz/info', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ type: 'metaAndAssetCtxs', dex: 'xyz' }),
+              signal: controller.signal
+            })
+          ]);
           clearTimeout(timer);
-          if (!response.ok) throw new Error(`Hyperliquid HTTP ${response.status}`);
-          const [meta, ctxs] = await response.json();
+          if (mainRes.status !== 'fulfilled' || !mainRes.value.ok) {
+            throw new Error(`Hyperliquid HTTP ${mainRes.status === 'fulfilled' ? mainRes.value.status : 'ERR'}`);
+          }
+          const [meta, ctxs] = await mainRes.value.json();
           const universe = meta?.universe || [];
           const result = [];
           universe.forEach((u, i) => {
@@ -489,6 +500,32 @@ window.TradeMasterAPI = (function() {
               }
             }
           });
+          // Inject NVDAX from Hyperliquid HIP-3 xyz:NVDA (1:1 NVIDIA xStock / NVDA perp)
+          if (xyzRes.status === 'fulfilled' && xyzRes.value.ok) {
+            try {
+              const [xyzMeta, xyzCtxs] = await xyzRes.value.json();
+              const xyzUni = xyzMeta?.universe || [];
+              const nvdaIdx = xyzUni.findIndex(u => String(u.name || '').toUpperCase() === 'XYZ:NVDA');
+              if (nvdaIdx >= 0 && xyzCtxs[nvdaIdx]) {
+                const ctx = xyzCtxs[nvdaIdx];
+                const markPx = parseFloat(ctx.markPx || ctx.midPx || 0);
+                const prevDayPx = parseFloat(ctx.prevDayPx || markPx);
+                const change = prevDayPx > 0 ? ((markPx - prevDayPx) / prevDayPx) * 100 : 0;
+                if (markPx > 0) {
+                  result.push({
+                    symbol: 'NVDAX',
+                    pair: 'NVDAXUSDT',
+                    price: markPx,
+                    change,
+                    high: markPx * 1.02,
+                    low: markPx * 0.98,
+                    volume: parseFloat(ctx.dayNtlVlm || 0) / markPx,
+                    source: 'Hyperliquid Live'
+                  });
+                }
+              }
+            } catch (e) {}
+          }
           if (result.length === 0) throw new Error('Empty Hyperliquid response');
           result.sort((a, b) => targetSymbols.indexOf(a.symbol) - targetSymbols.indexOf(b.symbol));
           return result;
@@ -511,7 +548,7 @@ window.TradeMasterAPI = (function() {
           sui: 'SUI',
           'pax-gold': 'PAXG',
           hyperliquid: 'HYPE',
-          bittensor: 'TAO',
+          'nvidia-xstock': 'NVDAX',
           pepe: 'PEPE'
         };
         const ids = Object.keys(cgMap).join(',');
@@ -542,7 +579,7 @@ window.TradeMasterAPI = (function() {
         const have = new Set(primary.map(t => t.symbol));
         const missingCore = coreWatchlist.filter(s => !have.has(s));
 
-        // Backfill any core Price Alert asset (BTC, HYPE, TAO, PAXG) missing from primary exchange
+        // Backfill any core Price Alert asset (BTC, HYPE, NVDAX, PAXG) missing from primary exchange
         if (missingCore.length > 0) {
           const backups = await Promise.allSettled([fetchHyperliquid(), fetchOKX(), fetchCoinGecko()]);
           backups.forEach(res => {
@@ -587,7 +624,7 @@ window.TradeMasterAPI = (function() {
         } catch (cbErr) {}
 
         console.warn('All parallel non-Binance feeds failed, using offline fallback:', raceErr);
-        const fallbackMap = { BTC: 52024, ETH: 1645, SOL: 70.0, BNB: 551, ADA: 0.14, XRP: 0.94, DOGE: 0.056, DOT: 0.64, SUI: 0.65, PAXG: 3680, HYPE: 62.0, TAO: 179.0, PEPE: 0.0000033 };
+        const fallbackMap = { BTC: 45814, ETH: 1460, SOL: 57.7, BNB: 530, ADA: 0.14, XRP: 0.94, DOGE: 0.056, DOT: 0.64, SUI: 0.65, PAXG: 3655, HYPE: 66.2, NVDAX: 134.0, PEPE: 0.0000033 };
         return targetSymbols.map(s => {
           const p = fallbackMap[s] || 10;
           return {
@@ -1075,7 +1112,11 @@ window.TradeMasterAPI = (function() {
 
     // 3. Crypto API - Historical Candlestick Data (100% Non-Binance Parallel Race: Hyperliquid ~174ms + OKX ~180ms + Coinbase)
     async getCryptoChartData(symbol, interval = '1d', limit = 150) {
-      const cleanSym = (symbol.toUpperCase() === 'GOLD' || symbol.toUpperCase() === 'XAU') ? 'PAXG' : symbol.toUpperCase();
+      const upperSym = String(symbol || '').toUpperCase();
+      const cleanSym = (upperSym === 'GOLD' || upperSym === 'XAU') ? 'PAXG'
+        : (upperSym === 'NVDA' || upperSym === 'NVDAX' || upperSym === 'WNVDAX' || upperSym === 'NVIDIA') ? 'NVDAX'
+        : upperSym;
+      const hlCoin = cleanSym === 'NVDAX' ? 'xyz:NVDA' : cleanSym;
 
       const intervalMsMap = { '1m': 60000, '5m': 300000, '15m': 900000, '1h': 3600000, '4h': 14400000, '1d': 86400000, '1w': 604800000 };
       const stepMs = intervalMsMap[interval] || 86400000;
@@ -1084,14 +1125,14 @@ window.TradeMasterAPI = (function() {
         const hlInterval = ['1m', '5m', '15m', '1h', '4h', '1d', '1w'].includes(interval) ? interval : '1d';
         const startTime = Date.now() - (stepMs * limit);
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 3000);
+        const timer = setTimeout(() => controller.abort(), 3500);
         try {
           const response = await fetch('https://api.hyperliquid.xyz/info', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               type: 'candleSnapshot',
-              req: { coin: cleanSym, interval: hlInterval, startTime }
+              req: { coin: hlCoin, interval: hlInterval, startTime }
             }),
             signal: controller.signal
           });
@@ -1158,7 +1199,7 @@ window.TradeMasterAPI = (function() {
       console.warn(`All crypto APIs failed/blocked for ${symbol}. Generating synthetic candle dataset.`);
       const nowSec = Math.floor(Date.now() / 1000);
       const step = interval === '1d' ? 86400 : 3600;
-      let basePrice = symbol === 'BTC' ? 52024 : (cleanSym === 'PAXG' || symbol === 'GOLD' || symbol === 'XAU') ? 3680 : symbol === 'ETH' ? 1645 : symbol === 'SOL' ? 70.0 : symbol === 'HYPE' ? 62.0 : symbol === 'TAO' ? 179.0 : symbol === 'BNB' ? 551 : 2.5;
+      let basePrice = cleanSym === 'BTC' ? 45814 : cleanSym === 'PAXG' ? 3655 : cleanSym === 'ETH' ? 1460 : cleanSym === 'SOL' ? 57.7 : cleanSym === 'HYPE' ? 66.2 : cleanSym === 'NVDAX' ? 134.0 : cleanSym === 'BNB' ? 530 : 2.5;
       const synth = [];
       for (let i = limit; i >= 0; i--) {
         const time = nowSec - (i * step);
@@ -1177,8 +1218,36 @@ window.TradeMasterAPI = (function() {
 
     // 3b. Crypto API - Fetch single live ticker price with 100% Non-Binance failover
     async getCryptoLiveTicker(symbol, exchange = 'OKX') {
-      const cleanSym = (symbol.toUpperCase() === 'GOLD' || symbol.toUpperCase() === 'XAU') ? 'PAXG' : symbol.toUpperCase();
+      const upper = String(symbol || '').toUpperCase();
+      const cleanSym = (upper === 'GOLD' || upper === 'XAU') ? 'PAXG'
+        : (upper === 'NVDA' || upper === 'NVDAX' || upper === 'WNVDAX' || upper === 'NVIDIA') ? 'NVDAX'
+        : upper;
       const pair = cleanSym + 'USDT';
+
+      if (cleanSym === 'NVDAX') {
+        try {
+          const res = await fetch('https://api.hyperliquid.xyz/info', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'metaAndAssetCtxs', dex: 'xyz' })
+          });
+          if (res.ok) {
+            const [xyzMeta, xyzCtxs] = await res.json();
+            const idx = (xyzMeta?.universe || []).findIndex(u => String(u.name || '').toUpperCase() === 'XYZ:NVDA');
+            if (idx >= 0 && xyzCtxs[idx]) {
+              const last = parseFloat(xyzCtxs[idx].markPx || xyzCtxs[idx].midPx || 0);
+              const prev = parseFloat(xyzCtxs[idx].prevDayPx || last);
+              if (last > 0) return { price: last, change: prev > 0 ? ((last - prev) / prev) * 100 : 0 };
+            }
+          }
+        } catch (e) {}
+        try {
+          const cg = await fetchJSON('https://api.coingecko.com/api/v3/simple/price?ids=nvidia-xstock&vs_currencies=usd&include_24hr_change=true', false, true, 3000);
+          if (cg?.['nvidia-xstock']?.usd) {
+            return { price: parseFloat(cg['nvidia-xstock'].usd), change: parseFloat(cg['nvidia-xstock'].usd_24h_change || 0) };
+          }
+        } catch (e) {}
+      }
 
       const tryOKX = async () => {
         const url = `https://www.okx.com/api/v5/market/ticker?instId=${cleanSym}-USDT`;
@@ -1493,7 +1562,7 @@ window.TradeMasterAPI = (function() {
       ];
     },
 
-    // 5b. 7-Day Relative Strength Comparison across 4 Core Assets (BTC, HYPE, TAO, Gold/PAXG)
+    // 5b. 7-Day Relative Strength Comparison across 4 Core Assets (BTC, HYPE, NVDAX, Gold/PAXG)
     async getCore4RelativeStrength7D(forceFresh = false) {
       const CACHE_TTL_MS = 2 * 60 * 1000;
       if (!forceFresh && this._core4RsCache && (Date.now() - this._core4RsCache.ts) < CACHE_TTL_MS) {
@@ -1503,7 +1572,7 @@ window.TradeMasterAPI = (function() {
       const CORE_META = [
         { sym: 'BTC', shortLabel: 'BTC', label: 'Bitcoin', icon: '₿', sector: 'Anchor Layer-1', cgId: 'bitcoin', accent: '#4f46e5', bg: '#eef2ff' },
         { sym: 'HYPE', shortLabel: 'HYPE', label: 'Hyperliquid', icon: '⚡', sector: 'Perp DEX', cgId: 'hyperliquid', accent: '#0284c7', bg: '#f0f9ff' },
-        { sym: 'TAO', shortLabel: 'TAO', label: 'Bittensor', icon: '🧠', sector: 'AI Subnet', cgId: 'bittensor', accent: '#7c3aed', bg: '#f5f3ff' },
+        { sym: 'NVDAX', shortLabel: 'NVDAX', label: 'NVIDIA xStock', icon: '🟢', sector: 'AI Stock Token', cgId: 'nvidia-xstock', accent: '#16a34a', bg: '#f0fdf4' },
         { sym: 'PAXG', shortLabel: 'Gold', label: 'Gold (PAXG)', icon: '🥇', sector: 'Safe-Haven Emas', cgId: 'pax-gold', accent: '#b45309', bg: '#fffbeb' }
       ];
 

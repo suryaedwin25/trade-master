@@ -152,6 +152,23 @@ def fetch_live_prices_non_binance():
     except Exception:
         pass
 
+    # 2b. Hyperliquid HIP-3 xyz dex supplement (NVDAX -> xyz:NVDA)
+    try:
+        req = urllib.request.Request(
+            "https://api.hyperliquid.xyz/info",
+            data=json.dumps({"type": "allMids", "dex": "xyz"}).encode("utf-8"),
+            method="POST",
+            headers={"Content-Type": "application/json", "User-Agent": "TradeMaster-Bridge"},
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            xyz_mids = json.loads(resp.read().decode("utf-8"))
+        if isinstance(xyz_mids, dict):
+            nvda_px = float(xyz_mids.get("xyz:NVDA") or 0)
+            if nvda_px > 0:
+                prices["NVDAX"] = nvda_px
+    except Exception:
+        pass
+
     return prices
 
 

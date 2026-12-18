@@ -286,7 +286,7 @@ window.TradeMasterMacroNews = (function() {
     const isBtcEtf = /(etf|blackrock|ibit|fidelity|fbtc|grayscale|bitcoin|btc|halving|microstrategy|strategy|treasury|institutional)/.test(text);
     const isMacro = /(fed|fomc|powell|cpi|pce|inflation|inflasi|rate|dxy|dollar|yield|treasury|nfp|payroll|m2|liquidity|recession|tariff|geopolit|war|oil|gold|ecb|boj|pboc|gdp|sec|congress|regulation)/.test(text);
     const isAltDefi = /(ethereum|eth|solana|sol|defi|layer-2|l2|arbitrum|base|dex|tvl|staking|altcoin|xrp|sui|avax|meme|stablecoin|nft|web3|ai token)/.test(text);
-    const isWatchlistCore = /(bitcoin|\bbtc\b|hyperliquid|\bhype\b|bittensor|\btao\b|\bgold\b|\bpaxg\b|\bxaut\b|\bemas\b|\bihsg\b|\bbbca\b|\bbbri\b|\bbmri\b)/.test(text);
+    const isWatchlistCore = /(bitcoin|\bbtc\b|hyperliquid|\bhype\b|nvidia|\bnvdax\b|\bnvda\b|\bgold\b|\bpaxg\b|\bxaut\b|\bemas\b|\bihsg\b|\bbbca\b|\bbbri\b|\bbmri\b)/.test(text);
 
     const bullHits = (text.match(/(inflow|surge|rally|bull|soar|approve|approval|cut|easing|expansion|adopt|accumulat|record high|ath|breakout|positive|lift|boost|rebound|institutional|clarity|framework|staking|grow|gain|peak)/g) || []).length;
     const bearHits = (text.match(/(outflow|crash|plunge|dump|bear|hack|exploit|ban|lawsuit|sue|hawkish|hike|recession|liquidat|selloff|sell-off|drop|fall|fear|slump|tariff|sanction|crackdown|warning|risk)/g) || []).length;
@@ -776,7 +776,7 @@ window.TradeMasterMacroNews = (function() {
       const placeholders = [
         { sym: 'BTC', icon: '₿', label: 'BTC' },
         { sym: 'HYPE', icon: '⚡', label: 'HYPE' },
-        { sym: 'TAO', icon: '🧠', label: 'TAO' },
+        { sym: 'NVDAX', icon: '🟢', label: 'NVDAX' },
         { sym: 'PAXG', icon: '🥇', label: 'Gold' }
       ];
       el.innerHTML = `
@@ -824,7 +824,7 @@ window.TradeMasterMacroNews = (function() {
               </span>
             </div>
             <p class="tm-rs-sub">
-              Perbandingan kinerja 7 hari antar <b>BTC, HYPE, TAO &amp; Gold (PAXG)</b> untuk melihat pemimpin tren minggu ini.
+              Perbandingan kinerja 7 hari antar <b>BTC, HYPE, NVDAX &amp; Gold (PAXG)</b> untuk melihat pemimpin tren minggu ini.
             </p>
           </div>
           <div class="tm-rs-controls">

@@ -29,7 +29,7 @@ window.TradeMasterAstronacci = (function() {
   const WAVE_STUDIO_ASSETS = [
     { symbol: 'BTC', label: '₿ BTC' },
     { symbol: 'HYPE', label: '⚡ HYPE' },
-    { symbol: 'TAO', label: '🧠 TAO' },
+    { symbol: 'NVDAX', label: '🟢 NVDAX' },
     { symbol: 'PAXG', label: '🥇 Gold' },
     { symbol: 'ETH', label: 'Ξ ETH' },
     { symbol: 'SOL', label: '◎ SOL' },
@@ -43,7 +43,7 @@ window.TradeMasterAstronacci = (function() {
   let astroSearch = '';
   let astroDisplayLimit = INITIAL_ASTRO_BATCH;
   let astroTableObserver = null;
-  const ASTRO_MAJOR_SET = new Set(['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'ADA', 'AVAX', 'DOT', 'LINK', 'SUI', 'TON', 'PAXG', 'XAUT', 'HYPE', 'TAO']);
+  const ASTRO_MAJOR_SET = new Set(['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'ADA', 'AVAX', 'DOT', 'LINK', 'SUI', 'TON', 'PAXG', 'XAUT', 'HYPE', 'NVDAX']);
 
   function formatPrice(val) {
     if (!isFinite(val) || val <= 0) return '0';
@@ -1077,7 +1077,7 @@ window.TradeMasterAstronacci = (function() {
   }
 
   async function hydrateCoreWatchlistWaves() {
-    const syms = ['BTC', 'HYPE', 'TAO', 'PAXG', 'ETH', 'SOL', 'VVV'];
+    const syms = ['BTC', 'HYPE', 'NVDAX', 'PAXG', 'ETH', 'SOL', 'VVV'];
     await Promise.allSettled(syms.map(async (sym) => {
       if (waveCache.has(sym) && (Date.now() - waveCache.get(sym).computedAt) < 180000) return;
       try {
@@ -2403,7 +2403,7 @@ window.TradeMasterAstronacci = (function() {
     });
     // Fallback quick snapshot from DOM sidebar watchlist if API not yet fetched
     if (Object.keys(cryptoPriceMap).length === 0) {
-      const domMap = { BTC: 'sidebar-watch-btc', ETH: 'sidebar-watch-eth', SOL: 'sidebar-watch-sol', HYPE: 'sidebar-watch-hype', TAO: 'sidebar-watch-tao', PAXG: 'sidebar-watch-paxg' };
+      const domMap = { BTC: 'sidebar-watch-btc', ETH: 'sidebar-watch-eth', SOL: 'sidebar-watch-sol', HYPE: 'sidebar-watch-hype', NVDAX: 'sidebar-watch-nvdax', PAXG: 'sidebar-watch-paxg' };
       Object.entries(domMap).forEach(([sym, elId]) => {
         const txt = document.getElementById(elId)?.textContent || '';
         const m = txt.match(/\$([0-9,]+(?:\.[0-9]+)?)/);
@@ -2493,7 +2493,7 @@ window.TradeMasterAstronacci = (function() {
       : [
           { t: 'CRYPTO', s: 'BTC', lbl: '₿ BTC' },
           { t: 'CRYPTO', s: 'HYPE', lbl: '⚡ HYPE' },
-          { t: 'CRYPTO', s: 'TAO', lbl: '🧠 TAO' },
+          { t: 'CRYPTO', s: 'NVDAX', lbl: '🟢 NVDAX' },
           { t: 'CRYPTO', s: 'PAXG', lbl: '🥇 Gold' },
           { t: 'IDX', s: 'BBCA', lbl: '🇮🇩 BBCA' },
           { t: 'IDX', s: 'BBRI', lbl: '🇮🇩 BBRI' }
@@ -2779,17 +2779,17 @@ window.TradeMasterAstronacci = (function() {
       return cached > 0 ? cached : fallback;
     };
 
-    const btcPx = findPx('BTC', 47450);
-    const hypePx = findPx('HYPE', 59.8);
-    const taoPx = findPx('TAO', 147.0);
-    const paxgPx = findPx('PAXG', 3704);
+    const btcPx = findPx('BTC', 45814);
+    const hypePx = findPx('HYPE', 66.2);
+    const nvdaxPx = findPx('NVDAX', 134.0);
+    const paxgPx = findPx('PAXG', 3655);
 
     // Calibrate from live BTC Elliott Wave (W2 PRZ / W3 Breakout) whenever cached, else dynamic %
     const btcWave = waveCache.get('BTC');
     const btcBuyTarget = btcWave ? roundAlertPrice(btcWave.buyZoneHigh) : roundAlertPrice(btcPx * 0.955);
     const btcBreakTarget = btcWave ? roundAlertPrice(btcWave.breakoutConfirm) : roundAlertPrice(btcPx * 1.075);
     const hypeBuyTarget = roundAlertPrice(hypePx * 0.935);
-    const taoBuyTarget = roundAlertPrice(taoPx * 0.93);
+    const nvdaxBuyTarget = roundAlertPrice(nvdaxPx * 0.93);
     const paxgBuyTarget = roundAlertPrice(paxgPx * 0.972);
 
     return [
@@ -2824,12 +2824,12 @@ window.TradeMasterAstronacci = (function() {
         autoCalibrated: true
       },
       {
-        id: 'core-tao-buy',
-        symbol: 'TAO',
-        displayName: 'TAO',
+        id: 'core-nvdax-buy',
+        symbol: 'NVDAX',
+        displayName: 'NVDAX',
         condition: 'LTE',
-        targetPrice: taoBuyTarget,
-        note: `Area Akumulasi Subnet AI TAO (-7% dari spot · ${timeTag})`,
+        targetPrice: nvdaxBuyTarget,
+        note: `Area Akumulasi AI Stock Token NVDAX (-7% dari spot · ${timeTag})`,
         coreAsset: true,
         autoCalibrated: true
       },

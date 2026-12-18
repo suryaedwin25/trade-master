@@ -241,7 +241,7 @@ window.TradeMasterWhaleRadar = (function() {
 
     const qualified = whales.filter(w => (w.profitUsd || 0) >= 500000 && (w.winRate || 0) >= 90.0);
     let displayed = qualified;
-    if (currentFilter === 'WATCHLIST') displayed = qualified.filter(w => ['BTC', 'HYPE', 'TAO', 'PAXG'].includes((w.token || '').toUpperCase()));
+    if (currentFilter === 'WATCHLIST') displayed = qualified.filter(w => ['BTC', 'HYPE', 'NVDAX', 'PAXG'].includes((w.token || '').toUpperCase()));
     else if (currentFilter === 'BTC') displayed = qualified.filter(w => w.token === 'BTC');
     else if (currentFilter === 'ETH') displayed = qualified.filter(w => w.token === 'ETH');
     else if (currentFilter === 'SOL') displayed = qualified.filter(w => w.token === 'SOL');

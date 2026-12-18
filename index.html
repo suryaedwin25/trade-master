@@ -25,7 +25,7 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
   
   <!-- Global Custom Stylesheets -->
-  <link rel="stylesheet" href="src/styles/main.css?v=10.37">
+  <link rel="stylesheet" href="src/styles/main.css?v=10.38">
 </head>
 <body>
   <div class="app-container">
@@ -91,8 +91,8 @@
             <span id="sidebar-watch-hype" style="color: #0284c7; font-weight: 800; font-variant-numeric: tabular-nums;">Loading...</span>
           </div>
           <div class="tm-sidebar-watch-row" onclick="navigateTo('contrarian')" title="Buka Crypto Analysis">
-            <span style="font-weight: 700;">TAO / USDT</span>
-            <span id="sidebar-watch-tao" style="color: #7c3aed; font-weight: 800; font-variant-numeric: tabular-nums;">Loading...</span>
+            <span style="font-weight: 700;">NVDAX / USDT</span>
+            <span id="sidebar-watch-nvdax" style="color: #16a34a; font-weight: 800; font-variant-numeric: tabular-nums;">Loading...</span>
           </div>
           <div class="tm-sidebar-watch-row" onclick="navigateTo('contrarian')" title="Buka Crypto Analysis">
             <span style="font-weight: 700;">GOLD (PAXG)</span>
@@ -248,7 +248,7 @@
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
                   <div style="display: flex; gap: 6px; flex-wrap: wrap;" id="whale-filter-tabs">
                     <button class="whale-filter-tab active" onclick="TradeMasterWhaleRadar.filterWhales('ALL')">Semua (8)</button>
-                    <button class="whale-filter-tab" onclick="TradeMasterWhaleRadar.filterWhales('WATCHLIST')">⭐ Watchlist (BTC/HYPE/TAO)</button>
+                    <button class="whale-filter-tab" onclick="TradeMasterWhaleRadar.filterWhales('WATCHLIST')">⭐ Watchlist (BTC/HYPE/NVDAX)</button>
                     <button class="whale-filter-tab" onclick="TradeMasterWhaleRadar.filterWhales('BTC')">BTC Whales</button>
                     <button class="whale-filter-tab" onclick="TradeMasterWhaleRadar.filterWhales('ETH')">ETH Whales</button>
                     <button class="whale-filter-tab" onclick="TradeMasterWhaleRadar.filterWhales('SOL')">Solana Whales</button>
@@ -362,7 +362,7 @@
                   <option value="PAXG">🥇 PAXG (Gold)</option>
                   <option value="SOL">SOL (Solana)</option>
                   <option value="HYPE">HYPE (Hyperliquid)</option>
-                  <option value="TAO">TAO (Bittensor)</option>
+                  <option value="NVDAX">🟢 NVDAX (NVIDIA xStock)</option>
                   <option value="ETH">ETH (Ethereum)</option>
                   <option value="ZEC">ZEC (Zcash)</option>
                   <option value="ZEN">ZEN (Horizen)</option>
@@ -1202,7 +1202,7 @@
               <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
                 <div>
                   <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 8px;">
-                    <span>🔔</span> Price Alert Otomatis (BTC, HYPE, TAO &amp; Gold)
+                    <span>🔔</span> Price Alert Otomatis (BTC, HYPE, NVDAX &amp; Gold)
                   </h3>
                   <p style="font-size: 0.74rem; color: var(--text-muted); margin: 4px 0 0 0;">
                     Pantau harga live OKX/Hyperliquid tiap 15 detik &amp; kirim notif Telegram otomatis saat menyentuh area beli — tanpa buka chart terus-menerus.
@@ -1215,7 +1215,7 @@
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #f8fafc; border: 1px solid #e2e8f0; padding: 10px 12px; border-radius: 10px; margin-bottom: 12px;">
                 <div>
                   <div style="font-size: 0.78rem; font-weight: 800; color: #0f172a;">🤖 Auto-Alert Area Beli 4 Aset Inti</div>
-                  <div style="font-size: 0.69rem; color: #64748b;">Otomatis pasang &amp; pantau target BTC, HYPE, TAO &amp; Gold (PAXG)</div>
+                  <div style="font-size: 0.69rem; color: #64748b;">Otomatis pasang &amp; pantau target BTC, HYPE, NVDAX &amp; Gold (PAXG)</div>
                 </div>
                 <label style="position: relative; display: inline-block; width: 44px; height: 24px; cursor: pointer; flex-shrink: 0;">
                   <input type="checkbox" id="pa-auto-core4-toggle" checked onchange="TradeMasterAlerts.toggleAutoCore4(this.checked)" style="opacity: 0; width: 0; height: 0;">
@@ -1223,7 +1223,7 @@
                 </label>
               </div>
 
-              <!-- Live 4-Asset Watchlist Grid (BTC, HYPE, TAO, Gold/PAXG) -->
+              <!-- Live 4-Asset Watchlist Grid (BTC, HYPE, NVDAX, Gold/PAXG) -->
               <div id="price-alert-core4-grid" class="tm-core4-grid">
                 <!-- Hydrated by TradeMasterAlerts -->
               </div>
@@ -1232,7 +1232,7 @@
               <div class="tm-symbol-chips" aria-label="Pilih Cepat Aset">
                 <button type="button" class="tm-symbol-chip active" onclick="TradeMasterAlerts.pickFormSymbol('BTC', this)">₿ BTC</button>
                 <button type="button" class="tm-symbol-chip" onclick="TradeMasterAlerts.pickFormSymbol('HYPE', this)">⚡ HYPE</button>
-                <button type="button" class="tm-symbol-chip" onclick="TradeMasterAlerts.pickFormSymbol('TAO', this)">🧠 TAO</button>
+                <button type="button" class="tm-symbol-chip" onclick="TradeMasterAlerts.pickFormSymbol('NVDAX', this)">🟢 NVDAX</button>
                 <button type="button" class="tm-symbol-chip" onclick="TradeMasterAlerts.pickFormSymbol('PAXG', this)">🥇 Gold (PAXG)</button>
                 <button type="button" class="tm-symbol-chip" onclick="TradeMasterAlerts.pickFormSymbol('ETH', this)">ETH</button>
                 <button type="button" class="tm-symbol-chip" onclick="TradeMasterAlerts.pickFormSymbol('SOL', this)">SOL</button>
@@ -1255,7 +1255,7 @@
 
               <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
                 <button type="button" onclick="TradeMasterAlerts.loadPresetAlerts(true)" class="tm-pill-btn" style="font-size: 0.73rem; height: 32px; background: #eef2ff; border-color: #c7d2fe; color: #4338ca;">
-                  ✨ Kalibrasi Area Beli Live (BTC, HYPE, TAO, Gold)
+                  ✨ Kalibrasi Area Beli Live (BTC, HYPE, NVDAX, Gold)
                 </button>
                 <button type="button" onclick="TradeMasterAlerts.sendAlertSummaryToTelegram()" class="tm-pill-btn" style="font-size: 0.73rem; height: 32px; background: #f0f9ff; border-color: #bae6fd; color: #0369a1;">
                   ✈️ Kirim Status 4 Aset ke Telegram
@@ -1409,7 +1409,7 @@
             </div>
           </details>
 
-          <!-- 7-Day Relative Strength Comparison (4 Core Assets: BTC, HYPE, TAO, Gold/PAXG) -->
+          <!-- 7-Day Relative Strength Comparison (4 Core Assets: BTC, HYPE, NVDAX, Gold/PAXG) -->
           <div id="contrarian-core4-rs" style="margin-bottom: 18px;"></div>
 
           <!-- Module 1: Harmonic PRZ & Contrarian Reversal Scanner -->
@@ -1837,7 +1837,7 @@
 
             <!-- Live Search & Category Filter Bar -->
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
-              <input type="text" id="astro-search-input" class="tm-search-input" placeholder="🔍 Cari koin apa saja (BTC, ETH, SOL, PEPE, XRP, AVAX, TAO...)" oninput="TradeMasterAstronacci.setSearch(this.value)">
+              <input type="text" id="astro-search-input" class="tm-search-input" placeholder="🔍 Cari koin apa saja (BTC, ETH, SOL, HYPE, NVDAX, PEPE, XRP, AVAX...)" oninput="TradeMasterAstronacci.setSearch(this.value)">
               <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                 <button type="button" class="astro-filter-btn" onclick="TradeMasterAstronacci.setFilter('ALL', this)" style="padding: 6px 12px; border-radius: 8px; border: 1px solid var(--primary); background: var(--primary); color: #ffffff; font-size: 0.74rem; font-weight: 700; cursor: pointer;">Semua</button>
                 <button type="button" class="astro-filter-btn" onclick="TradeMasterAstronacci.setFilter('BUY', this)" style="padding: 6px 12px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f1f5f9; color: #475569; font-size: 0.74rem; font-weight: 700; cursor: pointer;">🟢 Buy Window</button>
@@ -2172,7 +2172,7 @@
             <!-- Hydrated by src/js/macro-news.js -->
           </div>
 
-          <!-- Section A2: 7-Day Relative Strength Comparison (4 Core Assets: BTC, HYPE, TAO, Gold/PAXG) -->
+          <!-- Section A2: 7-Day Relative Strength Comparison (4 Core Assets: BTC, HYPE, NVDAX, Gold/PAXG) -->
           <div id="macro-news-core4-rs" style="margin-bottom: 20px;">
             <!-- Hydrated by src/js/macro-news.js -->
           </div>
@@ -2680,13 +2680,13 @@
   </nav>
 
   <!-- Critical Boot Scripts Only (Non-Blocking defer; heavy charts & modules lazy-loaded on tab visit) -->
-  <script src="src/js/api.js?v=10.37" defer></script>
-  <script src="src/js/macro-news.js?v=10.37" defer></script>
+  <script src="src/js/api.js?v=10.38" defer></script>
+  <script src="src/js/macro-news.js?v=10.38" defer></script>
 
   <!-- Self-Contained Inline Telegram Controller, Lazy Module Loader & Bulletproof Navigator -->
   <script>
     (function() {
-      const TM_CACHE_VERSION = '10.36';
+      const TM_CACHE_VERSION = '10.38';
       window.TM_CACHE_VERSION = TM_CACHE_VERSION;
       const TM_BOOT_T0 = performance.now();
       window.__tmBootMetrics = {
@@ -3350,13 +3350,14 @@
       // Smart Price Alert Watcher & 1-Click PC<->HP Sync Engine (v10.6 Auto 4-Asset Watchlist)
       const STORAGE_ALERTS_KEY = 'trademaster_price_alerts_v1';
       const STORAGE_AUTO_CORE4_KEY = 'trademaster_core4_auto_alert_v1';
-      const STORAGE_CORE4_CALIB_KEY = 'trademaster_core4_calibrated_v1';
+      const STORAGE_CORE4_CALIB_KEY = 'trademaster_core4_calibrated_v2_nvdax';
       let lastPriceSnapshot = {};
       let lastTickersList = [];
 
       function normalizeAlertSymbol(symbol) {
         const clean = String(symbol || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
         if (clean === 'GOLD' || clean === 'XAU' || clean === 'XAUUSD' || clean === 'EMAS') return 'PAXG';
+        if (clean === 'NVDA' || clean === 'NVDAX' || clean === 'WNVDAX' || clean === 'NVIDIA') return 'NVDAX';
         return clean;
       }
 
@@ -3437,7 +3438,7 @@
           ETH: 'sidebar-watch-eth',
           SOL: 'sidebar-watch-sol',
           HYPE: 'sidebar-watch-hype',
-          TAO: 'sidebar-watch-tao',
+          NVDAX: 'sidebar-watch-nvdax',
           PAXG: 'sidebar-watch-paxg'
         };
         Object.entries(map).forEach(([sym, elId]) => {
@@ -3455,10 +3456,10 @@
           return window.TradeMasterAstronacci.getCoreWatchlistAlertPresets(tickers);
         }
         return [
-          { id: 'core-btc-buy', symbol: 'BTC', displayName: 'BTC', condition: 'LTE', targetPrice: 57300, note: 'Area Beli Utama (Time Support 9 Des)', coreAsset: true, autoCalibrated: true },
-          { id: 'core-btc-breakout', symbol: 'BTC', displayName: 'BTC', condition: 'GTE', targetPrice: 65400, note: 'Konfirmasi Breakout Tren Naik', coreAsset: true, autoCalibrated: true },
-          { id: 'core-hype-buy', symbol: 'HYPE', displayName: 'HYPE', condition: 'LTE', targetPrice: 58.0, note: 'Pullback Support Katalis ETF', coreAsset: true, autoCalibrated: true },
-          { id: 'core-tao-buy', symbol: 'TAO', displayName: 'TAO', condition: 'LTE', targetPrice: 170.0, note: 'Zona Akumulasi Subnet AI', coreAsset: true, autoCalibrated: true },
+          { id: 'core-btc-buy', symbol: 'BTC', displayName: 'BTC', condition: 'LTE', targetPrice: 43800, note: 'Area Beli Wave 2 PRZ BTC', coreAsset: true, autoCalibrated: true },
+          { id: 'core-btc-breakout', symbol: 'BTC', displayName: 'BTC', condition: 'GTE', targetPrice: 51300, note: 'Konfirmasi Breakout Wave 3 BTC', coreAsset: true, autoCalibrated: true },
+          { id: 'core-hype-buy', symbol: 'HYPE', displayName: 'HYPE', condition: 'LTE', targetPrice: 61.5, note: 'Pullback Support HYPE (MA20)', coreAsset: true, autoCalibrated: true },
+          { id: 'core-nvdax-buy', symbol: 'NVDAX', displayName: 'NVDAX', condition: 'LTE', targetPrice: 124.5, note: 'Zona Akumulasi AI Stock Token NVDAX', coreAsset: true, autoCalibrated: true },
           { id: 'core-paxg-buy', symbol: 'PAXG', displayName: 'Gold (PAXG)', condition: 'LTE', targetPrice: 3550, note: 'Area Diskon Emas / Hedge Gold', coreAsset: true, autoCalibrated: true }
         ];
       }
@@ -3507,7 +3508,7 @@
         const coreMeta = [
           { sym: 'BTC', label: '₿ BTC', accent: '#4f46e5' },
           { sym: 'HYPE', label: '⚡ HYPE', accent: '#0284c7' },
-          { sym: 'TAO', label: '🧠 TAO', accent: '#7c3aed' },
+          { sym: 'NVDAX', label: '🟢 NVDAX', accent: '#16a34a' },
           { sym: 'PAXG', label: '🥇 Gold', accent: '#b45309' }
         ];
         gridEl.innerHTML = coreMeta.map(m => {
@@ -3551,7 +3552,7 @@
 
         if (!listEl) return;
         if (alerts.length === 0) {
-          listEl.innerHTML = `<div style="padding: 18px 12px; text-align: center; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; font-size: 0.78rem; color: #64748b;">Belum ada Price Alert. Klik <b>✨ Kalibrasi Area Beli Live (BTC, HYPE, TAO, Gold)</b> di atas atau tambah target manual!</div>`;
+          listEl.innerHTML = `<div style="padding: 18px 12px; text-align: center; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; font-size: 0.78rem; color: #64748b;">Belum ada Price Alert. Klik <b>✨ Kalibrasi Area Beli Live (BTC, HYPE, NVDAX, Gold)</b> di atas atau tambah target manual!</div>`;
           return;
         }
         listEl.innerHTML = alerts.map(a => {
@@ -3848,7 +3849,7 @@
           if (enabled) {
             ensureCore4AutoAlerts(lastTickersList, false);
             renderAlertsUI();
-            showToast('🤖 Auto-Alert Area Beli <b>BTC, HYPE, TAO &amp; Gold</b> AKTIF!');
+            showToast('🤖 Auto-Alert Area Beli <b>BTC, HYPE, NVDAX &amp; Gold</b> AKTIF!');
           } else {
             showToast('⏸️ Auto-Alert 4 Aset Inti dijeda (alert manual tetap dipantau).');
           }
@@ -3889,7 +3890,7 @@
         loadPresetAlerts(forceRecalibrate = true) {
           ensureCore4AutoAlerts(lastTickersList, forceRecalibrate);
           renderAlertsUI();
-          showToast('✨ Target Area Beli otomatis <b>BTC, HYPE, TAO &amp; Gold (PAXG)</b> berhasil dikalibrasi dari harga live!');
+          showToast('✨ Target Area Beli otomatis <b>BTC, HYPE, NVDAX &amp; Gold (PAXG)</b> berhasil dikalibrasi dari harga live!');
         },
         async sendAlertSummaryToTelegram() {
           const msgEl = document.getElementById('pa-telegram-summary-msg');
@@ -3905,7 +3906,7 @@
             return;
           }
           const alerts = loadPriceAlerts();
-          const lines = ['BTC', 'HYPE', 'TAO', 'PAXG'].map(sym => {
+          const lines = ['BTC', 'HYPE', 'NVDAX', 'PAXG'].map(sym => {
             const disp = sym === 'PAXG' ? 'Gold (PAXG)' : sym;
             const live = lastPriceSnapshot[sym] || 0;
             const item = alerts.find(a => normalizeAlertSymbol(a.symbol) === sym && a.condition === 'LTE') || alerts.find(a => normalizeAlertSymbol(a.symbol) === sym);
@@ -3944,7 +3945,7 @@
               msgEl.style.background = '#ecfdf5';
               msgEl.style.border = '1px solid #a7f3d0';
               msgEl.style.color = '#065f46';
-              msgEl.innerHTML = '🎉 Berhasil! Status Price Alert BTC, HYPE, TAO &amp; Gold sudah dikirim ke Telegram Anda.';
+              msgEl.innerHTML = '🎉 Berhasil! Status Price Alert BTC, HYPE, NVDAX &amp; Gold sudah dikirim ke Telegram Anda.';
             }
           } catch (e) {
             if (msgEl) {

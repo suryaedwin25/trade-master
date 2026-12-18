@@ -38,12 +38,12 @@ window.TradeMasterWarRoom = (function() {
   let officeComms = [];
   let exploredIdeas = [];
   let showIdeasStrip = true;
-  const TM_APP_VERSION = 'v10.37';
+  const TM_APP_VERSION = 'v10.38';
   const GITHUB_REPO = 'suryaedwin25/trade-master';
   let lastGeminiError = '';
 
   const AGENT_BADGES = {
-    analyst: { code: 'AQ', shortRole: 'ANALYST', focus: 'Crypto (BTC, HYPE, TAO, Gold), IHSG/BEI & Time Support Astronacci', accent: '#10b981', ring: '#34d399' },
+    analyst: { code: 'AQ', shortRole: 'ANALYST', focus: 'Crypto (BTC, HYPE, NVDAX, Gold), IHSG/BEI & Time Support Astronacci', accent: '#10b981', ring: '#34d399' },
     pm: { code: 'VP', shortRole: 'PRODUCT PM', focus: 'Product Roadmap, Mobile UX Android, Trading Journal & Backlog', accent: '#6366f1', ring: '#818cf8' },
     engineer: { code: 'ND', shortRole: 'ENGINEER', focus: 'Non-Binance API (OKX/HL), Bridge PC 24/7, PWA Cache & Deploy', accent: '#0ea5e9', ring: '#38bdf8' }
   };
@@ -81,7 +81,7 @@ window.TradeMasterWarRoom = (function() {
       border: '#a7f3d0',
       responsibilities: [
         'Hanya meloloskan setup konfluensi tinggi (Time Support + Ephemeris + PRZ + RRR 1:10).',
-        'Memantau harga live BTC/Crypto (OKX & Hyperliquid) + IHSG (5.338) & 16 Big Caps BEI.',
+        'Memantau harga live BTC/Crypto (OKX & Hyperliquid) + NVDAX + IHSG (5.194) & 16 Big Caps BEI.',
         'Mengirim sinyal update otomatis ke Dev Room saat harga menyentuh zona beli / batas bahaya.'
       ],
       status: 'STANDBY',
@@ -155,7 +155,7 @@ window.TradeMasterWarRoom = (function() {
     ethPrice: 0,
     solPrice: 0,
     hypePrice: 0,
-    taoPrice: 0,
+    nvdaxPrice: 0,
     paxgPrice: 0,
     ihsgPrice: 5194,
     nextAspect: 'Menunggu scan Ephemeris...',
@@ -170,19 +170,19 @@ window.TradeMasterWarRoom = (function() {
     apiLatencyMs: 0,
     tickerCount: 0,
     modulesHealthy: '7/7 Modul Aktif',
-    pwaVersion: 'v10.36 (Auto-Detect Elliott Wave + Astro Time Window Sync + Mobile PRZ Card)',
+    pwaVersion: 'v10.38 (BTC/HYPE/NVDAX/Gold Watchlist + Upgraded AI Agent Capacity & Elliott Wave Sync)',
     lastDeploySync: '--:-- WIB'
   };
 
   let freshnessAudit = {
     checkedAt: '--:-- WIB',
     isChecking: false,
-    crypto: { ok: false, label: 'Mengecek OKX/HL...', detail: 'Menarik harga BTC, HYPE, TAO, Gold (PAXG), ETH, SOL' },
+    crypto: { ok: false, label: 'Mengecek OKX/HL...', detail: 'Menarik harga BTC, HYPE, NVDAX, Gold (PAXG), ETH, SOL' },
     sentiment: { ok: false, label: 'Mengecek Sentimen...', detail: 'Fear & Greed + BTC Dominance' },
     news: { ok: false, label: 'Mengecek Berita...', detail: 'Cointelegraph, CoinDesk, Blockchain.News, Decrypt' },
     idx: { ok: false, label: 'BEI Tutup 11 Des', detail: 'IHSG 5.194 · 16 Big Caps siap sync' },
     modules: { ok: true, label: '7/7 Modul + Cycle Bottom & WS Auto-Reconnect Aktif', detail: 'Cycle MVRV/Multi-Asset Auto-Recalculate · Watchlist Filter · Stress-Test RRR · 7D RS' },
-    cache: { ok: true, label: 'PWA v10.36 Auto-Update Aktif', detail: 'SW No-Store HTML + Lie-Fi Timeout & Version-Aware Auto-Activate Tanpa Hard-Refresh' }
+    cache: { ok: true, label: 'PWA v10.38 Auto-Update Aktif', detail: 'SW No-Store HTML + Lie-Fi Timeout & Version-Aware Auto-Activate Tanpa Hard-Refresh' }
   };
   let swListenerBound = false;
 
@@ -369,29 +369,29 @@ window.TradeMasterWarRoom = (function() {
         },
         {
           id: 1,
-          title: 'Daily Trading Plan & Deep Research: BTC, HYPE, TAO & Gold (08:00 WIB)',
+          title: 'Daily Trading Plan & Deep Research: BTC, HYPE, NVDAX & Gold (08:00 WIB)',
           owner: 'analyst',
           status: 'DONE',
-          completedAt: '28 Nov 2026',
-          result: 'Riset 90-candle riil OKX/Hyperliquid selesai (28 Nov 2026): BTC $59,312 (RSI 29.9 Oversold, Area Beli $59.3k/$55.7k), HYPE $62.82 (katalis ETF Franklin Templeton EZPZ 1 Des), TAO $183.56 (ekspansi 160 subnet & $70M rev), Gold/PAXG $3,649 (pantulan dari $3,426). Fokus Time Support 9 Des (New Moon).'
+          completedAt: '17 Des 2026',
+          result: 'Riset 90-candle riil Hyperliquid selesai (17 Des 2026): BTC $45,814 (Wave 2 deep retest $42,489, W0 $40,806 valid), HYPE $66.20 (+10.1% 7D leader), NVDAX $133.99 (rebound dari low $117.07), Gold/PAXG $3,655.'
         },
-        { id: 2, title: 'Kalibrasi harga IHSG (5.338) & 16 Big Caps BEI penutupan 27 Nov 2026', owner: 'analyst', status: 'DONE', result: 'Seluruh harga BEI & peta Astronacci IHSG telah dikalibrasi.' }
+        { id: 2, title: 'Kalibrasi harga IHSG (5.194) & 16 Big Caps BEI penutupan 11 Des 2026', owner: 'analyst', status: 'DONE', result: 'Seluruh harga BEI & peta Astronacci IHSG telah dikalibrasi.' }
       ];
-    } else if (!tasks.some(t => (t.title || '').includes('HYPE') && (t.title || '').includes('TAO'))) {
+    } else if (!tasks.some(t => (t.title || '').includes('HYPE') && (t.title || '').includes('NVDAX'))) {
       tasks.unshift({
         id: Date.now(),
-        title: 'Daily Trading Plan & Deep Research: BTC, HYPE, TAO & Gold (Kirim Harian ke Telegram)',
+        title: 'Daily Trading Plan & Deep Research: BTC, HYPE, NVDAX & Gold (Kirim Harian ke Telegram)',
         owner: 'analyst',
         status: 'DONE',
-        completedAt: '28 Nov 2026',
-        result: 'Riset 90-candle riil OKX/Hyperliquid selesai: BTC $59,312 · HYPE $62.82 · TAO $183.56 · Gold/PAXG $3,649. Time Support utama: 9 Des 2026.'
+        completedAt: '17 Des 2026',
+        result: 'Riset 90-candle riil Hyperliquid selesai: BTC $45,814 · HYPE $66.20 · NVDAX $133.99 · Gold/PAXG $3,655.'
       });
     } else {
-      const dailyTask = tasks.find(t => (t.title || '').includes('HYPE') && (t.title || '').includes('TAO') && !t.result);
+      const dailyTask = tasks.find(t => (t.title || '').includes('HYPE') && (t.title || '').includes('NVDAX') && !t.result);
       if (dailyTask) {
         dailyTask.status = 'DONE';
-        dailyTask.completedAt = '28 Nov 2026';
-        dailyTask.result = 'Riset 90-candle riil OKX/Hyperliquid selesai: BTC $59,312 (RSI 29.9) · HYPE $62.82 · TAO $183.56 · Gold/PAXG $3,649. Time Support utama: 9 Des 2026.';
+        dailyTask.completedAt = '17 Des 2026';
+        dailyTask.result = 'Riset 90-candle riil Hyperliquid selesai: BTC $45,814 · HYPE $66.20 · NVDAX $133.99 · Gold/PAXG $3,655.';
       }
     }
 
@@ -907,7 +907,7 @@ window.TradeMasterWarRoom = (function() {
       pushLog('analyst', `Memulai analisa detail (${triggerSource === 'auto' ? 'Auto-Check 60d' : 'Manual'}). Menarik data live OKX/Hyperliquid & mencocokkan dengan Ephemeris...`, 'DEEP SCAN', false);
 
       const t0 = performance.now();
-      let btcPrice = 0, btcChange = 0, ethPrice = 0, solPrice = 0, hypePrice = 0, taoPrice = 0, paxgPrice = 0, tickerCount = 0;
+      let btcPrice = 0, btcChange = 0, ethPrice = 0, solPrice = 0, hypePrice = 0, nvdaxPrice = 0, paxgPrice = 0, tickerCount = 0;
       let tickerSource = 'OKX/HL';
       const api = window.TradeMasterAPI || {};
 
@@ -930,20 +930,20 @@ window.TradeMasterWarRoom = (function() {
         const eth = tickers.find(t => t.symbol === 'ETH');
         const sol = tickers.find(t => t.symbol === 'SOL');
         const hype = tickers.find(t => t.symbol === 'HYPE');
-        const tao = tickers.find(t => t.symbol === 'TAO');
+        const nvdax = tickers.find(t => t.symbol === 'NVDAX');
         const paxg = tickers.find(t => t.symbol === 'PAXG');
         if (btc) { btcPrice = btc.price; btcChange = btc.change || 0; tickerSource = btc.source || tickerSource; }
         if (eth) ethPrice = eth.price;
         if (sol) solPrice = sol.price;
         if (hype) hypePrice = hype.price;
-        if (tao) taoPrice = tao.price;
+        if (nvdax) nvdaxPrice = nvdax.price;
         if (paxg) paxgPrice = paxg.price;
       }
       const latency = Math.round(performance.now() - t0);
       const idxSnap = (window.TradeMasterIDX && typeof window.TradeMasterIDX.getLiveSnapshot === 'function')
         ? window.TradeMasterIDX.getLiveSnapshot()
         : null;
-      const ihsgPrice = idxSnap ? idxSnap.ihsg.price : ((window.TradeMasterIDX && window.TradeMasterIDX.getIhsgPrice) ? window.TradeMasterIDX.getIhsgPrice() : 5338);
+      const ihsgPrice = idxSnap ? idxSnap.ihsg.price : ((window.TradeMasterIDX && window.TradeMasterIDX.getIhsgPrice) ? window.TradeMasterIDX.getIhsgPrice() : 5194);
 
       const fngVal = (fngRes.status === 'fulfilled' && fngRes.value && !isNaN(fngRes.value.value)) ? fngRes.value : null;
       const globalVal = (globalRes.status === 'fulfilled' && globalRes.value) ? globalRes.value : null;
@@ -956,7 +956,7 @@ window.TradeMasterWarRoom = (function() {
           ok: btcPrice > 0 && !String(tickerSource).toLowerCase().includes('fallback'),
           label: btcPrice > 0 ? `${tickerSource} (${latency}ms)` : 'Offline Fallback',
           detail: btcPrice > 0
-            ? `BTC ${formatUsd(btcPrice)} · HYPE $${hypePrice.toFixed(2)} · TAO $${taoPrice.toFixed(2)} · Gold $${Math.round(paxgPrice).toLocaleString('en-US')}`
+            ? `BTC ${formatUsd(btcPrice)} · HYPE $${hypePrice.toFixed(2)} · NVDAX $${nvdaxPrice.toFixed(2)} · Gold $${Math.round(paxgPrice).toLocaleString('en-US')}`
             : 'Menunggu respon OKX / Hyperliquid'
         },
         sentiment: {
@@ -1039,12 +1039,12 @@ window.TradeMasterWarRoom = (function() {
         ethPrice,
         solPrice,
         hypePrice,
-        taoPrice,
+        nvdaxPrice,
         paxgPrice,
         ihsgPrice,
         nextAspect: nextAspectText,
         btcDetail,
-        idxDetail: `IHSG di ${ihsgPrice.toLocaleString('id-ID')} (rebound dari 5.245). Fokus Big Banks diskon: BBCA Rp 6.000, BBRI Rp 3.100, BMRI Rp 4.020, BBNI Rp 3.610 menjelang Time Support 9–15 Des.`,
+        idxDetail: `IHSG di ${ihsgPrice.toLocaleString('id-ID')} (penutupan BEI 11 Des). Fokus Big Banks diskon: BBCA Rp 5.900, BBRI Rp 2.900, BMRI Rp 3.780, BBNI Rp 3.400.`,
         needsDashboardUpdate: needsUpdate,
         updateReason,
         core4Rs: core4RsVal
@@ -1239,25 +1239,25 @@ window.TradeMasterWarRoom = (function() {
   function buildDynamicFreshIdea(role, seenNormalizedList) {
     const now = new Date();
     const dateStamp = `${now.getDate()}/${now.getMonth() + 1} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    const btcStr = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : '$62k';
+    const btcStr = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : '$45.8k';
     const hypeStr = analysisReport.hypePrice > 0 ? `$${analysisReport.hypePrice.toFixed(2)}` : 'HYPE live';
-    const taoStr = analysisReport.taoPrice > 0 ? `$${analysisReport.taoPrice.toFixed(1)}` : 'TAO live';
+    const nvdaxStr = analysisReport.nvdaxPrice > 0 ? `$${analysisReport.nvdaxPrice.toFixed(2)}` : 'NVDAX live';
     const goldStr = analysisReport.paxgPrice > 0 ? formatUsd(analysisReport.paxgPrice) : 'Gold live';
-    const ihsgStr = (analysisReport.ihsgPrice || 5338).toLocaleString('id-ID');
+    const ihsgStr = (analysisReport.ihsgPrice || 5194).toLocaleString('id-ID');
 
     const expandedPool = {
       analyst: [
         { title: 'Riset korelasi BTC vs Gold (PAXG) menjelang siklus bulan baru', reason: 'Cek apakah aliran safe-haven sedang berpindah dari Emas ke BTC atau sebaliknya.' },
-        { title: 'Evaluasi divergensi RSI HYPE & TAO di timeframe 4H dan Daily', reason: 'Mencari titik entry PRZ paling presisi sebelum volatilitas sesi US.' },
+        { title: 'Evaluasi divergensi RSI HYPE & NVDAX di timeframe 4H dan Daily', reason: 'Mencari titik entry PRZ paling presisi sebelum volatilitas sesi US.' },
         { title: 'Pemetaan ulang area akumulasi Big Banks (BBCA, BBRI, BMRI) pasca IHSG ' + ihsgStr, reason: 'Menentukan urutan bank mana yang paling cepat memantul saat dana asing kembali.' },
         { title: 'Audit Funding Rate & Open Interest Whale pada HYPE dan BTC di Hyperliquid', reason: 'Mendeteksi potensi short squeeze atau long liquidation cascade lebih awal.' },
-        { title: 'Kalibrasi zona konfluensi Fibonacci 0.618–0.786 untuk TAO & Gold (PAXG)', reason: 'Menajamkan rasio RRR minimal 1:3 untuk posisi swing menengah.' },
-        { title: 'Analisa dampak rotasi BTC Dominance terhadap momentum altcoin AI (TAO)', reason: 'Menghindari fakeout altcoin saat BTC sedang menguji resistance kunci.' },
+        { title: 'Kalibrasi zona konfluensi Fibonacci 0.618–0.786 untuk NVDAX & Gold (PAXG)', reason: 'Menajamkan rasio RRR minimal 1:3 untuk posisi swing menengah.' },
+        { title: 'Analisa dampak rotasi AI & Nasdaq terhadap momentum NVDAX vs BTC', reason: 'Menghindari fakeout AI stock token saat BTC & Nasdaq sedang menguji resistance kunci.' },
         { title: 'Backtest akurasi Time Support Astronacci terhadap swing low BTC 90 hari terakhir', reason: 'Memastikan bobot sinyal planet tetap relevan di rezim likuiditas saat ini.' },
         { title: 'Pemetaan skenario hedging Gold (PAXG) saat indeks Fear & Greed masuk zona ekstrem', reason: 'Melindungi modal utama dengan alokasi defensif berbasis sentimen makro.' }
       ],
       pm: [
-        { title: 'Tambahkan mode Ringkasan Pagi 1-Layar (Morning Briefing Card) di halaman utama', reason: 'Memungkinkan user melihat bias BTC, HYPE, TAO, Gold, dan IHSG dalam 5 detik di HP.' },
+        { title: 'Tambahkan mode Ringkasan Pagi 1-Layar (Morning Briefing Card) di halaman utama', reason: 'Memungkinkan user melihat bias BTC, HYPE, NVDAX, Gold, dan IHSG dalam 5 detik di HP.' },
         { title: 'Tambahkan tag emosi trading (FOMO, Sabar, Disiplin) pada entri Trading Journal', reason: 'Membantu mengevaluasi pola psikologi mana yang paling sering menghasilkan profit.' },
         { title: 'Tambahkan perbandingan target Time Support vs tanggal gajian/rebalance bulanan', reason: 'Memudahkan penjadwalan cicilan spot BTC, PAXG & Big Banks BEI secara rutin.' }
       ],
@@ -1282,7 +1282,7 @@ window.TradeMasterWarRoom = (function() {
     const dynamicTemplates = {
       analyst: [
         { title: `Audit setup intraday BTC (${btcStr}) vs HYPE (${hypeStr}) sesi ${dateStamp}`, reason: `Membandingkan struktur support-resistance aktual BTC ${btcStr} dan momentum HYPE ${hypeStr} untuk peluang swing terdekat.` },
-        { title: `Evaluasi rotasi modal TAO (${taoStr}) & Gold (${goldStr}) — ${dateStamp}`, reason: `Mengukur apakah arus risiko sedang condong ke sektor AI (TAO) atau safe-haven (Gold ${goldStr}).` }
+        { title: `Evaluasi rotasi modal NVDAX (${nvdaxStr}) & Gold (${goldStr}) — ${dateStamp}`, reason: `Mengukur apakah arus risiko sedang condong ke AI Stock Token (NVDAX ${nvdaxStr}) atau safe-haven (Gold ${goldStr}).` }
       ],
       pm: [
         { title: `Review alur pemantauan cepat 4 aset inti (${dateStamp})`, reason: `Menyederhanakan langkah klik dari sinyal harga (${btcStr} / ${hypeStr}) menuju rencana eksekusi trading.` },
@@ -1354,11 +1354,11 @@ window.TradeMasterWarRoom = (function() {
 
           const btcStr = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'live';
           const hypeStr = analysisReport.hypePrice > 0 ? `$${analysisReport.hypePrice.toFixed(2)}` : 'live';
-          const taoStr = analysisReport.taoPrice > 0 ? `$${analysisReport.taoPrice.toFixed(2)}` : 'live';
+          const nvdaxStr = analysisReport.nvdaxPrice > 0 ? `$${analysisReport.nvdaxPrice.toFixed(2)}` : 'live';
           const goldStr = analysisReport.paxgPrice > 0 ? formatUsd(analysisReport.paxgPrice) : 'live';
 
           const prompt = `Kamu adalah tim 3 AI Employee mandiri di TradeMaster ${TM_APP_VERSION} (waktu sekarang: ${nowTimeStr()}).\n` +
-            `Snapshot harga live: BTC ${btcStr}, HYPE ${hypeStr}, TAO ${taoStr}, Gold ${goldStr}, IHSG ${(analysisReport.ihsgPrice || 5338).toLocaleString('id-ID')}.\n` +
+            `Snapshot harga live: BTC ${btcStr}, HYPE ${hypeStr}, NVDAX ${nvdaxStr}, Gold ${goldStr}, IHSG ${(analysisReport.ihsgPrice || 5194).toLocaleString('id-ID')}.\n` +
             `Sudut pandang fokus sesi ini: "${activeAngle}".\n` +
             `DAFTAR IDE/TUGAS YANG SUDAH PERNAH DIBUAT (DILARANG KERAS mengulang topik yang mirip!):\n` +
             `${avoidListForPrompt.map(x => '- ' + x).join('\n') || '- belum ada'}\n\n` +
@@ -1371,26 +1371,29 @@ window.TradeMasterWarRoom = (function() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               contents: [{ role: 'user', parts: [{ text: prompt }] }],
-              generationConfig: { temperature: 0.95, maxOutputTokens: 650 }
+              generationConfig: { temperature: 0.9, maxOutputTokens: 2048 }
             })
           });
 
           let res = await callModel(modelToUse);
-          if (!res.ok && (res.status === 404 || res.status === 400 || res.status === 429)) {
+          if (!res.ok && (res.status === 404 || res.status === 400 || res.status === 429 || res.status === 503)) {
             const discovered = await discoverAvailableGeminiModels(apiKey);
-            const alt = discovered.find(m => m !== modelToUse);
-            if (alt) {
-              modelToUse = alt;
-              saveGeminiModel(alt);
+            const fallbacks = discovered.filter(m => m !== modelToUse).slice(0, 3);
+            for (const alt of fallbacks) {
               res = await callModel(alt);
+              if (res.ok) {
+                modelToUse = alt;
+                saveGeminiModel(alt);
+                break;
+              }
             }
           }
 
           if (res.ok) {
             const data = await res.json();
-            const raw = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts)
-              ? data.candidates[0].content.parts.map(p => p.text || '').join('').trim()
-              : '';
+            const parts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+            const visibleParts = parts.filter(p => !p.thought && typeof p.text === 'string');
+            const raw = (visibleParts.length > 0 ? visibleParts : parts).map(p => p.text || '').join('').trim();
             const jsonMatch = raw.match(/\[[\s\S]*\]/);
             if (jsonMatch) {
               const parsed = JSON.parse(jsonMatch[0]);
@@ -1525,7 +1528,7 @@ window.TradeMasterWarRoom = (function() {
       const models = (data.models || [])
         .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
         .map(m => (m.name || '').replace(/^models\//, ''))
-        .filter(name => name.startsWith('gemini') && !name.includes('embedding') && !name.includes('aqa') && !name.includes('tts') && !name.includes('image'));
+        .filter(name => name.startsWith('gemini') && !/embedding|aqa|tts|image|audio|live|robotics|computer-use|veo|imagen/i.test(name));
 
       // Prefer newest fast flash models first, then pro, then any remaining gemini model
       models.sort((a, b) => {
@@ -1564,7 +1567,7 @@ window.TradeMasterWarRoom = (function() {
         const candidates = await discoverAvailableGeminiModels(clean);
         const fallbackList = candidates.length > 0
           ? candidates.slice(0, 5)
-          : ['gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.5-pro', 'gemini-1.5-flash'];
+          : ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro', 'gemini-2.0-flash'];
 
         let workingModel = '';
         let lastErr = '';
@@ -1785,7 +1788,7 @@ window.TradeMasterWarRoom = (function() {
       eth: 'ETH', ethereum: 'ETH',
       sol: 'SOL', solana: 'SOL',
       hype: 'HYPE', hyperliquid: 'HYPE',
-      tao: 'TAO', bittensor: 'TAO',
+      nvdax: 'NVDAX', nvda: 'NVDAX', nvidia: 'NVDAX', wnvdax: 'NVDAX',
       sui: 'SUI', vvv: 'VVV', bnb: 'BNB', xrp: 'XRP', ripple: 'XRP',
       cardano: 'ADA', doge: 'DOGE', dogecoin: 'DOGE',
       pepe: 'PEPE', avax: 'AVAX', chainlink: 'LINK',
@@ -1834,7 +1837,7 @@ window.TradeMasterWarRoom = (function() {
     if (!apiKey) return null;
 
     // 1. Gather live TradeMaster snapshot + deep 90D metrics for any mentioned asset
-    let liveMarketStr = `BTC ${analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'live'}, IHSG ${(analysisReport.ihsgPrice || 5338).toLocaleString('id-ID')}`;
+    let liveMarketStr = `BTC ${analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : 'live'}, IHSG ${(analysisReport.ihsgPrice || 5194).toLocaleString('id-ID')}`;
     let mentionedAssetContext = '';
     let primaryMetric = null;
 
@@ -1842,7 +1845,7 @@ window.TradeMasterWarRoom = (function() {
       if (window.TradeMasterAPI && typeof window.TradeMasterAPI.getCryptoTickers === 'function') {
         const tickers = await window.TradeMasterAPI.getCryptoTickers(false);
         if (Array.isArray(tickers) && tickers.length > 0) {
-          const watch = ['BTC', 'ETH', 'SOL', 'HYPE', 'TAO', 'PAXG', 'SUI', 'VVV'];
+          const watch = ['BTC', 'ETH', 'SOL', 'HYPE', 'NVDAX', 'PAXG', 'SUI', 'VVV'];
           const parts = watch.map(sym => {
             const t = tickers.find(x => (x.symbol || '').toUpperCase() === sym);
             if (!t || !t.price) return null;
@@ -1947,22 +1950,23 @@ ${openBacklog}${mentionedAssetContext}`;
 
       let res = await invokeGemini(modelToUse);
 
-      // If saved model expired/rate-limited/unavailable, re-discover live models and retry once!
+      // If saved model expired/rate-limited/overloaded, re-discover live models and retry up to 3 alternatives!
       if (!res.ok) {
         let firstErr = `HTTP ${res.status}`;
         try { const ej = await res.json(); if (ej?.error?.message) firstErr = `${res.status}: ${ej.error.message.slice(0, 80)}`; } catch (e) {}
         lastGeminiError = firstErr;
 
         const discovered = await discoverAvailableGeminiModels(apiKey);
-        const alt = discovered.find(m => m !== modelToUse);
-        if (alt) {
-          modelToUse = alt;
-          saveGeminiModel(alt);
+        const candidates = discovered.filter(m => m !== modelToUse).slice(0, 3);
+        for (const alt of candidates) {
           res = await invokeGemini(alt);
-          if (!res.ok) {
-            try { const ej2 = await res.json(); if (ej2?.error?.message) lastGeminiError = `${res.status}: ${ej2.error.message.slice(0, 80)}`; } catch (e) {}
-          } else {
+          if (res.ok) {
+            modelToUse = alt;
+            saveGeminiModel(alt);
             lastGeminiError = '';
+            break;
+          } else {
+            try { const ej2 = await res.json(); if (ej2?.error?.message) lastGeminiError = `${res.status}: ${ej2.error.message.slice(0, 80)}`; } catch (e) {}
           }
         }
       }
@@ -2046,9 +2050,9 @@ ${openBacklog}${mentionedAssetContext}`;
       assets: {
         btc: { price: analysisReport.btcPrice || 0, change24h: analysisReport.btcChange || 0 },
         hype: { price: analysisReport.hypePrice || 0 },
-        tao: { price: analysisReport.taoPrice || 0 },
+        nvdax: { price: analysisReport.nvdaxPrice || 0 },
         gold: { price: analysisReport.paxgPrice || 0 },
-        ihsg: { price: analysisReport.ihsgPrice || 5338 },
+        ihsg: { price: analysisReport.ihsgPrice || 5194 },
         nextAspect: analysisReport.nextAspect || ''
       }
     };
@@ -2594,7 +2598,7 @@ ${openBacklog}${mentionedAssetContext}`;
       eth: 'ETH', ethereum: 'ETH',
       sol: 'SOL', solana: 'SOL',
       hype: 'HYPE', hyperliquid: 'HYPE',
-      tao: 'TAO', bittensor: 'TAO',
+      nvdax: 'NVDAX', nvda: 'NVDAX', nvidia: 'NVDAX', wnvdax: 'NVDAX',
       sui: 'SUI', vvv: 'VVV', bnb: 'BNB', xrp: 'XRP', ripple: 'XRP',
       cardano: 'ADA', doge: 'DOGE', dogecoin: 'DOGE',
       pepe: 'PEPE', avax: 'AVAX', chainlink: 'LINK',
@@ -3264,12 +3268,12 @@ ${openBacklog}${mentionedAssetContext}`;
     const ethStr = analysisReport.ethPrice > 0 ? formatUsd(analysisReport.ethPrice) : '-';
     const solStr = analysisReport.solPrice > 0 ? formatUsd(analysisReport.solPrice) : '-';
     const hypeStr = analysisReport.hypePrice > 0 ? `$${analysisReport.hypePrice.toFixed(2)}` : '-';
-    const taoStr = analysisReport.taoPrice > 0 ? `$${analysisReport.taoPrice.toFixed(2)}` : '-';
+    const nvdaxStr = analysisReport.nvdaxPrice > 0 ? `$${analysisReport.nvdaxPrice.toFixed(2)}` : '-';
     const paxgStr = analysisReport.paxgPrice > 0 ? formatUsd(analysisReport.paxgPrice) : '-';
     const activeAlerts = (window.TradeMasterAlerts && typeof window.TradeMasterAlerts.getActiveCount === 'function')
       ? window.TradeMasterAlerts.getActiveCount()
       : 0;
-    const ihsgStr = (analysisReport.ihsgPrice || 5338).toLocaleString('id-ID');
+    const ihsgStr = (analysisReport.ihsgPrice || 5194).toLocaleString('id-ID');
 
     const msg = customNote && customNote.length > 80
       ? customNote.slice(0, 3900)
@@ -3277,14 +3281,14 @@ ${openBacklog}${mentionedAssetContext}`;
         `🕒 <i>${nowTimeStr()} · ${contextLabel}</i>\n` +
         `----------------------------------------\n` +
         `🪙 <b>CRYPTO 4 ASET INTI &amp; ASTRONACCI:</b>\n` +
-        `• BTC: <b>${btcStr}</b> (${chgStr}) | HYPE <b>${hypeStr}</b> | TAO <b>${taoStr}</b>\n` +
+        `• BTC: <b>${btcStr}</b> (${chgStr}) | HYPE <b>${hypeStr}</b> | NVDAX <b>${nvdaxStr}</b>\n` +
         `• Gold (PAXG): <b>${paxgStr}</b> | ETH ${ethStr} | SOL ${solStr}\n` +
         (analysisReport.core4Rs && analysisReport.core4Rs.leader
           ? `• 🏆 <b>Relative Strength 7H:</b> ${analysisReport.core4Rs.items.map(x => `#${x.rank} ${x.shortLabel} (${x.ret7d >= 0 ? '+' : ''}${x.ret7d.toFixed(1)}%)`).join(' · ')}\n`
           : '') +
-        `• 🔔 Price Alert Aktif: <b>${activeAlerts} Target</b> (BTC, HYPE, TAO &amp; Gold dipantau tiap 15 detik)\n` +
+        `• 🔔 Price Alert Aktif: <b>${activeAlerts} Target</b> (BTC, HYPE, NVDAX &amp; Gold dipantau tiap 15 detik)\n` +
         `• Analisa: ${analysisReport.btcDetail}\n` +
-        `• 🎯 Zona Beli Wave 2 BTC (Golden Pocket): <b>$44,700 – $47,130</b> (Invalidasi W0 &lt; $40,300)\n` +
+        `• 🎯 Zona Beli Wave 2 BTC (Deep PRZ): <b>$42,489 – $47,130</b> (Invalidasi W0 &lt; $40,806)\n` +
         `• 🚀 Konfirmasi Wave 3: Tembus &gt; $51,300 → TP Wave 3 $56.2k – $62.5k\n` +
         `• 🪐 Aspek Planet: ${analysisReport.nextAspect}\n` +
         `----------------------------------------\n` +
@@ -4015,7 +4019,7 @@ ${openBacklog}${mentionedAssetContext}`;
     }
 
     // 4. Contextual 2-way follow-up: nyangkut / cut loss / average down / hold
-    const hasExplicitTicker = /\b(btc|bitcoin|eth|ethereum|sol|solana|hype|hyperliquid|tao|bittensor|paxg|gold|emas|xau|bbca|bbri|bmri|bbni|ihsg|tlkm|asii|antm|adro|bren|ammn|icbp|indf|unvr|goto|altcoin|planet|aspek|daily|korelasi|correlation|rasio|safe.?haven)\b/i.test(q);
+    const hasExplicitTicker = /\b(btc|bitcoin|eth|ethereum|sol|solana|hype|hyperliquid|nvdax|nvda|nvidia|paxg|gold|emas|xau|bbca|bbri|bmri|bbni|ihsg|tlkm|asii|antm|adro|bren|ammn|icbp|indf|unvr|goto|altcoin|planet|aspek|daily|korelasi|correlation|rasio|safe.?haven)\b/i.test(q);
     if (/\b(nyangkut|floating|cut.?loss|cutloss|cl|average|avg|dca|hold|tahan|jual|tp)\b/i.test(q) && (!hasExplicitTicker || lastAnalystContext)) {
       const ref = lastAnalystContext && lastAnalystContext.primary ? lastAnalystContext.primary : null;
       // Extract user's mentioned entry price if any (e.g. "63k", "63000", "3500")
@@ -4074,7 +4078,7 @@ ${openBacklog}${mentionedAssetContext}`;
         tag: 'PANDANGAN MARKET',
         html: `Kalau lihat kondisi layar sekarang, BTC ada di <b>${escapeHtml(btcStr)}</b> dan jendela waktu terdekat lagi menuju <b>${escapeHtml(analysisReport.nextAspect)}</b>.<br><br>` +
           `Jujur pandangan saya: <b>jangan buru-buru kejar harga hijau</b>. Lebih enak tunggu konfirmasi di zona support/PRZ atau breakout yang jelas baru masuk bertahap.<br><br>` +
-          `Dari watchlist Bos (BTC, HYPE, TAO, Gold, atau saham BEI), mana yang lagi paling bikin gatel pengen entry? Biar kita cek level eksaknya bareng.`
+          `Dari watchlist Bos (BTC, HYPE, NVDAX, Gold, atau saham BEI), mana yang lagi paling bikin gatel pengen entry? Biar kita cek level eksaknya bareng.`
       };
     }
 
@@ -4097,7 +4101,7 @@ ${openBacklog}${mentionedAssetContext}`;
     if (!wantsFullReport) {
       return {
         tag: 'DISKUSI',
-        html: `Nangkap maksud Bos soal <i>"${escapeHtml(truncText(userText, 72))}"</i>. Supaya jawaban saya nggak ngasal atau tiba-tiba bahas koin lain, Bos lagi mau fokus bedah aset tertentu (misal <b>BTC, HYPE, TAO, Gold, atau BBCA</b>) atau lagi mau bahas strategi entry/risikonya?`
+        html: `Nangkap maksud Bos soal <i>"${escapeHtml(truncText(userText, 72))}"</i>. Supaya jawaban saya nggak ngasal atau tiba-tiba bahas koin lain, Bos lagi mau fokus bedah aset tertentu (misal <b>BTC, HYPE, NVDAX, Gold, atau BBCA</b>) atau lagi mau bahas strategi entry/risikonya?`
       };
     }
 
@@ -4112,8 +4116,8 @@ ${openBacklog}${mentionedAssetContext}`;
       const tickers = (window.TradeMasterAPI && window.TradeMasterAPI.getCryptoTickers)
         ? await window.TradeMasterAPI.getCryptoTickers(false)
         : [];
-      const foundSym = ['HYPE', 'TAO', 'PAXG', 'ETH', 'SOL', 'SUI', 'VVV', 'XRP', 'BNB', 'DOGE', 'BTC'].find(s =>
-        new RegExp(`\\b${s === 'PAXG' ? '(gold|emas|xau|paxg)' : s === 'HYPE' ? '(hype|hyperliquid)' : s === 'TAO' ? '(tao|bittensor)' : s}\\b`, 'i').test(userText)
+      const foundSym = ['HYPE', 'NVDAX', 'PAXG', 'ETH', 'SOL', 'SUI', 'VVV', 'XRP', 'BNB', 'DOGE', 'BTC'].find(s =>
+        new RegExp(`\\b${s === 'PAXG' ? '(gold|emas|xau|paxg)' : s === 'HYPE' ? '(hype|hyperliquid)' : s === 'NVDAX' ? '(nvdax|nvda|nvidia)' : s}\\b`, 'i').test(userText)
       );
       if (foundSym && Array.isArray(tickers)) {
         const tk = tickers.find(t => t.symbol === foundSym) || { symbol: foundSym, price: foundSym === 'PAXG' ? 3649 : 0, change: 0 };
@@ -4839,7 +4843,7 @@ ${openBacklog}${mentionedAssetContext}`;
         sender: 'analyst',
         tag: 'OFFICE CHAT',
         time: tNow,
-        text: `Veg, Nov — struktur BTC (${btcStr}), HYPE, TAO & Gold (PAXG) lagi konsolidasi rapi menjelang jendela Time Support Astronacci terdekat.`
+        text: `Veg, Nov — struktur BTC (${btcStr}), HYPE, NVDAX & Gold (PAXG) lagi konsolidasi rapi menjelang jendela Time Support Astronacci terdekat.`
       },
       {
         id: 'oc-seed-2',
@@ -4894,14 +4898,14 @@ ${openBacklog}${mentionedAssetContext}`;
       }
     } catch (e) {}
 
-    const ihsgStr = (analysisReport.ihsgPrice || 5338).toLocaleString('id-ID');
+    const ihsgStr = (analysisReport.ihsgPrice || 5194).toLocaleString('id-ID');
     exploredIdeas = [
       {
         id: 'idea-init-analyst',
         owner: 'analyst',
         metricTag: 'CRYPTO & IDX',
         scoreTag: 'ALPHA 94',
-        title: `Audit PRZ BTC, HYPE, TAO & Big Banks (IHSG ${ihsgStr})`,
+        title: `Audit PRZ BTC, HYPE, NVDAX & Big Banks (IHSG ${ihsgStr})`,
         reason: 'Memetakan level beli aman, Stop Loss ketat, dan RRR 1:3+ menjelang jendela Time Support Astronacci.'
       },
       {
@@ -4925,17 +4929,17 @@ ${openBacklog}${mentionedAssetContext}`;
 
   let officeBanterIdx = 0;
   function triggerOfficeDiscussion(mode = 'ambient') {
-    const btcStr = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : '$62k';
+    const btcStr = analysisReport.btcPrice > 0 ? formatUsd(analysisReport.btcPrice) : '$45.8k';
     const hypeStr = analysisReport.hypePrice > 0 ? `$${analysisReport.hypePrice.toFixed(2)}` : 'HYPE';
-    const taoStr = analysisReport.taoPrice > 0 ? `$${analysisReport.taoPrice.toFixed(1)}` : 'TAO';
+    const nvdaxStr = analysisReport.nvdaxPrice > 0 ? `$${analysisReport.nvdaxPrice.toFixed(2)}` : 'NVDAX';
     const goldStr = analysisReport.paxgPrice > 0 ? formatUsd(analysisReport.paxgPrice) : 'Gold';
-    const ihsgStr = (analysisReport.ihsgPrice || 5338).toLocaleString('id-ID');
+    const ihsgStr = (analysisReport.ihsgPrice || 5194).toLocaleString('id-ID');
     const openCount = tasks.filter(t => t.status !== 'DONE').length;
 
     const threads = [
       [
         { s: 'analyst', t: `Veg, saya lagi cek rasio BTC (${btcStr}) vs Gold (${goldStr}) — kalau safe-haven mulai muter balik ke crypto, HYPE (${hypeStr}) biasanya gerak duluan.` },
-        { s: 'pm', t: `Noted Tra. Saya pastikan highlight 4 aset inti (BTC, HYPE, TAO, Gold) selalu jadi prioritas pertama di morning briefing Bos.` }
+        { s: 'pm', t: `Noted Tra. Saya pastikan highlight 4 aset inti (BTC, HYPE, NVDAX, Gold) selalu jadi prioritas pertama di morning briefing Bos.` }
       ],
       [
         { s: 'pm', t: `Nov, cek kondisi backlog & performa PWA di HP Android dong — sekarang ada ${openCount} item aktif, aman nggak dari sisi memori?` },
@@ -4946,7 +4950,7 @@ ${openBacklog}${mentionedAssetContext}`;
         { s: 'engineer', t: `Siap Tra, data BEI & kalkulator PRZ di modul Indo Stock Analysis sudah tersinkron. Kalau Bos mau kirim ringkasannya ke Telegram tinggal 1 klik.` }
       ],
       [
-        { s: 'engineer', t: `Tra, TAO (${taoStr}) dan HYPE (${hypeStr}) lagi aktif di stream Hyperliquid — Price Watcher 24/7 siap tembak notif kalau nyentuh target.` },
+        { s: 'engineer', t: `Tra, NVDAX (${nvdaxStr}) dan HYPE (${hypeStr}) lagi aktif di stream Hyperliquid — Price Watcher 24/7 siap tembak notif kalau nyentuh target.` },
         { s: 'analyst', t: `Mantap Nov, dengan begitu Bos nggak perlu mantengin chart terus-terusan dan tetap disiplin ikut rencana RRR.` }
       ]
     ];
@@ -4986,7 +4990,7 @@ ${openBacklog}${mentionedAssetContext}`;
     // Pick best agent based on @mention or topic
     const q = text.toLowerCase();
     let responder = selectedAgent || 'pm';
-    if (/@?astra|btc|hype|tao|gold|emas|paxg|saham|ihsg|bbca|bbri|bmri|entry|sl|tp|prz|planet|astronacci|nyangkut|trading/i.test(q)) {
+    if (/@?astra|btc|hype|nvdax|nvda|nvidia|gold|emas|paxg|saham|ihsg|bbca|bbri|bmri|entry|sl|tp|prz|planet|astronacci|nyangkut|trading/i.test(q)) {
       responder = 'analyst';
     } else if (/@?nova|bug|error|api|bridge|github|cache|pwa|latensi|okx|hyperliquid|kode|code|telegram|sync/i.test(q)) {
       responder = 'engineer';
@@ -5132,9 +5136,9 @@ ${openBacklog}${mentionedAssetContext}`;
     const btcChg = analysisReport.btcChange || 0;
     const btcChgStr = `${btcChg >= 0 ? '+' : ''}${btcChg.toFixed(1)}%`;
     const hypeStr = analysisReport.hypePrice > 0 ? `HYPE $${analysisReport.hypePrice.toFixed(2)}` : 'HYPE';
-    const taoStr = analysisReport.taoPrice > 0 ? `TAO $${analysisReport.taoPrice.toFixed(0)}` : 'TAO';
+    const nvdaxStr = analysisReport.nvdaxPrice > 0 ? `NVDAX $${analysisReport.nvdaxPrice.toFixed(1)}` : 'NVDAX';
     const goldStr = analysisReport.paxgPrice > 0 ? `Gold ${formatUsd(analysisReport.paxgPrice)}` : 'Gold';
-    const ihsgDisp = (analysisReport.ihsgPrice || 5338).toLocaleString('id-ID');
+    const ihsgDisp = (analysisReport.ihsgPrice || 5194).toLocaleString('id-ID');
     const activeAlertsCount = (window.TradeMasterAlerts && typeof window.TradeMasterAlerts.getAlerts === 'function')
       ? window.TradeMasterAlerts.getAlerts().filter(a => !a.triggeredAt).length
       : 0;
@@ -5215,16 +5219,16 @@ ${openBacklog}${mentionedAssetContext}`;
             <span class="hq-kpi-pill ${btcChg >= 0 ? 'bull' : 'bear'}">${btcChgStr}</span>
           </div>
           <div class="hq-kpi-sub">${analysisReport.core4Rs && analysisReport.core4Rs.leader
-            ? `🏆 7H: ${analysisReport.core4Rs.leader.shortLabel} ${analysisReport.core4Rs.leader.ret7d >= 0 ? '+' : ''}${analysisReport.core4Rs.leader.ret7d.toFixed(1)}% · ${hypeStr} · ${taoStr}`
-            : `${hypeStr} · ${taoStr} · ${goldStr}`}</div>
+            ? `🏆 7H: ${analysisReport.core4Rs.leader.shortLabel} ${analysisReport.core4Rs.leader.ret7d >= 0 ? '+' : ''}${analysisReport.core4Rs.leader.ret7d.toFixed(1)}% · ${hypeStr} · ${nvdaxStr}`
+            : `${hypeStr} · ${nvdaxStr} · ${goldStr}`}</div>
         </div>
         <div class="hq-kpi-card">
           <div class="hq-kpi-label">IHSG &amp; Big Caps BEI</div>
           <div class="hq-kpi-main">
             <span class="hq-kpi-value">${ihsgDisp}</span>
-            <span class="hq-kpi-pill bull">+1.84%</span>
+            <span class="hq-kpi-pill bear">-3.05%</span>
           </div>
-          <div class="hq-kpi-sub">BBCA 6.000 · BBRI 3.100 · BMRI 4.020</div>
+          <div class="hq-kpi-sub">BBCA 5.900 · BBRI 2.900 · BMRI 3.780</div>
         </div>
         <div class="hq-kpi-card" onclick="navigateTo('telegram')" style="cursor: pointer;" title="Klik untuk melihat Price Alert & Riwayat Telegram">
           <div class="hq-kpi-label">Astronacci &amp; Alerts</div>
@@ -6080,9 +6084,9 @@ ${openBacklog}${mentionedAssetContext}`;
         </div>
       `;
     } else if (selectedAgent === 'analyst') {
-      placeholder = 'Chat dengan AstraQuant... misal: Analisa BTC, HYPE, atau BBCA';
+      placeholder = 'Chat dengan AstraQuant... misal: Analisa BTC, HYPE, NVDAX, atau BBCA';
       quickPrompts = [
-        { label: '📅 Daily Plan: BTC, HYPE, TAO & Gold', prompt: 'Buatkan Daily Trading Plan & Research Analysis komprehensif untuk BTC, HYPE, TAO, dan Gold hari ini' },
+        { label: '📅 Daily Plan: BTC, HYPE, NVDAX & Gold', prompt: 'Buatkan Daily Trading Plan & Research Analysis komprehensif untuk BTC, HYPE, NVDAX, dan Gold hari ini' },
         { label: '🇮🇩 Bedah BBCA & BBRI', prompt: 'Bedah saham BBCA, BBRI, dan BMRI sekarang' },
         { label: '🪐 Aspek Planet Terdekat', prompt: 'Cek 4 aspek planet terdekat dan dampaknya ke BTC' },
         { label: '✈️ Kirim ke Telegram', prompt: 'Kirim analisa terakhir ke Telegram' }
@@ -6398,7 +6402,7 @@ ${openBacklog}${mentionedAssetContext}`;
       const eth = tickers.find(t => t.symbol === 'ETH');
       const sol = tickers.find(t => t.symbol === 'SOL');
       const hype = tickers.find(t => t.symbol === 'HYPE');
-      const tao = tickers.find(t => t.symbol === 'TAO');
+      const nvdax = tickers.find(t => t.symbol === 'NVDAX');
       const paxg = tickers.find(t => t.symbol === 'PAXG');
 
       if (btc) {
@@ -6407,18 +6411,18 @@ ${openBacklog}${mentionedAssetContext}`;
         analysisReport.updatedAt = nowTimeStr();
         if (btc.price >= 51300) {
           analysisReport.btcDetail = `BTC di ${formatUsd(btc.price)} (${btc.change >= 0 ? '+' : ''}${btc.change.toFixed(2)}%) — konfirmasi breakout Wave 3 di atas $51,300 menuju target $56,200–$62,500.`;
-        } else if (btc.price <= 47500 && btc.price >= 44500) {
-          analysisReport.btcDetail = `BTC di ${formatUsd(btc.price)} — berada di ZONA BELI WAVE 2 GOLDEN POCKET ($44,700–$47,130)! Batas invalidasi W0 di $40,300.`;
+        } else if (btc.price <= 47500 && btc.price >= 42400) {
+          analysisReport.btcDetail = `BTC di ${formatUsd(btc.price)} — berada di ZONA BELI WAVE 2 PRZ ($42,489–$47,130)! Invalidasi W0 masih utuh di $40,806.`;
         } else if (btc.price < 40800) {
           analysisReport.btcDetail = `⚠️ BTC di ${formatUsd(btc.price)} — di bawah dasar W0 ($40,806). Tahan beli agresif, tunggu stabilisasi candle harian.`;
         } else {
-          analysisReport.btcDetail = `BTC di ${formatUsd(btc.price)} (${btc.change >= 0 ? '+' : ''}${btc.change.toFixed(2)}%) — konsolidasi Wave 2 antara PRZ $44,700–$47,130 dan konfirmasi Wave 3 di $51,300.`;
+          analysisReport.btcDetail = `BTC di ${formatUsd(btc.price)} (${btc.change >= 0 ? '+' : ''}${btc.change.toFixed(2)}%) — konsolidasi Wave 2 antara PRZ $42,489–$47,130 dan konfirmasi Wave 3 di $51,300.`;
         }
       }
       if (eth) analysisReport.ethPrice = eth.price;
       if (sol) analysisReport.solPrice = sol.price;
       if (hype) analysisReport.hypePrice = hype.price;
-      if (tao) analysisReport.taoPrice = tao.price;
+      if (nvdax) analysisReport.nvdaxPrice = nvdax.price;
       if (paxg) analysisReport.paxgPrice = paxg.price;
       if (idxSnap && idxSnap.ihsg) analysisReport.ihsgPrice = idxSnap.ihsg.price;
 
@@ -6440,7 +6444,7 @@ ${openBacklog}${mentionedAssetContext}`;
           ok: Boolean(btc && btc.price > 0 && !String(btc.source || '').toLowerCase().includes('fallback')),
           label: btc ? `${btc.source || 'OKX/HL'} (${latency}ms)` : 'Offline Fallback',
           detail: btc
-            ? `BTC ${formatUsd(btc.price)} · HYPE $${(hype?.price || 0).toFixed(2)} · TAO $${(tao?.price || 0).toFixed(2)} · Gold ${formatUsd(paxg?.price || 0)}`
+            ? `BTC ${formatUsd(btc.price)} · HYPE $${(hype?.price || 0).toFixed(2)} · NVDAX $${(nvdax?.price || 0).toFixed(2)} · Gold ${formatUsd(paxg?.price || 0)}`
             : 'Menunggu respon OKX / Hyperliquid'
         },
         sentiment: {
@@ -6460,12 +6464,12 @@ ${openBacklog}${mentionedAssetContext}`;
           label: idxSnap && idxSnap.ihsg.isLive
             ? `Live (${idxSnap.lastSyncMeta?.source || 'IDX'})`
             : 'Penutupan BEI 11 Des',
-          detail: `IHSG ${(analysisReport.ihsgPrice || 5338).toLocaleString('id-ID')} · ${idxSnap?.stocks?.length || 16} Big Caps`
+          detail: `IHSG ${(analysisReport.ihsgPrice || 5194).toLocaleString('id-ID')} · ${idxSnap?.stocks?.length || 16} Big Caps`
         },
         modules: {
           ok: true,
           label: `6/6 Modul · ${activeAlertsCount} Price Alert`,
-          detail: `Auto-Monitor BTC, HYPE, TAO & Gold → Telegram (${nowTimeStr()})`
+          detail: `Auto-Monitor BTC, HYPE, NVDAX & Gold → Telegram (${nowTimeStr()})`
         },
         cache: buildCacheAuditItem()
       };
@@ -6551,7 +6555,7 @@ ${openBacklog}${mentionedAssetContext}`;
       ETH: analysisReport.ethPrice,
       SOL: analysisReport.solPrice,
       HYPE: analysisReport.hypePrice,
-      TAO: analysisReport.taoPrice,
+      NVDAX: analysisReport.nvdaxPrice,
       PAXG: analysisReport.paxgPrice
     };
     return Number(map[s]) || 0;
@@ -6655,7 +6659,7 @@ ${openBacklog}${mentionedAssetContext}`;
         <div>
           <label style="display:block;font-size:0.68rem;font-weight:800;color:#475569;margin-bottom:3px;">Aset Live</label>
           <select id="wr-po-symbol" onchange="TradeMasterWarRoom._updatePreOrderModal('symbol', this.value)" style="width:100%;padding:7px 8px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:0.78rem;font-weight:700;">
-            ${['BTC', 'ETH', 'SOL', 'HYPE', 'TAO', 'PAXG'].map(s => `<option value="${s}" ${preOrderModalState.symbol === s ? 'selected' : ''}>${s}/USDT</option>`).join('')}
+            ${['BTC', 'ETH', 'SOL', 'HYPE', 'NVDAX', 'PAXG'].map(s => `<option value="${s}" ${preOrderModalState.symbol === s ? 'selected' : ''}>${s}/USDT</option>`).join('')}
           </select>
         </div>
         <div>
@@ -6778,7 +6782,7 @@ ${openBacklog}${mentionedAssetContext}`;
       }
     } catch (e) {}
 
-    if (defaultSymbol && ['BTC', 'ETH', 'SOL', 'HYPE', 'TAO', 'PAXG'].includes(String(defaultSymbol).toUpperCase())) {
+    if (defaultSymbol && ['BTC', 'ETH', 'SOL', 'HYPE', 'NVDAX', 'PAXG'].includes(String(defaultSymbol).toUpperCase())) {
       preOrderModalState.symbol = String(defaultSymbol).toUpperCase();
     }
     seedDefaultLevelsForSymbol(preOrderModalState.symbol);
